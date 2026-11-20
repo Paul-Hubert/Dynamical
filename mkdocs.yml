@@ -1,8 +1,13 @@
-# Static site of docs/ (design docs and docs/reference): pip install mkdocs && mkdocs build (or mkdocs serve)
+# Static site of docs/ (design docs and docs/reference): pip install mkdocs && mkdocs build --strict (or mkdocs serve)
+# Links out of docs/ (src/, tests/, resources/) are rewritten to GitHub by tools/mkdocs_hooks.py.
+# One file instead: python tools/export_reference_docs.py (Pandoc: HTML, DOCX, Markdown).
 site_name: Dynamical
+repo_url: https://github.com/Paul-Hubert/Dynamical
 docs_dir: docs
 site_dir: build/site
 use_directory_urls: false
+hooks:
+  - tools/mkdocs_hooks.py
 markdown_extensions:
   - tables
   - toc:

@@ -17,6 +17,16 @@ It describes the code as it is; the design docs one level up (`docs/*.md`) say w
 2. `python tools/gen_reference_docs.py` rewrites `components/`, the three `index.md` and the scene usage of the systems.
 3. `python tools/gen_reference_docs.py --check` lists what the static scan (`tools/docs_scan.py`) sees a system touch that its table does not say, and registered systems without a page. Fix the table (or the page), not the scan.
 
+## Exporting
+
+- **Static site**: `pip install mkdocs && mkdocs build --strict` writes `build/site/` (design docs and this reference).
+  Links out of `docs/` (to `src/`, `tests/`, `resources/`) are rewritten to the files on GitHub by `tools/mkdocs_hooks.py`
+  (`DOCS_BRANCH` picks the branch, `master` by default).
+- **One document**: `python tools/export_reference_docs.py` writes `build/docs/dynamical-reference.md`, `.html`
+  (standalone) and `.docx` through Pandoc (`--formats md` without it): README, folders, systems, components, every
+  page a section, links between pages turned into links to the sections.
+- **Per page**: `pandoc -s <page>.md -o <page>.html` (relative links stay relative).
+
 ## Words
 
 - **read**: the system only looks (a `const` view, `get` used for reading, `all_of`, `find` without writing).
