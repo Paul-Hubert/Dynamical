@@ -90,7 +90,7 @@ destroyed.
 
 - After `ChunkGenerator`, which makes the TerrainGenerator in its preinit and the ChunkVolumes in its tick.
 - Plants are drawn by `VegetationPass`, which loads the preloaded species first; `TreeShade` splats their crowns;
-  `CameraWalk` reads the ForestField and the ChunkForests (trunks to route around); `HerdSys` reads the field and
+  `CameraWalk` reads the ForestField, waits for the ChunkForests (every chunk planted) and routes around the plants' trunks; `HerdSys` reads the field and
   the plants.
 - A chunk destroyed takes its plants with it through the signal, whoever destroys it.
 

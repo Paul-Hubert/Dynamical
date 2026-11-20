@@ -36,7 +36,7 @@ Read only by: AnimalBotSteer, Herds, SteeredWalk. Written by: MountSteering, Mou
   - Creates one proxy entity per world with a built animal, destroys them in finish.
   - Writes into other registries: the AnimalBot command of each world, read at the next world step.
 - **[Herds](../systems/Herds.md)**
-  - Reads the herd definition JSON under ./resources/ in init.
+  - Reads the herd definition JSON under ./resources/ in init; the animal library when no system loaded it yet, and each member species' files on first use.
   - Creates and destroys member entities as the viewer moves (destroying every component on them).
   - Logs warnings for missing members, an error for a bad definition, an info line at init, a debug line per herd spawned.
   - Queries the ground field per member per tick and the generator's heightfield for slopes.

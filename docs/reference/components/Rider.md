@@ -38,7 +38,7 @@ Read only by: MountSteering, Mountables. Written by: Mounting, PlayerSpawn, Ride
 |---|---|---|---|---|---|
 | [MountSteering](../systems/MountSteering.md) | system | Host | **read** | tick | the animal ridden |
 | [Mountables](../systems/Mountables.md) | system | Host | **read** | preinit (storage), tick | the players whose distance makes colliders |
-| [Mounting](../systems/Mounting.md) | system | Host | **readwrite** | tick, mount, dismount | reach, seat, lost, hop, blend read; mount, was_jump, blend, seat_known, left, left_timer written |
+| [Mounting](../systems/Mounting.md) | system | Host | **readwrite** | tick, mount, dismount | reach, seat, lost, hop, blend, seat_velocity read; mount, was_jump, blend, seat_known, left, left_timer written |
 | [PlayerSpawn](../systems/PlayerSpawn.md) | system | Host | **write+create** | init (makeFPSPlayer) | the FPS player can ride |
 | [RiderSeat](../systems/RiderSeat.md) | system | Host | **readwrite** | tick, step | seat_position, seat_velocity (smoothed), seat_known written each frame; blend raised each step; seat, stiffness, max_acceleration, settle read |
 

@@ -30,7 +30,7 @@ the [CameraWalk](../components/CameraWalk.md) context variable.
      `lightingReady`, and (with a `ForestField`) no chunk with a volume is still unplanted (`ChunkVolume` without
      `ChunkForest`): `route()` then `started`, `profile::message("CameraWalk : started")`.
      - `route()`: a 0.5 m grid over a 72 m wide corridor; plants over 1.2 m tall (`Transform` + `Plant`, species from
-       `VegetationLibrary`) are walls at the trunk and cost what they reach at eye height ±0.6 m (from their first LOD's
+       `VegetationLibrary`) are walls at the trunk and cost what they reach from 0.7 m under to 0.6 m over the eye (from their first LOD's
        geometry by height and direction, read once per species; else from the species' size); steep ground costs;
        Dijkstra from the start to the far end; 60 smoothing passes.
   2. Not started, finished, or dt ≤ 0: `place()` only. With herds, it also waits while animals load.

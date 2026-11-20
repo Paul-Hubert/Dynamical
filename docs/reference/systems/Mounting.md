@@ -37,7 +37,7 @@ None.
 | [ControllersInput](../components/ControllersInput.md) | component | read | helper playerInput | a device of the player: the active one used last answers |
 | [VRPlayerInput](../components/VRPlayerInput.md) | component | read | helper playerInput | a device of the player: the active one used last answers |
 | [PhysicsWorld](../components/PhysicsWorld.md) | context | readwrite+create | preinit, tick | contact queries of the player's capsule, collision groups, the hop's velocity |
-| [Rider](../components/Rider.md) | component | readwrite | tick, mount, dismount | reach, seat, lost, hop, blend read; mount, was_jump, blend, seat_known, left, left_timer written |
+| [Rider](../components/Rider.md) | component | readwrite | tick, mount, dismount | reach, seat, lost, hop, blend, seat_velocity read; mount, was_jump, blend, seat_known, left, left_timer written |
 | [PlayerLegs](../components/PlayerLegs.md) | component | readwrite | tick, mount, dismount | group read; limp and jump_locked set on getting on and off |
 | [Transform](../components/Transform.md) | component | read | tick, mount, dismount (and helper saddleOf) | the player's eyes, the animal's heading and saddle |
 | [Mountable](../components/Mountable.md) | component | readwrite | preinit (storage), tick, touched, mount, dismount | `rider` set and cleared; collider read; saddle via saddleOf |

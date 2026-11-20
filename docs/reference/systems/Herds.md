@@ -66,7 +66,7 @@ The definition file: `{ "cell", "density", "radius", "range", "max_slope", "graz
 
 ## Side effects
 
-- File read: the definition JSON under `./resources/` (init).
+- File read: the definition JSON under `./resources/` (init); the animal library (`resources/animals/library.json`) when no system loaded it yet, and the files of each member's species on first use (`AnimalLibrary::species`).
 - Entities created (spawn) and destroyed (despawn, finish) as the viewer moves; destroying a member destroys every component on it (`Mountable` and the like added by other systems).
 - Log: warnings for members missing from the library or without a walk, an error for a bad definition, info line at init, a debug line per herd spawned.
 - Ground queries on the ground field per member per tick; heightfield samples of the generator for slopes.

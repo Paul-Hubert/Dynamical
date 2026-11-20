@@ -45,7 +45,7 @@ Read only by: CameraWalk, Herds. Written by: Forest. Created by: Forest. Destroy
   - Creates the plant entities, destroys them with their chunk.
   - Logs info (stands, layers, species, patch size), a warning per species the library lacks, an error without a terrain generator or with a bad definition (the system then does nothing).
 - **[Herds](../systems/Herds.md)**
-  - Reads the herd definition JSON under ./resources/ in init.
+  - Reads the herd definition JSON under ./resources/ in init; the animal library when no system loaded it yet, and each member species' files on first use.
   - Creates and destroys member entities as the viewer moves (destroying every component on them).
   - Logs warnings for missing members, an error for a bad definition, an info line at init, a debug line per herd spawned.
   - Queries the ground field per member per tick and the generator's heightfield for slopes.

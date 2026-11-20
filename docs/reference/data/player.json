@@ -1002,7 +1002,7 @@
           "kind": "component",
           "access": "readwrite",
           "where": "tick, mount, dismount",
-          "effect": "reach, seat, lost, hop, blend read; mount, was_jump, blend, seat_known, left, left_timer written"
+          "effect": "reach, seat, lost, hop, blend, seat_velocity read; mount, was_jump, blend, seat_known, left, left_timer written"
         },
         {
           "name": "PlayerLegs",
