@@ -57,7 +57,8 @@ the policy systems, then constructs a `Game` and calls `start()`; its return val
    `worlds->init()`, `renderer->init()` (the passes see the context variables the systems made).
 5. Creates the `Capture` (capture=) and `Probe` (probe=) if asked; a script that fails to parse returns 1.
 6. **Main loop**, each frame:
-   1. `renderer->prepare()`: waits for the frame's fence, acquires the images, polls OpenXR (writes `VRInput`).
+   1. `renderer->prepare()`: waits for the frame's fence, then each target's `prepare` (the headset's polls OpenXR
+      events, `xrWaitFrame` / `xrBeginFrame`, and syncs the controller actions into `VRInput`).
    2. If `Input::on[EXIT]`: the loop ends after this frame (the bit is cleared).
    3. `dt` from the wall clock, or `RunArgs::fixed_frame_dt` in deterministic runs; `FrameClock` dt, time, frame++.
    4. `capture->beginFrame(frame)`: pushes the scripted SDL events of this frame, hides the UI with `hide_ui`, places the

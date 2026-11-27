@@ -162,7 +162,8 @@ def find_definition(name):
 
 def component_page(name, comp, touches, systems):
     out = [BANNER, f"# {name}\n\n"]
-    kind = comp.get("kind", "component") if comp else "component"
+    kinds = ([comp["kind"]] if comp and comp.get("kind") else []) + sorted({t.get("kind") for t in touches if t.get("kind")})
+    kind = ", ".join(dict.fromkeys(kinds)) or "component"
     file = comp.get("file") if comp else None
     if not file:
         file = find_definition(name)

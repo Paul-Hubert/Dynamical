@@ -1,0 +1,894 @@
+system,scope,component,kind,access,ops,notes
+AgentFactory,World,AgentEnvParams,context,R,ctx,"applyEnvParams, targetSpeed and slope* keys; absent outside training"
+AgentFactory,World,AgentIO,context,RW,ctx,"preinit emplaces it (tells the host the world has an agent); init configures behaviour, 276 observations, 120 actions, sensor name; resetHumanBot clears action, reward, done, truncated, stats; publishes DeVita/* stats"
+AgentFactory,World,Ground,component,R,view,"applySlope: tilts each created Ground box's Jolt body (fields read, body moved)"
+AgentFactory,World,GroundField,context,R,ctx,find: std::shared_ptr<GroundField> copied into HumanBot::ground
+AgentFactory,World,HumanBot,context,RW,ctx,"emplaced in init, filled; finish removes its Jolt parts; resetHumanBot: params, speed, spawn pose, target, counters, books"
+AgentFactory,World,HumanBotSpawn,component,R,view get,the first entity with it; error log when none
+AgentFactory,World,ModelRef,component,W,emplace,"draw: empty path, a colour per segment"
+AgentFactory,World,Parked,context,W,ctx,setPark(false) through find
+AgentFactory,World,PhysicsWorld,context,RW,ctx,"segment bodies teleported, mass properties and max angular velocity set, warm start reset"
+AgentFactory,World,TerrainColliders,context,R,ctx,contains std::shared_ptr<TerrainColliders>: LinearCast bodies and TerrainUsers
+AgentFactory,World,TerrainUsers,context,W,ctx,insert_or_assign with the ragdoll's body ids when the world has terrain colliders
+AgentFactory,World,Transform,component,W,emplace,draw: one entity per collision shape
+AgentFactory,World,WalkRoutes,component,R,try_get,on the spawn entity: copied into HumanBot::routes
+AgentFactory,World,WorldRng,context,RW,ctx,"speed, target, yaw, random init and slope draws advance the stream"
+AgentFactory,World,WorldShape,component,W,emplace,"draw: segment, local offset, shape type and size"
+AnimalAgentView,Host,AgentIO,context,R,ctx,world registry: reward
+AnimalAgentView,Host,Animal,component,W,emplace,storage in preinit
+AnimalAgentView,Host,AnimalBot,context,RW,ctx,"world registry: segments, body; command written with orders"
+AnimalAgentView,Host,AnimalLibrary,context,RW,ctx,animalLibrary(): emplaced and loaded if missing
+AnimalAgentView,Host,AnimalPose,component,RW,emplace get,world and skin matrices every frame
+AnimalAgentView,Host,AnimalSkin,tag,W,emplace,
+AnimalAgentView,Host,Camera,context,W,ctx,
+AnimalAgentView,Host,FrameClock,context,R,ctx,log
+AnimalAgentView,Host,ModelC,component,W,emplace create_entity,via ModelManager::load
+AnimalAgentView,Host,ModelManager,context,RW,ctx,load the box primitive with marks
+AnimalAgentView,Host,ModelRenderable,component,W,emplace,chequer tiles
+AnimalAgentView,Host,Transform,component,RW,create_entity emplace get,skins and chequer tiles
+AnimalAgentView,Host,Worlds,context,R,ctx,
+AnimalAnimation,Host,Animal,component,RW,view,"time, fade and previous_time advanced; clip reset to -1 when out of range of the species"
+AnimalAnimation,Host,AnimalLibrary,context,RW,ctx emplace,emplaced and loaded from animalsDirectory() in preinit when missing; species loaded on first use
+AnimalAnimation,Host,AnimalPose,component,W,try_get emplace,"emplaced on first tick; local, world and skin rewritten every tick"
+AnimalAnimation,Host,Executor,context,R,ctx,"tf::Executor, optional; batches of 16 animals"
+AnimalBotSteer,Host,AnimalBot,context,RW,ctx,"in each world's registry: position, rotation, body, ranges read; command.wanted_speed, wanted_turn, until written"
+AnimalBotSteer,Host,AnimalBotProxy,component,W,emplace create_entity destroy_entity,"world, species, walk_speed, top_speed; one per world"
+AnimalBotSteer,Host,AnimalLibrary,context,RW,ctx,find and species for the skeleton; emplaced on first use
+AnimalBotSteer,Host,AnimalPose,component,W,emplace get,"world matrices of the joints in the proxy's space, when the library has the species"
+AnimalBotSteer,Host,AnimalSteer,component,R,try_get,"on the proxy, put there by whoever steers (MountSteering)"
+AnimalBotSteer,Host,Transform,component,W,emplace get,"the animal's model space where its trunk is, upright"
+AnimalBotSteer,Host,Worlds,context,R,ctx,the scene's worlds; each world's registry is reached through it
+AnimalChecks,World,AnimalBot,context,R,ctx,"segment states, command, snapshot, recorded, warm_left, demo_restart"
+AnimalChecks,World,AnimalDemoChecks,context,RW,ctx emplace,"emplaced in preinit, accumulated"
+AnimalChecks,World,AnimalWalkState,context,R,ctx,optional: the walk's feet (planted)
+AnimalChecks,World,WorldClock,context,R,ctx,"tick, decision_period, dt"
+AnimalDrive,World,AgentIO,context,R,ctx,action
+AnimalDrive,World,AnimalBot,context,RW,ctx,"body and parts read; decisions, window_ticks, target_clamps written"
+AnimalEpisode,World,AgentIO,context,W,ctx,"done, truncated"
+AnimalEpisode,World,AnimalBot,context,RW,ctx,"fresh, truncated, episode, episodes, pending_reset"
+AnimalEpisode,World,Parked,context,W,ctx,set at the end of an episode
+AnimalFactory,World,AgentEnvParams,context,R,ctx,optional; overrides of the params by environment parameters
+AnimalFactory,World,AgentIO,context,RW,ctx emplace,"emplaced in preinit; configure(behavior, observation, actions), sensor_name, sensors (nogail_order); reset clears action, reward, done, truncated, stats"
+AnimalFactory,World,AnimalBot,context,RW,ctx emplace,emplaced and filled; reset
+AnimalFactory,World,AnimalSpawn,component,R,view get,the first entity with one
+AnimalFactory,World,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, optional"
+AnimalFactory,World,ModelRef,component,W,emplace,"colour per segment, when draw"
+AnimalFactory,World,Parked,context,W,ctx,reset un-parks the world
+AnimalFactory,World,PhysicsWorld,context,RW,ctx,ragdoll bodies and constraints created and placed (emplaced if missing)
+AnimalFactory,World,TerrainColliders,context,R,ctx,"std::shared_ptr<TerrainColliders>, contains: bodies use LinearCast, TerrainUsers set"
+AnimalFactory,World,TerrainUsers,context,W,ctx,insert_or_assign with the ragdoll's bodies when there are terrain colliders
+AnimalFactory,World,Transform,component,W,emplace create_entity,per drawn shape
+AnimalFactory,World,WalkRoutes,component,R,try_get,on the spawn entity: spawn points and directions on a terrain
+AnimalFactory,World,WorldRng,context,RW,ctx,"reset: soft depth, yaw, route start, command, order"
+AnimalFactory,World,WorldShape,component,W,emplace,"per shape of every segment, when draw"
+AnimalGait,Host,Animal,component,RW,view,clip and time read; rate written
+AnimalGait,Host,AnimalGait,component,RW,view,"style (overridden by GaitStyleOverride), feet, model, weight, phase, period, speed, turn, bend, drop"
+AnimalGait,Host,AnimalLibrary,context,RW,ctx,species() may load a species
+AnimalGait,Host,AnimalPose,component,RW,view,"world matrices bent and planted in place, skin recomputed; local left as the clip's"
+AnimalGait,Host,GaitModels,context,RW,ctx emplace,emplaced in preinit when missing; models analysed on first use
+AnimalGait,Host,GaitStyleOverride,context,R,ctx,"optional; when on, its style is copied into every AnimalGait"
+AnimalGait,Host,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, read in init"
+AnimalGait,Host,TerrainGenerator,context,R,ctx,"std::shared_ptr<TerrainGenerator>, read in init when there is no GroundField"
+AnimalGait,Host,Transform,component,R,view,how the entity moved since the last tick gives speed and turn
+AnimalGaitPlayer,World,AnimalBot,context,RW,ctx,"ground set to a plane when missing; demo_restart, walks, soft_depth, route_lost, origin, command, decisions, window_ticks, warm_left, recorded, history_valid"
+AnimalGaitPlayer,World,AnimalWalkState,context,RW,ctx emplace,"emplaced in init; the GaitWalk(s), running, blended pose"
+AnimalGaitPlayer,World,PhysicsWorld,context,RW,ctx,"SetPositionAndRotation on a new walk, MoveKinematic otherwise"
+AnimalGaitPlayer,World,WorldClock,context,R,ctx,tick and decision_period
+AnimalGaitPlayer,World,WorldRng,context,RW,ctx,"run or walk, style, yaw, phase, warm-up, commands"
+AnimalLineup,Host,Animal,component,RW,emplace view,species set in init; play() and rate in tick
+AnimalLineup,Host,AnimalLibrary,context,RW,ctx,"entries, find, species (loads)"
+AnimalLineup,Host,AnimalShow,component,RW,emplace view,"list of clips, current index, time left"
+AnimalLineup,Host,Camera,context,W,ctx,placed 8 m in front of the first row when camera is true
+AnimalLineup,Host,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, init"
+AnimalLineup,Host,TerrainGenerator,context,R,ctx,"std::shared_ptr<TerrainGenerator>, init: ground and levelGround"
+AnimalLineup,Host,Transform,component,W,emplace,"position on the ground, yaw"
+AnimalObservation,World,AgentIO,context,W,ctx,"observation, sensors[0] (order), recordable"
+AnimalObservation,World,AnimalBot,context,RW,ctx,"snapshot_*, previous_frame, recorded written"
+AnimalRewards,World,AgentEnvParams,context,R,ctx,on reset
+AnimalRewards,World,AgentIO,context,RW,ctx,"reset_requested read and cleared; reward, stats written; reset clears action, done, truncated"
+AnimalRewards,World,AnimalBot,context,RW,ctx,"rates the window; episode sums, cumulative_reward; full reset through resetAnimalBot"
+AnimalRewards,World,Parked,context,W,ctx,on reset: un-parked
+AnimalRewards,World,PhysicsWorld,context,RW,ctx,"on reset: bodies placed in the standing pose, warm starts reset"
+AnimalRewards,World,WorldClock,context,R,ctx,dt for the window
+AnimalRewards,World,WorldRng,context,RW,ctx,on reset
+AnimalSoftGround,World,AnimalBot,context,R,ctx,"soft_depth, params, positions, rotations, linear velocities, body"
+AnimalSoftGround,World,PhysicsWorld,context,RW,ctx,AddForce on segment bodies
+AnimalSync,World,AnimalBot,context,RW,ctx,"position, rotation, linear, angular, origin_previous, origin_velocity, history_valid, tick, window_ticks"
+AnimalSync,World,PhysicsPose,component,RW,try_get emplace,"previous and current pose of drawn shapes, for interpolation"
+AnimalSync,World,PhysicsWorld,context,R,ctx,body positions and velocities
+AnimalSync,World,Transform,component,W,view,of drawn shapes
+AnimalSync,World,WorldShape,component,R,view,"segment and local offset, when draw"
+AnimalTask,World,AnimalBot,context,RW,ctx,"command, route_lost, mode, head, order_until"
+AnimalTask,World,WorldRng,context,RW,ctx,"command draws, route directions, orders"
+AnimalTermination,World,AnimalBot,context,RW,ctx,"state read for fallen(); killed, fall_cause, fall_segment, truncated written"
+AnimalTermination,World,Parked,context,W,ctx,set on a fall
+AnimalTermination,World,WorldClock,context,R,ctx,"dt, for the episode length (not read in view mode)"
+AnimalWalkers,Host,Animal,component,RW,emplace view get,created with species and gait clip (rate = speed when not procedural); read through a const view
+AnimalWalkers,Host,AnimalGait,component,W,emplace,"with the scene's style, when procedural"
+AnimalWalkers,Host,AnimalLibrary,context,RW,ctx,"find, species (loads), entries"
+AnimalWalkers,Host,AnimalWalker,component,RW,emplace view,"path, radius, speed set in init; yaw, travelled, height, pitch advanced by stepWalker"
+AnimalWalkers,Host,Camera,context,RW,ctx,placed in front of the row in init; orbits the followed walker in tick
+AnimalWalkers,Host,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, init"
+AnimalWalkers,Host,TerrainGenerator,context,R,ctx,"std::shared_ptr<TerrainGenerator>, init: ground field and levelGround"
+AnimalWalkers,Host,Transform,component,RW,emplace view get,created per walker; moved over the ground every tick; read for the followed walker
+BodyDrives,Host,BodyDrive,component,RW,view try_get observe,"targets read; error, angular_error, driven written; on_destroy drops the motor"
+BodyDrives,Host,FixedSteps,context,RW,ctx,"registers a step in `before` at preinit, removes it at finish"
+BodyDrives,Host,PhysicsWorld,context,RW,ctx,"SixDOFConstraint creation and removal, body activation"
+BodyDrives,Host,RigidBody,component,R,view try_get observe,"motion, body id; on_destroy drops the motors on the body and anchored on it"
+BodySync,World,HumanBot,context,RW,ctx,"state, tick, window_ticks"
+BodySync,World,PhysicsPose,component,RW,try_get emplace,emplaced on first sync; previous and current pose for interpolation
+BodySync,World,PhysicsWorld,context,R,ctx,"GetPositionAndRotation, velocities"
+BodySync,World,Transform,component,W,view,the shape's world pose
+BodySync,World,WorldShape,component,R,view,only when draw
+BoxDrop,World,ModelRef,component,W,emplace,"models/primitives/box.gltf or models/primitives/capsule, with a colour"
+BoxDrop,World,RigidBody,component,W,emplace,"dynamic box or capsule, friction 1, restitution 0 (capsules angular damping 1)"
+BoxDrop,World,Transform,component,W,emplace create_entity,position and rotation of each body
+BoxDrop,World,WorldRng,context,RW,ctx,get: every draw advances the stream
+BoxRing,Host,ModelC,component,W,emplace create_entity,ModelManager::load creates the model entity on first use
+BoxRing,Host,ModelManager,context,RW,ctx,spawnBox: load of resources/models/box.gltf
+BoxRing,Host,ModelRenderable,component,W,emplace,spawnBox
+BoxRing,Host,RigidBody,component,W,emplace,"spawnBox: dynamic box, initial_velocity"
+BoxRing,Host,TerrainGenerator,context,R,ctx,std::shared_ptr<TerrainGenerator> (get: required)
+BoxRing,Host,Transform,component,RW,create_entity emplace get,"spawnBox, then rotation set"
+BoxThrower,Host,Camera,context,R,ctx,
+BoxThrower,Host,Input,context,R,ctx,leftClick
+BoxThrower,Host,ModelC,component,W,emplace create_entity,ModelManager::load creates the model entity on first use
+BoxThrower,Host,ModelManager,context,RW,ctx,spawnBox: load of resources/models/box.gltf
+BoxThrower,Host,ModelRenderable,component,W,emplace,spawnBox
+BoxThrower,Host,RigidBody,component,W,emplace,"spawnBox: dynamic box, initial_velocity"
+BoxThrower,Host,Transform,component,W,create_entity emplace,spawnBox
+CameraWalk,Host,AnimalStats,context,R,ctx,animalsReady
+CameraWalk,Host,Camera,context,RW,ctx,"spawn read at init, written every tick"
+CameraWalk,Host,CameraWalk,context,RW,ctx,emplaced in preinit
+CameraWalk,Host,ChunkC,component,R,view,terrainReady
+CameraWalk,Host,ChunkDestroying,tag,R,view,terrainReady / unplanted (exclude)
+CameraWalk,Host,ChunkForest,component,R,view,exclude
+CameraWalk,Host,ChunkGenerated,tag,R,view,terrainReady (exclude)
+CameraWalk,Host,ChunkMeshPending,tag,R,view,terrainReady
+CameraWalk,Host,ChunkVolume,component,R,view,chunks not yet planted
+CameraWalk,Host,ForestField,context,R,ctx,std::shared_ptr<ForestField>: plan
+CameraWalk,Host,HerdStats,context,R,ctx,herds near the camera
+CameraWalk,Host,HerdSys,context,R,ctx,"HerdSys*: def(), describe()"
+CameraWalk,Host,Input,context,W,ctx,on[EXIT] with exit
+CameraWalk,Host,LightingStats,context,R,ctx,lightingReady
+CameraWalk,Host,Plant,component,R,view,
+CameraWalk,Host,RenderSettings,context,R,ctx,"soil, soil_params"
+CameraWalk,Host,TerrainGenerator,context,R,ctx,std::shared_ptr<TerrainGenerator>
+CameraWalk,Host,Transform,component,R,view,with Plant
+CameraWalk,Host,VegetationLibrary,context,R,ctx,species sizes; loadSpecies / loadGeometry
+CameraWalk,Host,VegetationStats,context,R,ctx,vegetationReady
+ChunkGenerator,Host,Camera,context,R,ctx,position: chunks nearest to it start first (origin without a camera)
+ChunkGenerator,Host,ChunkC,component,R,view get,pos and centre of candidate chunks
+ChunkGenerator,Host,ChunkDestroying,tag,R,view,excluded from the candidates
+ChunkGenerator,Host,ChunkEmpty,component,W,emplace,mean density of a chunk with no surface
+ChunkGenerator,Host,ChunkGenerated,tag,RW,view emplace,excluded from the candidates; emplaced when a job is collected
+ChunkGenerator,Host,ChunkGenerating,tag,RW,view emplace remove,"excluded from the candidates; emplaced when a job starts, removed when it is collected"
+ChunkGenerator,Host,ChunkMeshPending,tag,W,emplace,next to ChunkVolume: the renderer's TerrainSys meshes it
+ChunkGenerator,Host,ChunkVolume,component,W,emplace,the 67^3 samples of a chunk crossing the surface
+ChunkGenerator,Host,Executor,context,R,ctx,"tf::Executor (get: required), silent_async per job"
+ChunkGenerator,Host,RunArgs,context,R,ctx,deterministic(): generate every pending chunk this frame and wait
+ChunkGenerator,Host,TerrainGenerator,context,W,ctx,"std::shared_ptr<TerrainGenerator> (seed 1337) emplaced in preinit, shared with Forest, VegetationLineup, TerrainColliders"
+ChunkManager,Host,Camera,context,R,ctx,"position, a load centre when present"
+ChunkManager,Host,ChunkC,component,RW,get emplace create_entity,read for the centre of known chunks; emplaced on every new chunk entity
+ChunkManager,Host,ChunkDestroying,tag,W,emplace,emplace_or_replace on chunks out of range (the renderer's TerrainSys destroys them)
+ChunkManager,Host,ChunkMap,context,RW,ctx,emplaced in preinit; positions inserted for new chunks and erased for chunks tagged ChunkDestroying
+ChunkManager,Host,Settings,context,R,ctx,view_distance (find: Settings::default_view_distance when absent)
+ChunkManager,Host,VRInput,context,R,ctx,session_running: the rig is a load centre only while the session runs
+ChunkManager,Host,VRRig,context,R,ctx,"position, second load centre"
+ControllersInput,Host,ControllersInput,component,RW,view,fields written; axes read for last_action
+ControllersInput,Host,DesktopView,tag,R,view,
+ControllersInput,Host,RunArgs,context,R,ctx,deterministic(): no gamepad
+DeVitaStepStat,World,HumanBot,context,RW,ctx,"devita (DeVitaBooks); reads books, state, target, params"
+DebugMenu,Host,AnimalStats,context,R,ctx,
+DebugMenu,Host,Camera,context,R,ctx,
+DebugMenu,Host,ChunkC,component,R,view,count
+DebugMenu,Host,ChunkGenerated,tag,R,view,count
+DebugMenu,Host,ChunkReady,tag,R,view,count
+DebugMenu,Host,GaitStyleOverride,context,RW,ctx,emplaced if missing; on and style sliders
+DebugMenu,Host,Graphics,context,RW,ctx,preset combo: current
+DebugMenu,Host,HerdStats,context,R,ctx,
+DebugMenu,Host,Input,context,W,ctx,sets on[VR_RIG] from the button
+DebugMenu,Host,LightingStats,context,R,ctx,
+DebugMenu,Host,ModelC,component,W,emplace create_entity,via ModelManager::load
+DebugMenu,Host,ModelManager,context,RW,ctx,spawnBox
+DebugMenu,Host,ModelRenderable,component,W,emplace,spawnBox
+DebugMenu,Host,PhysicsStats,context,R,ctx,
+DebugMenu,Host,PointLight,component,RW,view emplace create_entity destroy_entity,Torch here / No torches
+DebugMenu,Host,RenderSettings,context,RW,ctx,most widgets
+DebugMenu,Host,RigidBody,component,W,emplace,spawnBox (Drop 50 boxes)
+DebugMenu,Host,Settings,context,RW,ctx,view_distance; vr_mode read
+DebugMenu,Host,Sky,context,RW,ctx,"time, day_length, declination"
+DebugMenu,Host,Transform,component,W,emplace,torches; spawnBox
+DebugMenu,Host,VRInput,context,R,ctx,
+DebugMenu,Host,VRRig,context,R,ctx,
+DebugMenu,Host,VegetationStats,context,R,ctx,
+DesktopRoller,Host,Camera,context,RW,ctx,"yaw read, position written"
+DesktopRoller,Host,Input,context,R,ctx,
+DesktopRoller,Host,PhysicsPose,component,R,try_get,world registry
+DesktopRoller,Host,RigidBody,component,R,view get,world registry: radius
+DesktopRoller,Host,SphereAgent,component,W,view get,"world registry: goal_speed, goal_heading (steerSphere)"
+DesktopRoller,Host,Transform,component,R,view get,world registry
+DesktopRoller,Host,WorldStepperState,context,R,ctx,
+DesktopRoller,Host,Worlds,context,R,ctx,
+Disturbances,World,HumanBot,context,R,ctx,
+Disturbances,World,PhysicsWorld,context,RW,ctx,"AddImpulse, AddAngularImpulse"
+Disturbances,World,WorldRng,context,RW,ctx,"chance, segment, direction and magnitude draws"
+DriveTargets,World,AgentIO,context,R,ctx,"action (8 per joint), clamped to [-1, 1], non-finite as 0"
+DriveTargets,World,HumanBot,context,RW,ctx,"reads params, body, constraints; counts target_clamps, decisions; zeroes window_ticks"
+Energy,World,HumanBot,context,RW,ctx,"books (EnergyBooks); reads state, params, constraints"
+Energy,World,PhysicsWorld,context,R,ctx,config().gravity
+EnergyFormulas,World,ContactRecorderHandle,context,RW,ctx,emplaced on first tick; its reports cleared every tick
+EnergyFormulas,World,HumanBot,context,RW,ctx,"formulas (FormulaBooks); reads state, books, params, constraints"
+EnergyFormulas,World,PhysicsWorld,context,RW,ctx,SetContactImpulseListener on first tick; gravity
+Episode,World,AgentIO,context,W,ctx,"done, truncated"
+Episode,World,HumanBot,context,RW,ctx,"fresh cleared, pending_reset set"
+Episode,World,Parked,context,W,ctx,set when done
+Fabrik,World,HumanBot,context,R,ctx,ensureRig: needs the world's HumanBot body
+Fabrik,World,HumanBotSpawn,component,R,view,ensureRig: the rig entity is the first HumanBotSpawn
+Fabrik,World,IKChain,component,RW,view,"joints, pole, limits, yield read; solved, iterations, errors, limit_excess, yielded written"
+Fabrik,World,IKTarget,component,R,view,enabled targets with weight > 0 and a valid chain; never destroyed
+Fabrik,World,Rig,component,RW,emplace get try_get,ensureRig emplaces it on first call; of the chain's rig entity
+Fabrik,World,RigPose,component,RW,emplace get try_get,ensureRig emplace_or_replace at the spawn pose on first call; joint rotations of the chain written
+FixedCamera,Host,Camera,context,W,ctx,init only
+Forest,Host,ChunkC,component,R,view get,origin of the chunk
+Forest,Host,ChunkDestroying,tag,R,view,excluded
+Forest,Host,ChunkForest,component,RW,view emplace get observe,excluded from the pending view; emplaced with the plants' entities; on_destroy hook reads it to destroy the plants
+Forest,Host,ChunkVolume,component,R,view get,densities: the surface height of each column
+Forest,Host,ForestField,context,W,ctx,std::shared_ptr<ForestField> insert_or_assign in init
+Forest,Host,Plant,component,W,emplace,species index; storage created in preinit
+Forest,Host,RunArgs,context,R,ctx,deterministic(): no budget of chunks a frame
+Forest,Host,TerrainGenerator,context,R,ctx,find in init: the ChunkGenerator's; error and no forest without it
+Forest,Host,Transform,component,W,emplace create_entity destroy_entity,"position on the ground, yaw, uniform scale"
+Forest,Host,VegetationLibrary,context,RW,ctx,"vegetationLibrary(): emplaced and loaded from resources/vegetation on first use; species ids, heights"
+Forest,Host,VegetationPreload,context,W,ctx,insert_or_assign in init: every species of the layers
+GaitBalance,World,BalanceState,component,RW,get emplace,get_or_emplace; every field
+GaitBalance,World,GaitCommand,component,RW,get emplace,get_or_emplace (emplaces the default command when the scene gives none); read
+GaitBalance,World,GaitParams,component,RW,get emplace,get_or_emplace (emplaces the defaults when the scene gives none); read
+GaitBalance,World,GaitState,component,RW,get emplace,get_or_emplace on the rig entity
+GaitBalance,World,GroundField,context,RW,ctx,"groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+GaitBalance,World,HumanBot,context,R,ctx,ensureRig: needs the world's HumanBot body
+GaitBalance,World,HumanBotSpawn,component,R,view,ensureRig: the rig entity is the first HumanBotSpawn
+GaitBalance,World,IKChain,component,R,get,"joints, pole, limits, yield of the four chains"
+GaitBalance,World,IKTarget,component,R,get,the legs' and the arms' goals
+GaitBalance,World,Rig,component,RW,get emplace,ensureRig emplaces it on first call
+GaitBalance,World,RigPose,component,RW,emplace get,ensureRig emplace_or_replace at the spawn pose on first call; root position and spine joints
+GaitBase,World,BalanceState,component,R,try_get,centre of mass height and hip offset of the last tick
+GaitBase,World,GaitCommand,component,RW,get emplace,get_or_emplace (emplaces the default command when the scene gives none); read
+GaitBase,World,GaitParams,component,RW,get emplace,get_or_emplace (emplaces the defaults when the scene gives none); read
+GaitBase,World,GaitState,component,RW,get emplace,get_or_emplace on the rig entity
+GaitBase,World,GroundField,context,RW,ctx,"groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+GaitBase,World,HumanBot,context,R,ctx,ensureRig: needs the world's HumanBot body
+GaitBase,World,HumanBotSpawn,component,R,view,ensureRig: the rig entity is the first HumanBotSpawn
+GaitBase,World,Rig,component,RW,get emplace,ensureRig emplaces it on first call
+GaitBase,World,RigPose,component,RW,emplace get,"ensureRig emplace_or_replace at the spawn pose on first call; root pose, spine, head, arm joints; teleport set on the first tick"
+GaitChecks,World,BalanceState,component,R,try_get,
+GaitChecks,World,GaitCommand,component,RW,get emplace,get_or_emplace (emplaces the default command when the scene gives none); read
+GaitChecks,World,GaitParams,component,RW,get emplace,get_or_emplace (emplaces the defaults when the scene gives none); read
+GaitChecks,World,GaitReport,component,RW,get emplace,get_or_emplace on the rig entity
+GaitChecks,World,GaitState,component,R,get emplace,get_or_emplace on the rig entity
+GaitChecks,World,GroundField,context,RW,ctx,"groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+GaitChecks,World,HumanBot,context,R,ctx,ensureRig: needs the world's HumanBot body; segment state after the step
+GaitChecks,World,HumanBotSpawn,component,R,view,ensureRig: the rig entity is the first HumanBotSpawn
+GaitChecks,World,IKChain,component,R,get,"errors, limit_excess, yielded, solved"
+GaitChecks,World,Rig,component,RW,get emplace,ensureRig emplaces it on first call
+GaitChecks,World,RigPose,component,RW,get emplace,ensureRig emplace_or_replace at the spawn pose on first call
+GaitFootIK,World,BalanceState,component,R,try_get,offset and lead of the last tick
+GaitFootIK,World,GaitCommand,component,RW,get emplace,get_or_emplace (emplaces the default command when the scene gives none); read
+GaitFootIK,World,GaitParams,component,RW,get emplace,get_or_emplace (emplaces the defaults when the scene gives none); read
+GaitFootIK,World,GaitState,component,RW,get emplace,get_or_emplace on the rig entity
+GaitFootIK,World,GroundField,context,RW,ctx,"groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+GaitFootIK,World,HumanBot,context,R,ctx,ensureRig: needs the world's HumanBot body
+GaitFootIK,World,HumanBotSpawn,component,R,view,ensureRig: the rig entity is the first HumanBotSpawn
+GaitFootIK,World,IKChain,component,RW,create_entity emplace get,one entity per leg on the first tick; yield set every tick
+GaitFootIK,World,IKTarget,component,W,create_entity emplace get,"one entity per leg; position, rotation, pole, enabled every tick"
+GaitFootIK,World,Rig,component,RW,emplace get,"ensureRig emplaces it on first call; the ankle's IK limits are reset and enlarged on the first tick (ankle_roll_extra, ankle_yaw_extra)"
+GaitFootIK,World,RigPose,component,RW,get emplace,ensureRig emplace_or_replace at the spawn pose on first call
+GaitHandIK,World,BalanceState,component,R,try_get,hip offset of the last tick
+GaitHandIK,World,GaitCommand,component,RW,get emplace,get_or_emplace (emplaces the default command when the scene gives none); read
+GaitHandIK,World,GaitParams,component,RW,get emplace,get_or_emplace (emplaces the defaults when the scene gives none); read
+GaitHandIK,World,GaitState,component,RW,get emplace,get_or_emplace on the rig entity
+GaitHandIK,World,GroundField,context,RW,ctx,"groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+GaitHandIK,World,HumanBot,context,R,ctx,ensureRig: needs the world's HumanBot body
+GaitHandIK,World,HumanBotSpawn,component,R,view,ensureRig: the rig entity is the first HumanBotSpawn
+GaitHandIK,World,IKChain,component,RW,create_entity emplace get,one entity per arm on the first scrambling tick; yield set
+GaitHandIK,World,IKTarget,component,W,create_entity emplace get,one entity per arm; disabled while the hand is free
+GaitHandIK,World,Rig,component,RW,get emplace,ensureRig emplaces it on first call
+GaitHandIK,World,RigPose,component,RW,get emplace,ensureRig emplace_or_replace at the spawn pose on first call
+GaitRoutes,World,AgentIO,context,W,ctx,"recordable, done, truncated"
+GaitRoutes,World,BalanceState,component,W,remove,
+GaitRoutes,World,GaitCommand,component,RW,get emplace,"get_or_emplace; start and heading set per route, speed read"
+GaitRoutes,World,GaitReport,component,RW,try_get,is_planted and settle_time reset
+GaitRoutes,World,GaitRoute,component,RW,get emplace,get_or_emplace on the rig entity
+GaitRoutes,World,GaitState,component,RW,try_get emplace,emplace_or_replace: the gait starts over
+GaitRoutes,World,GroundField,context,RW,ctx,groundField(): emplaces a level plane when none
+GaitRoutes,World,HumanBot,context,RW,ctx,ensureRig: needs the world's HumanBot body; previous_frame cleared at the first recorded decision; state.history_valid cleared at a route start
+GaitRoutes,World,HumanBotSpawn,component,R,view,ensureRig: the rig entity is the first HumanBotSpawn
+GaitRoutes,World,IKChain,component,W,destroy_entity,the old leg / arm chain entities
+GaitRoutes,World,IKTarget,component,W,destroy_entity,the old target entities
+GaitRoutes,World,Rig,component,RW,get emplace,ensureRig emplaces it on first call
+GaitRoutes,World,RigPose,component,RW,get emplace,ensureRig emplace_or_replace at the spawn pose on first call
+GaitRoutes,World,WalkRoutes,component,R,get,"of the rig entity, defaults when absent"
+GaitRoutes,World,WorldClock,context,R,ctx,"tick, dt, decision_period"
+GaitRoutes,World,WorldRng,context,RW,ctx,"warm-up jitter, spawn and direction draws"
+GaitView,Host,BalanceState,component,R,try_get,world registry
+GaitView,Host,Camera,context,W,ctx,
+GaitView,Host,GaitCommand,component,RW,view get,"world registry: speed, heading from the panel"
+GaitView,Host,GaitParams,component,RW,try_get,world registry: panel sliders
+GaitView,Host,GaitReport,component,R,try_get,world registry
+GaitView,Host,GaitState,component,R,view get,world registry
+GaitView,Host,GroundField,context,RW,ctx,world registry std::shared_ptr<GroundField>: groundField() may emplace a plane; setTilt
+GaitView,Host,IKTarget,component,R,try_get,world registry
+GaitView,Host,ModelC,component,W,emplace create_entity,via ModelManager::load
+GaitView,Host,ModelManager,context,RW,ctx,load primitives
+GaitView,Host,ModelRenderable,component,RW,emplace get,"host markers, tint"
+GaitView,Host,Transform,component,RW,create_entity emplace get,host markers
+GaitView,Host,Worlds,context,R,ctx,
+Grab,Host,FixedSteps,context,RW,ctx,"registers a step in `before` at preinit, removes it at finish"
+Grab,Host,Grabbed,component,RW,emplace remove try_get,"get_or_emplace on the grabbed entity, removed when no hand holds it"
+Grab,Host,Grabber,component,RW,view try_get,"grabbing, grabbed, object"
+Grab,Host,Hand,component,R,view get,"grip, teleports, side, player, velocity"
+Grab,Host,Held,component,R,try_get,all_of: no regroup of what a Holder carries
+Grab,Host,PhysicsWorld,context,RW,ctx,"CollideShape, constraints, velocities"
+Grab,Host,PlayerCollision,context,RW,ctx,playerCollision(): emplaced with the group filter table on first use; filter read for groups
+Grab,Host,PlayerLegs,component,R,try_get,the player's collision group
+Grab,Host,RigidBody,component,R,try_get observe,body ids; on_destroy: drops the grips of a destroyed hand or object
+Grab,Host,Ungrabbable,tag,R,try_get,all_of: skipped
+Grab,Host,VRBody,component,R,try_get,play area rotation for the throw velocity
+GroundPlane,World,GroundField,context,W,ctx,insert_or_assign std::shared_ptr<GroundField> (PlaneField)
+GroundTerrain,World,GroundField,context,W,ctx,insert_or_assign std::shared_ptr<GroundField> (TerrainField)
+GroundTerrain,World,TerrainGenerator,context,RW,ctx,"find std::shared_ptr<TerrainGenerator>, else emplace one with the seed"
+HerdWatch,Host,AnimalLibrary,context,RW,ctx,through HerdSys::nearest -> describe (species())
+HerdWatch,Host,Camera,context,RW,ctx,"position, yaw, pitch overwritten every tick"
+HerdWatch,Host,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, init"
+HerdWatch,Host,HerdStats,context,R,ctx,"the list of herds: cell, kind, centre, extent, travelling"
+HerdWatch,Host,HerdSys,context,R,ctx,HerdSys*; nearest() finds a herd of the asked kind within 3 km
+HerdWatch,Host,Plant,component,R,view,"plants within radius + 30 m of the herd, every 0.5 s"
+HerdWatch,Host,TerrainGenerator,context,R,ctx,"std::shared_ptr<TerrainGenerator>, init when there is no GroundField"
+HerdWatch,Host,Transform,component,R,view,"of plants, with Plant"
+HerdWatch,Host,VegetationLibrary,context,R,ctx,"species height and radius, for the crowns"
+Herds,Host,Animal,component,RW,emplace get,"species, idle clip, time at spawn; play() and rate while grazing and walking"
+Herds,Host,AnimalGait,component,RW,emplace all_of,emplaced with the style when procedural; its presence leaves the clip rate to AnimalGait
+Herds,Host,AnimalLibrary,context,RW,ctx,"find, species (loads), entries"
+Herds,Host,AnimalSteer,component,R,any_of,a steered member is let go and outlives its herd
+Herds,Host,Camera,context,R,ctx,"the viewer, unless centre is given"
+Herds,Host,ForestField,context,R,ctx,"std::shared_ptr<ForestField>, optional, init: cover for where"
+Herds,Host,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, init"
+Herds,Host,HerdAnimal,component,RW,emplace get remove,herd kind and cell at spawn; moving and speed written every tick; removed from a steered member when its herd despawns
+Herds,Host,HerdStats,context,W,ctx emplace,"emplaced in preinit, rebuilt every tick"
+Herds,Host,HerdSys,context,W,ctx,"HerdSys* to this system, insert_or_assign in preinit"
+Herds,Host,Plant,component,R,view,storage size watched; trunks of plants taller than 2.5 m
+Herds,Host,SteeredWalk,component,R,any_of,"same as AnimalSteer, until the walk halts"
+Herds,Host,TerrainGenerator,context,R,ctx,"std::shared_ptr<TerrainGenerator>, init: ground, slopes, heights"
+Herds,Host,Transform,component,RW,emplace get view,created per member; written every tick; read for steered members and for plants (trunks)
+Herds,Host,VegetationLibrary,context,R,ctx,species heights for trunks
+Hold,Host,BodyDrive,component,RW,emplace remove get,"emplaced on the picked body, its target written every step, removed on drop"
+Hold,Host,ControllersInput,component,R,try_get,playerInput(): candidate device
+Hold,Host,FixedSteps,context,RW,ctx,"registers a step in `before` at preinit, removes it at finish"
+Hold,Host,Grabbed,component,R,try_get,any_of: not picked
+Hold,Host,Held,component,RW,emplace remove try_get,on the held body
+Hold,Host,Holder,component,RW,view,"held, held_rotation, distance, was_interact, was_primary"
+Hold,Host,MouseKeyboardInput,component,R,try_get,playerInput(): candidate device
+Hold,Host,PhysicsWorld,context,RW,ctx,"ray cast, velocities"
+Hold,Host,PlayerCollision,context,RW,ctx,playerCollision(): emplaced with the group filter table on first use; filter read for groups
+Hold,Host,PlayerLegs,component,R,try_get,the player's collision group
+Hold,Host,PlayerView,component,R,view get,
+Hold,Host,RigidBody,component,R,try_get,playerBodyId()/bodyEntity(): the Jolt body id
+Hold,Host,ScriptedInput,component,R,try_get,playerInput(): wins over every device when present
+Hold,Host,Ungrabbable,tag,R,try_get,any_of: not picked
+Hold,Host,VRPlayerInput,component,R,try_get,playerInput(): candidate device
+Input,Host,Context,context,R,ctx,Context*: the SDL window
+Input,Host,Input,context,RW,ctx,"emplaced in the constructor; per-frame fields reset, events applied"
+LookTurn,Host,ControllersInput,component,R,try_get,playerInput(): candidate device
+LookTurn,Host,LookTurn,component,R,view,
+LookTurn,Host,MouseKeyboardInput,component,R,try_get,playerInput(): candidate device
+LookTurn,Host,PlayerView,component,RW,view,"yaw -= x, pitch += y clamped to +-1.55 rad"
+LookTurn,Host,ScriptedInput,component,R,try_get,playerInput(): wins over every device when present
+LookTurn,Host,VRPlayerInput,component,R,try_get,playerInput(): candidate device
+ModelLineup,Host,ModelC,component,RW,emplace create_entity get,made by load; bounds read
+ModelLineup,Host,ModelManager,context,RW,ctx,load
+ModelLineup,Host,ModelRenderable,component,W,emplace,
+ModelLineup,Host,RigidBody,component,W,emplace,dynamic box from the bounds
+ModelLineup,Host,TerrainGenerator,context,R,ctx,std::shared_ptr<TerrainGenerator> (get: required)
+ModelLineup,Host,Transform,component,W,create_entity emplace,
+ModelWatcher,Host,AgentIO,context,R,ctx,in the first world of a feed's registry: the layout the model must match
+ModelWatcher,Host,PolicyHandle,context,W,ctx,insert_or_assign in every world registry of a feed
+ModelWatcher,Host,PolicySources,context,RW,ctx,"emplaced in the constructor; one entry per world (spec, file, step, error)"
+ModelWatcher,Host,RunArgs,context,R,ctx,deterministic(): never polls
+ModelWatcher,Host,Worlds,context,R,ctx,"find on the first tick (count), get when loading; the worlds' registries are reached through it"
+MountSpawn,Host,Animal,component,W,emplace,"species, idle clip, time 0.7 i"
+MountSpawn,Host,AnimalGait,component,W,emplace,
+MountSpawn,Host,AnimalLibrary,context,RW,ctx,animalLibrary(): emplaced and loaded on first use
+MountSpawn,Host,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, optional"
+MountSpawn,Host,TerrainGenerator,context,R,ctx,std::shared_ptr<TerrainGenerator>: a TerrainField when no GroundField
+MountSpawn,Host,Transform,component,W,create_entity emplace,
+MountSteering,Host,AnimalSteer,component,W,try_get,"yaw, speed, run"
+MountSteering,Host,ControllersInput,component,R,try_get,playerInput(): candidate device
+MountSteering,Host,Mountable,component,R,try_get,"walk_speed, run_speed"
+MountSteering,Host,MouseKeyboardInput,component,R,try_get,playerInput(): candidate device
+MountSteering,Host,PlayerView,component,R,view,
+MountSteering,Host,Rider,component,R,view,
+MountSteering,Host,ScriptedInput,component,R,try_get,playerInput(): wins over every device when present
+MountSteering,Host,Transform,component,R,try_get,scale.y of the animal
+MountSteering,Host,VRPlayerInput,component,R,try_get,playerInput(): candidate device
+Mountables,Host,Animal,component,R,view,species; excluding Mountable and AnimalSkin
+Mountables,Host,AnimalBotProxy,component,R,view,"species, walk_speed, top_speed"
+Mountables,Host,AnimalLibrary,context,RW,ctx,animalLibrary(): emplaced and loaded on first use; species geometry and clips read
+Mountables,Host,AnimalPose,component,R,try_get,all_of on a proxy: keeps the saddle joint
+Mountables,Host,AnimalSkin,tag,R,view,exclude filter
+Mountables,Host,MountCollider,component,W,create_entity emplace,on the collider entity
+Mountables,Host,Mountable,component,RW,emplace view get observe,emplaced; collider written; on_destroy destroys the collider entity
+Mountables,Host,Rider,component,R,view,positions of riders
+Mountables,Host,RigidBody,component,W,emplace,kinematic box of the trunk
+Mountables,Host,Transform,component,RW,view get emplace,animals read; collider entities emplaced and moved
+Mountables,Host,Ungrabbable,tag,W,emplace,on the collider entity
+Mounting,Host,AnimalPose,component,R,try_get,saddleOf()
+Mounting,Host,AnimalSteer,component,W,emplace remove,"emplace_or_replace on mount (heading of the animal, speed 0), removed on dismount"
+Mounting,Host,ControllersInput,component,R,try_get,playerInput(): candidate device
+Mounting,Host,MountCollider,component,R,try_get,touched collider to its animal
+Mounting,Host,Mountable,component,RW,try_get get,rider written; collider read
+Mounting,Host,MouseKeyboardInput,component,R,try_get,playerInput(): candidate device
+Mounting,Host,PhysicsWorld,context,RW,ctx,"CollideShape, collision groups, linear velocity on a hop"
+Mounting,Host,PlayerCollision,context,RW,ctx,playerCollision(): emplaced with the group filter table on first use; filter read for groups
+Mounting,Host,PlayerLegs,component,RW,view get,group read; limp and jump_locked written
+Mounting,Host,Rider,component,RW,view,"mount, was_jump, blend, seat_known, left, left_timer"
+Mounting,Host,RigidBody,component,R,try_get,playerBodyId()/bodyEntity(): the Jolt body id
+Mounting,Host,ScriptedInput,component,R,try_get,playerInput(): wins over every device when present
+Mounting,Host,Transform,component,R,view try_get,"the player's eyes, the animal's heading"
+Mounting,Host,VRPlayerInput,component,R,try_get,playerInput(): candidate device
+MouseKeyboardInput,Host,DesktopView,tag,R,view,
+MouseKeyboardInput,Host,Input,context,RW,ctx,reads keys and mouse; clears CURSOR
+MouseKeyboardInput,Host,MouseKeyboardInput,component,W,view,every field
+Observation,World,AgentIO,context,W,ctx,observation
+Observation,World,HumanBot,context,RW,ctx,"snapshot and previous_frame written; state, target read"
+Physics,Host,FixedStepClock,context,RW,ctx,emplaced when absent; accumulator and sim_time advanced
+Physics,Host,FixedSteps,context,R,ctx,find: before and after hooks called around every Jolt step
+Physics,Host,PhysicsPose,component,RW,view,"previous pose shifted, new pose read from Jolt after each step; read for the interpolation"
+Physics,Host,PhysicsStats,context,RW,ctx,"steps_last_frame, step_ms, bodies, active_bodies"
+Physics,Host,PhysicsWorld,context,RW,ctx,"physicsWorld(); MoveKinematic, step, GetPositionAndRotation, body counts"
+Physics,Host,RigidBody,component,R,view,motion and body id
+Physics,Host,RunArgs,context,R,ctx,deterministic(): step_ms reported as 0
+Physics,Host,Transform,component,RW,view,read for kinematic bodies (scale.x <= 0 skipped); written with the interpolated pose of PhysicsPose entities
+PhysicsStep,World,PhysicsPose,component,RW,view,"previous pose shifted, new pose written"
+PhysicsStep,World,PhysicsWorld,context,RW,ctx,"the world's, from the template's physics block; step, MoveKinematic, GetPositionAndRotation"
+PhysicsStep,World,RigidBody,component,R,view,motion and body id
+PhysicsStep,World,Transform,component,RW,view,read for kinematic bodies; written with the stepped pose of dynamic bodies
+PlayerControl,Host,Camera,context,RW,ctx,"emplaced in preinit, spawn in init, moved every tick"
+PlayerControl,Host,DesktopView,tag,R,view,stands down when a physical player exists
+PlayerControl,Host,Input,context,RW,ctx,"actions, mouse delta, wheel; clears VR_RIG"
+PlayerControl,Host,TerrainGenerator,context,R,ctx,std::shared_ptr<TerrainGenerator>: surfaceHeight
+PlayerControl,Host,VRRig,context,W,ctx,position and yaw on VR_RIG
+PlayerLegs,Host,ControllersInput,component,R,try_get,playerInput(): candidate device
+PlayerLegs,Host,FixedSteps,context,RW,ctx,"registers a step in `before` at preinit, removes it at finish"
+PlayerLegs,Host,MouseKeyboardInput,component,R,try_get,playerInput(): candidate device
+PlayerLegs,Host,PhysicsWorld,context,RW,ctx,"ray casts, AddForce, ActivateBody, point velocities"
+PlayerLegs,Host,PlayerCollision,context,RW,ctx,playerCollision(): emplaced with the group filter table on first use; filter read for groups
+PlayerLegs,Host,PlayerLegs,component,RW,view,"reads params, limp, jump_locked; writes standing, walking, ground*, applied_force, group, jump_locked"
+PlayerLegs,Host,PlayerView,component,R,view,yaw: walk heading
+PlayerLegs,Host,RigidBody,component,R,view try_get,the body id; bodyEntity() of the ground hit
+PlayerLegs,Host,ScriptedInput,component,R,try_get,playerInput(): wins over every device when present
+PlayerLegs,Host,TerrainNeeds,context,RW,ctx,find or emplace; a box under every player pushed each frame
+PlayerLegs,Host,Transform,component,R,view,tick: the box of TerrainNeeds
+PlayerLegs,Host,VRPlayerInput,component,R,try_get,playerInput(): candidate device
+PlayerModels,Host,Hand,component,R,view,
+PlayerModels,Host,ModelC,component,W,emplace create_entity,via ModelManager::load
+PlayerModels,Host,ModelManager,context,RW,ctx,load box.gltf
+PlayerModels,Host,ModelRenderable,component,W,view emplace,"exclude in the views, then emplaced"
+PlayerModels,Host,Prop,component,R,view,
+PlayerSpawn,Host,BodyDrive,component,W,emplace,"VR hands, anchored on the player"
+PlayerSpawn,Host,ControllersInput,component,W,emplace,FPS player
+PlayerSpawn,Host,DesktopView,tag,W,emplace,FPS player
+PlayerSpawn,Host,Grabber,component,W,emplace,VR hands
+PlayerSpawn,Host,Ground,component,W,create_entity emplace,"preinit, `ground: true`: a 1200 x 10 x 1200 m ground"
+PlayerSpawn,Host,Hand,component,W,create_entity emplace,VR player: two hand entities
+PlayerSpawn,Host,Holder,component,W,emplace,FPS player
+PlayerSpawn,Host,LookTurn,component,W,emplace,FPS player
+PlayerSpawn,Host,MouseKeyboardInput,component,W,emplace,FPS player
+PlayerSpawn,Host,PlayerLegs,component,W,emplace,
+PlayerSpawn,Host,PlayerView,component,W,emplace,yaw = params yaw
+PlayerSpawn,Host,Prop,component,W,create_entity emplace,`props` boxes
+PlayerSpawn,Host,Rider,component,W,emplace,FPS player
+PlayerSpawn,Host,RigidBody,component,W,emplace,"player capsule, hand boxes, prop boxes"
+PlayerSpawn,Host,TerrainGenerator,context,R,ctx,"std::shared_ptr<TerrainGenerator>, optional: surfaceHeight() for the spawn heights"
+PlayerSpawn,Host,ThirdPerson,component,W,emplace,FPS player when third_person > 0
+PlayerSpawn,Host,Transform,component,W,create_entity emplace,"player, hands, props"
+PlayerSpawn,Host,VRBody,component,W,emplace,VR player; hands[] set to the hand entities
+PlayerSpawn,Host,VRPlayerInput,component,W,emplace,VR player
+PlayerSpawn,Host,VRTracking,component,W,emplace,VR player
+PlayerViewpoint,Host,Camera,context,W,ctx,"emplaced at preinit when missing; position, yaw, pitch"
+PlayerViewpoint,Host,DesktopView,tag,R,view,
+PlayerViewpoint,Host,PlayerView,component,R,view,
+PlayerViewpoint,Host,ThirdPerson,component,R,try_get,
+PlayerViewpoint,Host,Transform,component,R,view,
+PlayerViewpoint,Host,VRBody,component,R,view,
+PlayerViewpoint,Host,VRRig,context,W,ctx,"find: yaw, position, stick_locomotion = false"
+PlayerViewpoint,Host,VRTracking,component,R,view,filter only
+Policies,World,AgentIO,component,RW,view,"behavior, observation, sensors, branches read; action, discrete written; requested cleared (also for done agents); stats cleared"
+Policy,World,AgentIO,context,RW,ctx,"find: observation (and sensors) read, action (and discrete) written"
+Policy,World,PolicyHandle,context,RW,ctx,"find: runner or agent policy, deterministic; agent reset after a PolicyError"
+Pursuit,World,AgentIO,component,RW,emplace get,"configured per dot: Chaser / Runner, 6 observations, 2 actions, a 2-way branch, buffer Others; action, discrete read; reset on a chaser's restart"
+Pursuit,World,AgentsReset,context,W,ctx,emplaced in preinit when absent
+Pursuit,World,PursuitDot,component,RW,view get emplace create_entity destroy_entity,populate: every dot destroyed and recreated
+Pursuit,World,PursuitField,context,RW,ctx,"emplaced in preinit with the params; windows not touched; catches, births counted"
+Pursuit,World,WorldClock,context,R,ctx,"tick, decision_period"
+Pursuit,World,WorldRng,context,RW,ctx,placement and phase draws
+PursuitObserve,World,AgentIO,component,RW,emplace get,"configured per dot: Chaser / Runner, 6 observations, 2 actions, a 2-way branch, buffer Others; observation, sensors[0], reward, done, truncated, stats, requested"
+PursuitObserve,World,AgentsReset,context,RW,ctx,requested read and cleared
+PursuitObserve,World,PursuitDot,component,RW,view get emplace create_entity destroy_entity,populate: every dot destroyed and recreated
+PursuitObserve,World,PursuitField,context,RW,ctx,windows counted
+PursuitObserve,World,WorldRng,context,RW,ctx,placement and phase draws
+Rewards,World,AgentEnvParams,context,R,ctx,"applyEnvParams, targetSpeed and slope* keys; absent outside training"
+Rewards,World,AgentIO,context,RW,ctx,"reset_requested read and cleared; reward and stats written; action read for the per-joint stats; resetHumanBot clears action, reward, done, truncated, stats; publishes DeVita/* stats"
+Rewards,World,Ground,component,R,view,"applySlope: tilts each created Ground box's Jolt body (fields read, body moved)"
+Rewards,World,HumanBot,context,RW,ctx,"snapshot, books window sums, energy_speed, maxima, cumulative_reward; resetHumanBot: params, speed, spawn pose, target, counters, books"
+Rewards,World,Parked,context,W,ctx,setPark(false) through find
+Rewards,World,PhysicsWorld,context,RW,ctx,"segment bodies teleported, mass properties and max angular velocity set, warm start reset"
+Rewards,World,WorldClock,context,R,ctx,dt: the window's length
+Rewards,World,WorldRng,context,RW,ctx,"speed, target, yaw, random init and slope draws advance the stream"
+RiderSeat,Host,AnimalPose,component,R,try_get,saddleOf(): the joint carrying the saddle
+RiderSeat,Host,FixedSteps,context,RW,ctx,"registers a step in `before` at preinit, removes it at finish"
+RiderSeat,Host,Mountable,component,R,get,saddleOf()
+RiderSeat,Host,PhysicsWorld,context,RW,ctx,"AddForce, gravity"
+RiderSeat,Host,Rider,component,RW,view,"seat_position, seat_velocity, seat_known, blend"
+RiderSeat,Host,RigidBody,component,R,try_get,playerBodyId()/bodyEntity(): the Jolt body id
+RiderSeat,Host,Transform,component,R,get,saddleOf()
+RigPoseApply,World,HumanBot,context,R,ctx,"find; body ids, kinematic flag"
+RigPoseApply,World,PhysicsWorld,context,RW,ctx,MoveKinematic / SetPositionAndRotation
+RigPoseApply,World,Rig,component,R,view,
+RigPoseApply,World,RigPose,component,RW,view,teleport cleared
+RigidBody,Both,Ground,component,RW,view get observe,"static box made in init and on later ticks, body id written; on_destroy hook"
+RigidBody,Both,HeightField,component,RW,view get observe,"wave_list drawn when empty, static height field made, body id written; on_destroy hook"
+RigidBody,Both,PhysicsPose,component,W,emplace,"emplace_or_replace on dynamic bodies, both poses at the Transform"
+RigidBody,Both,PhysicsStats,context,W,ctx,emplaced when absent (preinit)
+RigidBody,Both,PhysicsWorld,context,RW,ctx,"physicsWorld(): emplaced with the default config when absent (host); bodies created, removed, OptimizeBroadPhase"
+RigidBody,Both,RigidBody,component,RW,view remove observe,"shape, motion and material read; body id written; removed when its shape or body cannot be made; on_destroy hook removes the Jolt body"
+RigidBody,Both,Transform,component,R,view,initial position and rotation of a new body
+RigidBody,Both,WorldRng,context,RW,ctx,find: one draw of the engine for a HeightField of seed 0 (worlds only)
+Sandbox,World,AgentEnvParams,context,R,ctx,"applyEnv (lifeScale, walkerShare, rewardScale) and applyAnimalEnvParams"
+Sandbox,World,AgentIO,component,RW,emplace remove get try_get,"walker IO on the animal, mind IO on the mind entity; walker IO removed when a dead animal's steps are reported; scripted minds write action/discrete (heuristic)"
+Sandbox,World,AgentsReset,context,W,ctx,emplaced at preinit when missing
+Sandbox,World,AnimalBot,component,RW,emplace view get,"a component here, one per animal (the animal worlds hold it as a context variable): ragdoll built (buildAnimalRagdoll), stood, commanded"
+Sandbox,World,ModelRef,component,W,emplace,draw: grass tiles and body shapes
+Sandbox,World,PhysicsWorld,context,RW,ctx,"contact listener set and cleared, four static walls, puppet bodies placed"
+Sandbox,World,Sandbox,context,RW,ctx,"emplaced at preinit; species, params, grass, counters"
+Sandbox,World,SandboxAnimal,component,RW,create_entity emplace view get destroy_entity,every field of the life and the walker's episode
+Sandbox,World,SandboxMind,component,RW,create_entity emplace get destroy_entity,mind entities; read by the heuristic
+Sandbox,World,SandboxShape,component,RW,create_entity emplace view destroy_entity,draw only
+Sandbox,World,TerrainColliders,context,R,ctx,buildAnimalRagdoll: contains<std::shared_ptr<TerrainColliders>>
+Sandbox,World,Transform,component,W,emplace,draw: grass tiles and body shapes
+Sandbox,World,WorldClock,context,R,ctx,"tick, decision_period"
+Sandbox,World,WorldInfo,context,R,ctx,seed of the grass field
+Sandbox,World,WorldRng,context,RW,ctx,"spawn places, sex, age, mind phase"
+Sandbox,World,WorldShape,component,W,emplace,draw: grass tiles and body shapes
+SandboxHeuristic,World,AgentIO,component,RW,view,"observation read; action, discrete, requested = false, stats cleared"
+SandboxHeuristic,World,Sandbox,context,R,ctx,
+SandboxHeuristic,World,SandboxAnimal,component,R,try_get,species
+SandboxHeuristic,World,SandboxMind,component,R,view,
+SandboxLife,World,AnimalBot,component,RW,view get,"a component here, one per animal: syncAnimalBot; killed, fall_cause, fall_segment"
+SandboxLife,World,PhysicsPose,component,RW,try_get emplace,draw: the shapes' interpolation
+SandboxLife,World,PhysicsWorld,context,RW,ctx,the contact listener's events taken
+SandboxLife,World,Sandbox,context,RW,ctx,"seconds, grass eaten and grown, species counters, contacts, blows"
+SandboxLife,World,SandboxAnimal,component,RW,view get,"age, energy, health, feeding, mating, deaths, windows"
+SandboxLife,World,SandboxShape,component,R,view,draw
+SandboxLife,World,Transform,component,W,view,draw: the shapes follow the segments
+SandboxLife,World,WorldClock,context,R,ctx,
+SandboxLife,World,WorldShape,component,R,view,draw
+SandboxObserve,World,AgentEnvParams,context,R,ctx,"applyEnv (lifeScale, walkerShare, rewardScale) and applyAnimalEnvParams"
+SandboxObserve,World,AgentIO,component,RW,emplace remove get try_get,"reward, done, truncated, observation, sensors, stats, requested"
+SandboxObserve,World,AgentsReset,context,RW,ctx,requested cleared after repopulating
+SandboxObserve,World,AnimalBot,component,RW,emplace view get,"a component here, one per animal: snapshots, previous_frame, killed"
+SandboxObserve,World,ModelRef,component,W,emplace,draw only
+SandboxObserve,World,PhysicsWorld,context,RW,ctx,populate on reset: ragdolls destroyed and built
+SandboxObserve,World,Sandbox,context,RW,ctx,"windows, grass and seconds reset"
+SandboxObserve,World,SandboxAnimal,component,RW,create_entity emplace view get destroy_entity,"window, nearest, share, objective, walker episode flags, reported"
+SandboxObserve,World,SandboxMind,component,RW,create_entity emplace get destroy_entity,"fresh, phase"
+SandboxObserve,World,SandboxShape,component,RW,create_entity emplace view destroy_entity,draw only
+SandboxObserve,World,TerrainColliders,context,R,ctx,buildAnimalRagdoll: contains<std::shared_ptr<TerrainColliders>>
+SandboxObserve,World,Transform,component,W,emplace,draw only
+SandboxObserve,World,WorldClock,context,R,ctx,
+SandboxObserve,World,WorldInfo,context,R,ctx,grass seed on reset
+SandboxObserve,World,WorldRng,context,RW,ctx,populate on reset
+SandboxObserve,World,WorldShape,component,W,emplace,draw only
+SandboxWatch,Host,AnimalBot,component,R,view get,"world 0 registry: trunk position, body sizes"
+SandboxWatch,Host,Camera,context,W,ctx,
+SandboxWatch,Host,Sandbox,context,R,ctx,world 0 registry: species table
+SandboxWatch,Host,SandboxAnimal,component,R,view try_get get,"world 0 registry: dead, species"
+SandboxWatch,Host,Worlds,context,R,ctx,
+Sky,Host,RunArgs,context,R,ctx,find in the constructor: a day_length left out or negative is 0 in fixed-clock runs
+Sky,Host,Sky,context,RW,ctx,insert_or_assign in the constructor; time advanced in tick
+SphereControl,World,AgentIO,context,RW,ctx,"reset: action, reward, done, truncated, stats cleared; preinit emplaces; init configures; action read"
+SphereControl,World,Parked,context,W,ctx,park(false)
+SphereControl,World,PhysicsPose,component,W,try_get,reset: set to the spawn point
+SphereControl,World,PhysicsWorld,context,RW,ctx,groundBelow; SetPositionRotationAndVelocity
+SphereControl,World,RigidBody,component,R,view get,"body id, half_extent"
+SphereControl,World,SphereAgent,component,RW,view get,"resetSphereEpisode: home, target, counters"
+SphereControl,World,TerrainColliders,context,RW,ctx,std::shared_ptr<TerrainColliders>: require() the column around the spawn point
+SphereControl,World,Transform,component,RW,view get,"reset: position on the ground, identity rotation"
+SphereControl,World,WorldClock,context,R,ctx,
+SphereControl,World,WorldInfo,context,R,ctx,index for spawn_spacing
+SphereControl,World,WorldRng,context,RW,ctx,
+SphereHeuristic,World,AgentIO,context,RW,ctx,"find; observation read, action written"
+SphereObserve,World,AgentIO,context,RW,ctx,"reset: action, reward, done, truncated, stats cleared; reset_requested, reward, stats, done, truncated, observation"
+SphereObserve,World,Parked,context,W,ctx,park(false)
+SphereObserve,World,PhysicsPose,component,W,try_get,reset: set to the spawn point
+SphereObserve,World,PhysicsWorld,context,RW,ctx,groundBelow; SetPositionRotationAndVelocity
+SphereObserve,World,RigidBody,component,R,view get,"body id, half_extent"
+SphereObserve,World,SphereAgent,component,RW,view get,"resetSphereEpisode: home, target, counters"
+SphereObserve,World,TerrainColliders,context,RW,ctx,std::shared_ptr<TerrainColliders>: require() the column around the spawn point
+SphereObserve,World,Transform,component,RW,view get,"reset: position on the ground, identity rotation"
+SphereObserve,World,WorldClock,context,R,ctx,
+SphereObserve,World,WorldInfo,context,R,ctx,index for spawn_spacing
+SphereObserve,World,WorldRng,context,RW,ctx,
+SphereTask,World,Parked,context,W,ctx,set when out of bounds or fallen
+SphereTask,World,PhysicsWorld,context,R,ctx,GetLinearVelocity
+SphereTask,World,RigidBody,component,R,view get,
+SphereTask,World,SphereAgent,component,RW,view get,
+SphereTask,World,Transform,component,R,view get,
+SphereTask,World,WorldRng,context,RW,ctx,goal draws
+SphereView,Host,AgentIO,context,R,ctx,world registry: reward
+SphereView,Host,Camera,context,RW,ctx,written with Follow
+SphereView,Host,ModelC,component,W,emplace create_entity,via ModelManager::load
+SphereView,Host,ModelManager,context,RW,ctx,load the box primitive
+SphereView,Host,ModelRenderable,component,W,emplace get,"host parts, tint"
+SphereView,Host,PhysicsPose,component,R,try_get,world registry
+SphereView,Host,PhysicsWorld,context,R,ctx,"world registry: velocity, castStatic, groundBelow"
+SphereView,Host,PolicySources,context,R,ctx,ONNX builds only
+SphereView,Host,RigidBody,component,R,view get,world registry
+SphereView,Host,SphereAgent,component,R,view get,world registry
+SphereView,Host,Transform,component,RW,view get create_entity emplace,world: read; host: the five marker parts
+SphereView,Host,WorldStepperState,context,R,ctx,
+SphereView,Host,Worlds,context,R,ctx,
+SteeredWalk,Host,Animal,component,RW,try_get,play() idle / walk / run; rate unless AnimalGait
+SteeredWalk,Host,AnimalBotProxy,component,R,view,excluded: proxies are steered by AnimalBotSteer
+SteeredWalk,Host,AnimalGait,component,R,all_of,with it the procedural walk sets the rate
+SteeredWalk,Host,AnimalLibrary,context,RW,ctx,find (no emplace); species() may load
+SteeredWalk,Host,AnimalSteer,component,R,view try_get,"yaw, speed, run"
+SteeredWalk,Host,GroundField,context,R,ctx,"std::shared_ptr<GroundField>, init"
+SteeredWalk,Host,HerdAnimal,component,R,try_get,starting speed: the speed its herd had it walking
+SteeredWalk,Host,SteeredWalk,component,RW,emplace view remove,"emplaced on newly steered entities, advanced every tick, removed when halted without AnimalSteer"
+SteeredWalk,Host,TerrainGenerator,context,R,ctx,"std::shared_ptr<TerrainGenerator>, init when there is no GroundField"
+SteeredWalk,Host,Transform,component,RW,view get,heading and height at the start; written by stepWalker
+Task,World,HumanBot,context,RW,ctx,"arc_ticks, target, target_speed, route_lost, legs"
+Task,World,WorldClock,context,R,ctx,dt for arcTicks
+Task,World,WorldRng,context,RW,ctx,"target and speed draws, route directions"
+Termination,World,HumanBot,context,RW,ctx,"dying, dying_ticks, killed, truncated, legs"
+Termination,World,Parked,context,W,ctx,set on a kill
+Termination,World,WorldClock,context,R,ctx,dt for the episode length
+Terrain,Host,Camera,context,R,ctx,position: nearest pending chunks first; order of meshing
+Terrain,Host,ChunkC,component,R,get view,"chunk position: distance sort, push constant origin"
+Terrain,Host,ChunkDestroying,tag,R,view,"chunks to destroy, and excluded from meshing; those entities are destroyed here"
+Terrain,Host,ChunkGPU,component,RW,emplace replace try_get,mesh slot; old slot queued for freeing when re-meshed or destroyed; storage cleared in the destructor; slot; storage cleared in the destructor
+Terrain,Host,ChunkGenerating,tag,R,view,excluded: a chunk still filled by a worker is not destroyed yet; exclude: not destroyed while a worker fills it
+Terrain,Host,ChunkMeshPending,tag,RW,remove view,chunks waiting for a mesh; removed once their march is recorded
+Terrain,Host,ChunkReady,tag,W,emplace replace,set when the march is recorded; storage cleared in the destructor; storage cleared in the destructor
+Terrain,Host,ChunkTriangles,component,W,emplace remove replace,removed on re-mesh; emplaced NUM_FRAMES frames later from the read-back indirect command (ray tracing only); triangle count read back NUM_FRAMES later (ray tracing)
+Terrain,Host,ChunkVolume,component,R,get view,67^3 densities copied into the staging ring; densities copied to staging
+Terrain,Host,Context,context,R,ctx,"Context* of the renderer: device, compute ring, GPU profiler; Context*: device, compute ring"
+Terrain,Host,RenderSettings,context,R,ctx,streaming.chunk_meshes: chunks meshed a frame (1..8); streaming.chunk_meshes
+Terrain,Host,TerrainBuffers,context,RW,ctx emplace,"emplaced in init (indirect buffer, stride); vertex buffer of each new slot appended; erased in the destructor; emplaced in init, vertex buffers appended per slot, erased in the destructor"
+TerrainColliders,Host,ChunkEmpty,component,R,get,all_of: the cell is empty without meshing
+TerrainColliders,Host,ChunkMap,context,R,ctx,find: the chunk holding a cell
+TerrainColliders,Host,ChunkVolume,component,R,try_get,samples of the cell copied from the loaded chunk
+TerrainColliders,Host,Executor,context,R,ctx,find: tf::Executor for parallel required cells and silent_async prefetch; inline without it
+TerrainColliders,Host,FixedStepClock,context,RW,ctx,emplaced when absent; stepsFor(dt) and sim_time read
+TerrainColliders,Host,PhysicsStats,context,W,ctx,"colliders_ms, terrain_cells, terrain_triangles"
+TerrainColliders,Host,PhysicsWorld,context,RW,ctx,"physicsWorld(); body bounds and velocities read under a no-lock read lock; cell bodies created, removed, destroyed"
+TerrainColliders,Host,RigidBody,component,R,view,created dynamic bodies only
+TerrainColliders,Host,RunArgs,context,R,ctx,"deterministic(): no prefetch, timings reported as 0"
+TerrainColliders,Host,TerrainGenerator,context,R,ctx,"find in preinit (TerrainColliders constructor): the ChunkGenerator's, else a private default one"
+TerrainColliders,Host,TerrainNeeds,context,RW,ctx,"boxes read as required bounds, then cleared"
+Time,Host,Input,context,RW,ctx,"reads PAUSE and screenSize, clears PAUSE"
+Time,Host,Time,context,RW,ctx,emplaced in preinit
+Torch,Host,Camera,context,R,ctx,"find: position, forward(), right()"
+Torch,Host,PointLight,component,W,emplace,"colour, intensity, radius from the params"
+Torch,Host,Transform,component,W,emplace get create_entity destroy_entity,"position written at init and, when carried, every tick"
+TrackActions,World,HumanBot,context,R,ctx,"body name, body ids"
+TrackActions,World,PhysicsWorld,context,RW,ctx,"SetPositionAndRotation, MoveKinematic"
+TrackActions,World,PoseTrackPlayer,component,RW,view,data loaded in init; frame advanced
+TrackActions,World,WorldClock,context,R,ctx,dt checked against the track's
+UI,Host,Input,context,RW,ctx,reads the device state; consumes text; clears clicks and *Down over a window
+UI,Host,RunArgs,context,R,ctx,deterministic(): DeltaTime = dt
+VRBody,Host,ControllersInput,component,R,try_get,playerInput(): candidate device
+VRBody,Host,MouseKeyboardInput,component,R,try_get,playerInput(): candidate device
+VRBody,Host,PhysicsPose,component,RW,try_get,prev_position and position shifted by the same delta
+VRBody,Host,PhysicsWorld,context,RW,ctx,bodies(): SetPosition of the player body by the head's motion
+VRBody,Host,PlayerLegs,component,W,view,"height = standing_height + head.y - 1.8, at least 0.3"
+VRBody,Host,PlayerView,component,W,view,yaw and pitch from the head's forward
+VRBody,Host,RigidBody,component,R,try_get,playerBodyId()/bodyEntity(): the Jolt body id
+VRBody,Host,ScriptedInput,component,R,try_get,playerInput(): wins over every device when present
+VRBody,Host,Transform,component,RW,view,position += head delta
+VRBody,Host,VRBody,component,RW,view,"focus state machine, head, yaw"
+VRBody,Host,VRPlayerInput,component,R,try_get,playerInput(): candidate device
+VRBody,Host,VRTracking,component,R,view,
+VRControl,Host,ModelC,component,W,emplace create_entity,via ModelManager::load
+VRControl,Host,ModelManager,context,RW,ctx,load box.gltf
+VRControl,Host,ModelRenderable,component,W,emplace,hands; spawnBox
+VRControl,Host,RigidBody,component,W,emplace,kinematic hands; dynamic thrown boxes
+VRControl,Host,TerrainGenerator,context,R,ctx,std::shared_ptr<TerrainGenerator>: ground height of the play area
+VRControl,Host,Transform,component,RW,create_entity emplace get,hands placed every tick; spawnBox
+VRControl,Host,VRHands,context,RW,ctx,emplaced in preinit
+VRControl,Host,VRInput,context,R,ctx,
+VRControl,Host,VRRig,context,RW,ctx,"position, yaw; reads stick_locomotion, transform()"
+VRHands,Host,BodyDrive,component,RW,view,"anchor, position, rotation, velocity, angular_velocity"
+VRHands,Host,FixedSteps,context,RW,ctx,"registers a step in `before` at preinit, removes it at finish"
+VRHands,Host,Hand,component,RW,view,"last trusted controller state, teleports"
+VRHands,Host,PhysicsPose,component,W,try_get,reset to the target on a failsafe teleport
+VRHands,Host,PhysicsWorld,context,RW,ctx,"SetPositionAndRotation / SetLinearAndAngularVelocity on failsafe, AddForce"
+VRHands,Host,PlayerCollision,context,RW,ctx,playerCollision(): emplaced with the group filter table on first use; filter read for groups
+VRHands,Host,PlayerLegs,component,R,try_get,group and applied_force of the hand's player
+VRHands,Host,RigidBody,component,R,try_get,playerBodyId()/bodyEntity(): the Jolt body id
+VRHands,Host,Transform,component,R,view,filter only
+VRHands,Host,VRBody,component,R,try_get,"of the hand's player: rotation, head, pose_hold"
+VRHands,Host,VRTracking,component,R,try_get,of the hand's player
+VRPlayerInput,Host,VRBody,component,R,view,filter only
+VRPlayerInput,Host,VRInput,context,R,ctx,absent: the system does nothing
+VRPlayerInput,Host,VRPlayerInput,component,W,view,"sticks, buttons, triggers, focused, last_action"
+VRPlayerInput,Host,VRTracking,component,W,view,"focused, head, hand poses, velocities, grip, trigger"
+VRRoller,Host,PhysicsPose,component,R,try_get,world registry
+VRRoller,Host,RigidBody,component,R,view get,world registry: radius
+VRRoller,Host,SphereAgent,component,W,view get,"world registry: goal_speed, goal_heading (steerSphere)"
+VRRoller,Host,Transform,component,R,view get,world registry
+VRRoller,Host,VRInput,context,R,ctx,
+VRRoller,Host,VRRig,context,RW,ctx,stick_locomotion off in init; position every tick
+VRRoller,Host,WorldStepperState,context,R,ctx,
+VRRoller,Host,Worlds,context,R,ctx,
+VegetationLineup,Host,Plant,component,W,emplace,"species, lod -1 / level / Plant::volume"
+VegetationLineup,Host,TerrainGenerator,context,R,ctx,find: ground height from the density function; nothing is placed without it
+VegetationLineup,Host,Transform,component,W,emplace create_entity,position on the ground
+VegetationLineup,Host,VegetationLibrary,context,RW,ctx,"vegetationLibrary(): emplaced and loaded on first use; radius, height, lods of the species"
+VegetationScatter,Host,ChunkC,component,R,view get,chunk position
+VegetationScatter,Host,ChunkDestroying,tag,R,view,excluded
+VegetationScatter,Host,ChunkPlants,component,RW,view emplace get observe,excluded from the pending view; emplaced with the plants; on_destroy hook destroys them
+VegetationScatter,Host,ChunkVolume,component,R,view get,densities: surface and slope
+VegetationScatter,Host,Plant,component,W,emplace,species index; storage created in preinit
+VegetationScatter,Host,Transform,component,W,emplace create_entity destroy_entity,"position, yaw, uniform scale"
+VegetationScatter,Host,VegetationLibrary,context,RW,ctx,vegetationLibrary() in init (emplaced and loaded on first use); get in scatter for species heights
+WalkerView,Host,AgentIO,context,R,ctx,world registry: reward
+WalkerView,Host,Camera,context,W,ctx,
+WalkerView,Host,HumanBot,context,R,ctx,world registry
+WalkerView,Host,Worlds,context,R,ctx,
+WorldStepper,Host,WorldClock,context,R,ctx,world 0 registry: dt
+WorldStepper,Host,WorldStepperState,context,RW,ctx,emplaced in preinit
+WorldStepper,Host,Worlds,context,RW,ctx,step(ticks)
+WorldTerrain,World,ChunkMap,context,R,ctx,"find in TerrainColliders::makeJob; absent in worlds, so samples always come from the generator"
+WorldTerrain,World,Executor,context,R,ctx,"find: absent in worlds, cells are built inline and never prefetched"
+WorldTerrain,World,PhysicsWorld,context,RW,ctx,body bounds and velocities read; cell bodies created and removed
+WorldTerrain,World,RigidBody,component,R,view,created dynamic bodies
+WorldTerrain,World,TerrainColliders,context,W,ctx,"std::shared_ptr<TerrainColliders> emplaced in preinit, for the world's spawn and ground queries"
+WorldTerrain,World,TerrainGenerator,context,W,ctx,std::shared_ptr<TerrainGenerator>(seed) emplaced in preinit
+WorldTerrain,World,TerrainUsers,context,R,ctx,"find: Jolt bodies of a ragdoll, one box around all of them"
+WorldTerrain,World,WorldClock,context,R,ctx,tick * dt is the time of the cells' last use
+WorldView,Host,Ground,component,R,view,world registry
+WorldView,Host,ModelC,component,W,emplace create_entity,via ModelManager::load / add
+WorldView,Host,ModelManager,context,RW,ctx,"load primitives, add capsule meshes"
+WorldView,Host,ModelRef,component,R,try_get,world registry: colour
+WorldView,Host,ModelRenderable,component,W,emplace,host link entities
+WorldView,Host,PhysicsPose,component,R,try_get,world registry
+WorldView,Host,RigidBody,component,R,view,world registry
+WorldView,Host,Transform,component,RW,view create_entity emplace get destroy_entity,world: read; host: link entities
+WorldView,Host,WorldShape,component,R,view,world registry
+WorldView,Host,WorldStepperState,context,R,ctx,
+WorldView,Host,WorldViewLink,component,W,emplace destroy_entity,host link entities
+WorldView,Host,Worlds,context,R,ctx,
+pass.animals,Pass,Animal,component,R,view,update: species
+pass.animals,Pass,AnimalLibrary,context,R,ctx,request: species definition and directory; finishJob: entry id
+pass.animals,Pass,AnimalPose,component,R,view,update: skin matrices copied into the joint buffer
+pass.animals,Pass,AnimalStats,context,W,ctx emplace,emplaced in the constructor; reset and counted every update
+pass.animals,Pass,Camera,context,R,ctx,update: desktop eye
+pass.animals,Pass,Executor,context,R,ctx,tf::Executor: silent_async species load
+pass.animals,Pass,RayAnimals,context,W,ctx emplace,emplaced with ray tracing; rewritten every update with the shadow casters; erased in the destructor
+pass.animals,Pass,RenderSettings,context,R,ctx,"textures.animal_anisotropy, animals, vegetation_params (lod_bias, force_lod, cull, normal_maps), lighting[target].traced_range and .animals"
+pass.animals,Pass,Transform,component,R,view,"update: matrix, scale, rotation"
+pass.animals,Pass,VRInput,context,R,ctx,"update: session_running, head"
+pass.animals,Pass,VRRig,context,R,ctx,update: headset to world
+pass.grass,Pass,ChunkC,component,R,view get,update: chunk position for the height bake; record: origin
+pass.grass,Pass,ChunkGPU,component,R,view,update (ChunkLayers::update) and record: slot
+pass.grass,Pass,ChunkReady,tag,R,view,update and record: drawable chunks
+pass.grass,Pass,RenderSettings,context,RW,ctx,"constructor writes grass_pass = true and reads textures.grass_anisotropy; update reads grass_params (species, patch_amount, height_map); record reads grass, grass_params"
+pass.grass,Pass,Settings,context,R,ctx,constructor: grass_kind forces one kind everywhere
+pass.grass,Pass,SoilLayers,context,R,ctx,record: soil map layer pushed per draw
+pass.grass,Pass,TerrainBuffers,context,R,ctx,update: slot count; record: vertex and indirect buffers
+pass.model,Pass,ModelC,component,RW,view try_get,"update: writes Material::set and ray_mesh of new models; record: reads buffers, parts, materials"
+pass.model,Pass,ModelRenderable,component,R,view,record: model entity and tint
+pass.model,Pass,RayMeshes,context,RW,ctx,update (ray tracing): adds a Solid mesh per model
+pass.model,Pass,RenderSettings,context,R,ctx,record: models
+pass.model,Pass,Transform,component,R,view,record: matrix
+pass.terrain,Pass,ChunkC,component,R,view,record: origin pushed per draw
+pass.terrain,Pass,ChunkGPU,component,R,view,record: slot of the mesh
+pass.terrain,Pass,ChunkReady,tag,R,view,record: only chunks whose mesh is computed
+pass.terrain,Pass,Executor,context,R,ctx,"tf::Executor, constructor: decodes the ten ground textures on the workers (a local executor without it)"
+pass.terrain,Pass,RenderSettings,context,R,ctx,"constructor: textures.ground_anisotropy; record: terrain, grass, grass_pass, grass_params.height, scree, relief"
+pass.terrain,Pass,Settings,context,R,ctx,record: ground_relief scale
+pass.terrain,Pass,SoilLayers,context,R,ctx,record: layer of the soil map of each chunk
+pass.terrain,Pass,TerrainBuffers,context,R,ctx,record: vertex buffer per slot and indirect buffer; nothing drawn without it
+pass.vegetation,Pass,Camera,context,R,ctx,"update: desktop eye position, fov, forward for LOD and culling"
+pass.vegetation,Pass,Executor,context,R,ctx,"tf::Executor: silent_async species load (geometry, textures, mips)"
+pass.vegetation,Pass,Plant,component,R,view,"update: species, forced lod; storage created in the constructor"
+pass.vegetation,Pass,PlantVolumeSet,context,R,ctx,update and record: baked volume of each species for far plants
+pass.vegetation,Pass,RayMeshes,context,RW,ctx,finishJob (ray tracing): adds the most detailed level and the leaf textures
+pass.vegetation,Pass,RayPlantMeshes,context,RW,ctx emplace,"emplaced with ray tracing; finishJob writes mesh, min, max of the species"
+pass.vegetation,Pass,RenderSettings,context,R,ctx,"textures.vegetation_anisotropy, vegetation, vegetation_params (lod_bias, force_lod, cull, normal_maps, subsurface), far_plants_on_screen"
+pass.vegetation,Pass,Transform,component,R,view,"update: position, scale, matrix"
+pass.vegetation,Pass,VRInput,context,R,ctx,"update: session_running, head position"
+pass.vegetation,Pass,VRRig,context,R,ctx,update: stage to world transform of the headset
+pass.vegetation,Pass,VegetationLibrary,context,R,ctx,request: copied for the worker; finishJob: species id for logs
+pass.vegetation,Pass,VegetationPreload,context,R,ctx,update: species requested before any plant uses them
+pass.vegetation,Pass,VegetationStats,context,W,ctx emplace,"emplaced in the constructor; reset and counted every update (plants, drawn, triangles, species_loaded, species_loading)"
+renderer.desktop,Pass,Camera,context,R,ctx,"updateView: view, projection, position (get: must exist)"
+renderer.desktop,Pass,Input,context,R,ctx,prepare: window_showing (no image acquired when hidden or minimised)
+renderer.desktop,Pass,RenderSettings,context,R,ctx,"treeShadeView, lightingView: tree_shade, lighting[Desktop]"
+renderer.desktop,Pass,RunArgs,context,R,ctx,constructor: gpu_times
+renderer.frame,Pass,Context,context,W,ctx emplace,Context* emplaced by the Context constructor
+renderer.frame,Pass,Executor,context,R,ctx,tf::Executor: records the desktop and headset command buffers in parallel
+renderer.frame,Pass,FrameClock,context,R,ctx,render: time of deterministic runs
+renderer.frame,Pass,Graphics,context,R,ctx,constructor: the current preset
+renderer.frame,Pass,ModelC,component,W,remove,finish(): storage cleared before the device goes
+renderer.frame,Pass,ModelManager,context,W,ctx emplace,"emplaced in the constructor, erased in finish()"
+renderer.frame,Pass,RenderSettings,context,W,ctx emplace,"emplaced with code defaults, the graphics preset applied, then lighting, probe_rays, far_plants of RunArgs"
+renderer.frame,Pass,RunArgs,context,R,ctx,"constructor: lighting, probe_rays, far_plants; render: deterministic(); also read by Device (ray_tracing), Swapchain (gpu_times), Windu (window_hidden)"
+renderer.frame,Pass,Settings,context,R,ctx,"VRContext (vr_mode) and Windu (window size, fullscreen) while the Context is built"
+renderer.headset,Pass,RenderSettings,context,R,ctx,"treeShadeView, lightingView: tree_shade, lighting[VR]"
+renderer.headset,Pass,VRInput,context,RW,ctx emplace,"emplaced by VRActions (enabled); pollEvents writes focused, session_running; VRActions::sync writes head and hands"
+renderer.headset,Pass,VRRig,context,RW,ctx emplace,emplaced in the constructor; updateView reads transform()
+renderer.lights,Pass,Camera,context,R,ctx,desktop viewer position
+renderer.lights,Pass,PointLight,component,R,view,"storage created in the constructor; intensity, radius, color"
+renderer.lights,Pass,RenderSettings,context,R,ctx,lightingView: lighting[target]
+renderer.lights,Pass,Sky,context,RW,ctx emplace,emplaced with defaults in the constructor when the scene has no Sky system; read every update (skyLight)
+renderer.lights,Pass,Transform,component,R,view,position of each point light
+renderer.lights,Pass,VRInput,context,R,ctx,"session_running, head position"
+renderer.lights,Pass,VRRig,context,R,ctx,headset to world
+renderer.model_manager,Pass,Context,context,R,ctx,transfer queue for the buffers and textures (also in loadGLTF)
+renderer.model_manager,Pass,ModelC,component,W,create_entity emplace,one entity per file or key
+renderer.plant_volumes,Pass,LightingStats,context,RW,ctx,structures_pending += species still to bake
+renderer.plant_volumes,Pass,PlantVolumeSet,context,W,ctx emplace,emplaced in the constructor; one entry written per baked species; erased in the destructor
+renderer.plant_volumes,Pass,RayBake,context,RW,ctx,prepare writes mesh and origin; update reads placed
+renderer.plant_volumes,Pass,RayMeshes,context,RW,ctx,reads parts of the species mesh; adds a RayBox per volume
+renderer.plant_volumes,Pass,RayPlantMeshes,context,RW,ctx,"reads mesh, min, max; writes box of each baked species"
+renderer.plant_volumes,Pass,RenderSettings,context,R,ctx,streaming.plant_volume_slices
+renderer.plant_volumes,Pass,VegetationLibrary,context,R,ctx,species id for the log
+renderer.probes,Pass,Camera,context,R,ctx,viewer
+renderer.probes,Pass,ChunkC,component,R,view get,chunk position
+renderer.probes,Pass,ChunkDestroying,tag,R,view all_of,bricks of dying chunks are released
+renderer.probes,Pass,ChunkLit,tag,R,view all_of,only chunks in the rays get a brick
+renderer.probes,Pass,ChunkVolume,component,R,view get all_of,densities classify the probes
+renderer.probes,Pass,LightingStats,context,RW,ctx,"writes bricks, probes_pending, probes_active"
+renderer.probes,Pass,Plant,component,R,view,plants near a new brick
+renderer.probes,Pass,PointLight,component,R,view,probes near a torch are traced every frame
+renderer.probes,Pass,RenderSettings,context,R,ctx,"rays_per_probe (8..256), probe_rays_per_frame (0..4e6), tree_shade"
+renderer.probes,Pass,Transform,component,R,view,plants and point lights
+renderer.probes,Pass,VRInput,context,R,ctx,headset viewer when the session runs
+renderer.probes,Pass,VRRig,context,R,ctx,headset to world
+renderer.probes,Pass,VegetationLibrary,context,R,ctx,species sizes for the plants around a chunk
+renderer.ray_scene,Pass,Camera,context,R,ctx,viewer for chunk order and plant range
+renderer.ray_scene,Pass,ChunkC,component,R,view,chunk centre
+renderer.ray_scene,Pass,ChunkDestroying,tag,R,view,excluded
+renderer.ray_scene,Pass,ChunkGPU,component,R,view,slot must match ChunkTriangles::slot
+renderer.ray_scene,Pass,ChunkLit,tag,RW,view emplace remove,chunk is in the rays (or has no triangle); removed when the triangle count went; cleared in the destructor
+renderer.ray_scene,Pass,ChunkReady,tag,R,view,counted for chunks_pending
+renderer.ray_scene,Pass,ChunkTriangles,component,R,view get all_of observe,triangle count; on_destroy hook releases the chunk's structure; storage created
+renderer.ray_scene,Pass,LightingStats,context,RW,ctx emplace,"emplaced in the constructor; writes chunks_lit, chunks_pending, structures_pending, plants_near, plants_far, instances, structure_bytes"
+renderer.ray_scene,Pass,ModelC,component,R,try_get,ray_mesh of the model
+renderer.ray_scene,Pass,ModelRenderable,component,R,view,model instances
+renderer.ray_scene,Pass,Plant,component,R,view,species of each plant
+renderer.ray_scene,Pass,PlantInRays,tag,RW,all_of emplace remove,hysteresis of the plant geometry range (x1.15 to leave)
+renderer.ray_scene,Pass,PlantRayTransforms,component,RW,view emplace,"instance rows worked out once per plant, box rows per volume; cleared in the destructor"
+renderer.ray_scene,Pass,RayAnimals,context,R,ctx,the skinned animals of the frame
+renderer.ray_scene,Pass,RayBake,context,RW,ctx emplace,"emplaced; reads mesh and origin, writes placed"
+renderer.ray_scene,Pass,RayMeshes,context,RW,ctx emplace,"emplaced, erased in the destructor; meshes, boxes, textures read every frame"
+renderer.ray_scene,Pass,RayPlantMeshes,context,R,ctx,mesh and box of each species
+renderer.ray_scene,Pass,RenderSettings,context,R,ctx,"streaming.ray_chunks, lighting[t].plant_geometry_range, far_plants_in_rays"
+renderer.ray_scene,Pass,RigidBody,component,R,try_get,motion: non-static models get the Dynamic mask
+renderer.ray_scene,Pass,TerrainBuffers,context,R,ctx,vertex buffer of each slot
+renderer.ray_scene,Pass,Transform,component,R,view get,plants and models
+renderer.ray_scene,Pass,VRInput,context,R,ctx,"session_running, head"
+renderer.ray_scene,Pass,VRRig,context,R,ctx,headset to world
+renderer.soil_maps,Pass,ChunkC,component,R,get,chunk position for the bake
+renderer.soil_maps,Pass,ChunkGPU,component,R,view,slot of each chunk (ChunkLayers::update)
+renderer.soil_maps,Pass,ChunkReady,tag,R,view,chunks that get a map
+renderer.soil_maps,Pass,RenderSettings,context,R,ctx,"soil, soil_params"
+renderer.soil_maps,Pass,SoilLayers,context,RW,ctx emplace,emplaced in the constructor; update writes enabled and the chunk layers; erased in the destructor
+renderer.soil_maps,Pass,TerrainBuffers,context,R,ctx,number of slots; nothing done without it
+renderer.tree_shade,Pass,Plant,component,R,view get observe,on_construct / on_destroy hooks; existing plants splatted in the constructor
+renderer.tree_shade,Pass,RenderSettings,context,R,ctx,treeShadeView: tree_shade strength
+renderer.tree_shade,Pass,Sky,context,R,ctx,direction of the light (skyLight)
+renderer.tree_shade,Pass,Transform,component,R,try_get,root position and scale of a plant when it is constructed
+renderer.tree_shade,Pass,VegetationLibrary,context,R,ctx,height and radius of the species
