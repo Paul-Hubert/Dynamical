@@ -1,0 +1,2217 @@
+{
+  "group": "view",
+  "systems": [
+    {
+      "name": "Input",
+      "class": "dy::InputSys",
+      "file": "src/view/systems/input.cpp",
+      "scope": "Host",
+      "summary": "Polls the SDL event queue into the Input context variable (actions by scancode, mouse, wheel, text, focus, quit).",
+      "access": [
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in the constructor; per-frame fields reset, events applied"
+        },
+        {
+          "name": "Context",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "Context*: the SDL window"
+        }
+      ],
+      "side_effects": [
+        "drains the SDL event queue every frame",
+        "Escape or window close sets Input::on[EXIT], which ends Game::start's loop"
+      ]
+    },
+    {
+      "name": "UI",
+      "class": "dy::UISys",
+      "file": "src/view/systems/ui.cpp",
+      "scope": "Host",
+      "summary": "Feeds ImGui from Input and starts the ImGui frame; hides clicks from the scene while ImGui wants the mouse.",
+      "access": [
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "reads the device state; consumes text; clears clicks and *Down over a window"
+        },
+        {
+          "name": "RunArgs",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "deterministic(): DeltaTime = dt"
+        }
+      ],
+      "side_effects": [
+        "creates the ImGui context if missing",
+        "ImGui::NewFrame() every tick",
+        "creates SDL system cursors (never freed)"
+      ]
+    },
+    {
+      "name": "Time",
+      "class": "dy::TimeSys",
+      "file": "src/view/systems/time.cpp",
+      "scope": "Host",
+      "summary": "Advances the legacy game calendar (Time) with a pause key and speed panel, and shows the frame time.",
+      "access": [
+        {
+          "name": "Time",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in preinit"
+        },
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "reads PAUSE and screenSize, clears PAUSE"
+        }
+      ],
+      "side_effects": [
+        "ImGui windows Time and Frame time"
+      ]
+    },
+    {
+      "name": "PlayerControl",
+      "class": "dy::PlayerControlSys",
+      "file": "src/view/systems/player_control.cpp",
+      "scope": "Host",
+      "summary": "Owns the Camera context variable and flies it (WASD, Space/Ctrl, right mouse look, wheel speed); R moves the VR play area under it.",
+      "access": [
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in preinit, spawn in init, moved every tick"
+        },
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "actions, mouse delta, wheel; clears VR_RIG"
+        },
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainGenerator>: surfaceHeight"
+        },
+        {
+          "name": "VRRig",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "position and yaw on VR_RIG"
+        },
+        {
+          "name": "DesktopView",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "stands down when a physical player exists"
+        }
+      ],
+      "side_effects": [
+        "SDL_SetRelativeMouseMode every tick it runs"
+      ]
+    },
+    {
+      "name": "VRControl",
+      "class": "dy::VRControlSys",
+      "file": "src/view/systems/vr_control.cpp",
+      "scope": "Host",
+      "summary": "VR stick locomotion and turning of the play area, trigger box throws, and kinematic box hands following the controllers.",
+      "access": [
+        {
+          "name": "VRHands",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in preinit"
+        },
+        {
+          "name": "VRRig",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "position, yaw; reads stick_locomotion, transform()"
+        },
+        {
+          "name": "VRInput",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainGenerator>: ground height of the play area"
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "load box.gltf"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "via ModelManager::load"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "hands placed every tick; spawnBox"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "hands; spawnBox"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "kinematic hands; dynamic thrown boxes"
+        }
+      ],
+      "side_effects": [
+        "creates two hand entities at init with a headset",
+        "creates a box entity per right trigger press (never destroyed)"
+      ]
+    },
+    {
+      "name": "DebugMenu",
+      "class": "dy::DebugMenuSys",
+      "file": "src/view/systems/debug_menu.cpp",
+      "scope": "Host",
+      "summary": "The Dynamical ImGui window: graphics level, terrain, soil, sky, torches, lighting, physics, grass, vegetation, animals and VR controls and statistics.",
+      "access": [
+        {
+          "name": "Settings",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "view_distance; vr_mode read"
+        },
+        {
+          "name": "RenderSettings",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "most widgets"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "Graphics",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "preset combo: current"
+        },
+        {
+          "name": "ChunkC",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "count"
+        },
+        {
+          "name": "ChunkGenerated",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "count"
+        },
+        {
+          "name": "ChunkReady",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "count"
+        },
+        {
+          "name": "Sky",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "time, day_length, declination"
+        },
+        {
+          "name": "PointLight",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "emplace",
+            "create_entity",
+            "destroy_entity"
+          ],
+          "notes": "Torch here / No torches"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "torches; spawnBox"
+        },
+        {
+          "name": "LightingStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "PhysicsStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "VegetationStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "AnimalStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "HerdStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "GaitStyleOverride",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced if missing; on and style sliders"
+        },
+        {
+          "name": "VRInput",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "VRRig",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "sets on[VR_RIG] from the button"
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "spawnBox"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "via ModelManager::load"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "spawnBox"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "spawnBox (Drop 50 boxes)"
+        }
+      ],
+      "side_effects": [
+        "creates torch entities and boxes on button presses",
+        "destroys every PointLight entity on No torches",
+        "ImGui window Dynamical"
+      ]
+    },
+    {
+      "name": "BoxRing",
+      "class": "dy::BoxRingSys",
+      "file": "src/view/systems/base_scene.cpp",
+      "scope": "Host",
+      "summary": "At init drops a ring of twelve dynamic boxes on the terrain around the spawn (base scene).",
+      "access": [
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainGenerator> (get: required)"
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "spawnBox: load of resources/models/box.gltf"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "ModelManager::load creates the model entity on first use"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "spawnBox, then rotation set"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "spawnBox"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "spawnBox: dynamic box, initial_velocity"
+        }
+      ],
+      "side_effects": [
+        "creates 12 box entities at init"
+      ]
+    },
+    {
+      "name": "ModelLineup",
+      "class": "dy::ModelLineupSys",
+      "file": "src/view/systems/base_scene.cpp",
+      "scope": "Host",
+      "summary": "At init lines up every glTF of resources/models behind the spawn, 4 units tall, each with a dynamic box collider (base scene).",
+      "access": [
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "load"
+        },
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainGenerator> (get: required)"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "create_entity",
+            "get"
+          ],
+          "notes": "made by load; bounds read"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ]
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ]
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "dynamic box from the bounds"
+        }
+      ],
+      "side_effects": [
+        "reads the directory resources/models and its glTF files",
+        "one entity per model"
+      ]
+    },
+    {
+      "name": "BoxThrower",
+      "class": "dy::BoxThrowerSys",
+      "file": "src/view/systems/base_scene.cpp",
+      "scope": "Host",
+      "summary": "Left click throws a 1 m box from the desktop camera at 25 m/s.",
+      "access": [
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "leftClick"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "spawnBox: load of resources/models/box.gltf"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "ModelManager::load creates the model entity on first use"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ],
+          "notes": "spawnBox"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "spawnBox"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "spawnBox: dynamic box, initial_velocity"
+        }
+      ],
+      "side_effects": [
+        "one box entity per click (never destroyed)"
+      ]
+    },
+    {
+      "name": "Terrain",
+      "class": "dy::TerrainSys",
+      "file": "src/renderer/terrain/terrain_sys.cpp",
+      "scope": "Host",
+      "summary": "Meshes pending chunks with the marching cubes compute shader (nearest first, a few a frame), manages vertex buffer slots and indirect draws, reads back triangle counts, and destroys chunks marked ChunkDestroying.",
+      "access": [
+        {
+          "name": "Context",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "Context*: device, compute ring"
+        },
+        {
+          "name": "TerrainBuffers",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in init, vertex buffers appended per slot, erased in the destructor"
+        },
+        {
+          "name": "RenderSettings",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "streaming.chunk_meshes"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "order of meshing"
+        },
+        {
+          "name": "ChunkC",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ]
+        },
+        {
+          "name": "ChunkVolume",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "densities copied to staging"
+        },
+        {
+          "name": "ChunkMeshPending",
+          "kind": "tag",
+          "access": "RW",
+          "ops": [
+            "view",
+            "remove"
+          ]
+        },
+        {
+          "name": "ChunkDestroying",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "those entities are destroyed here"
+        },
+        {
+          "name": "ChunkGenerating",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "exclude: not destroyed while a worker fills it"
+        },
+        {
+          "name": "ChunkGPU",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get",
+            "emplace",
+            "replace"
+          ],
+          "notes": "slot; storage cleared in the destructor"
+        },
+        {
+          "name": "ChunkReady",
+          "kind": "tag",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "replace"
+          ],
+          "notes": "storage cleared in the destructor"
+        },
+        {
+          "name": "ChunkTriangles",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "replace",
+            "remove"
+          ],
+          "notes": "triangle count read back NUM_FRAMES later (ray tracing)"
+        }
+      ],
+      "side_effects": [
+        "destroys chunk entities marked ChunkDestroying (not ChunkGenerating)",
+        "GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer",
+        "reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init",
+        "logs a warning when out of the 2048 slots"
+      ]
+    },
+    {
+      "name": "WorldStepper",
+      "class": "dy::WorldStepperSys",
+      "file": "src/view/world_stepper.cpp",
+      "scope": "Host",
+      "summary": "Steps the scene's worlds in real time from the frame clock (at most 8 ticks a frame), with pause and single step, and publishes the interpolation alpha.",
+      "access": [
+        {
+          "name": "WorldStepperState",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in preinit"
+        },
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "step(ticks)"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world 0 registry: dt"
+        }
+      ],
+      "side_effects": [
+        "runs every world's systems (World::tick) on the main thread",
+        "ImGui window Worlds"
+      ]
+    },
+    {
+      "name": "FixedCamera",
+      "class": "dy::FixedCameraSys",
+      "file": "src/view/fixed_camera.cpp",
+      "scope": "Host",
+      "summary": "Places the desktop camera once at init from pos and look_at.",
+      "access": [
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "init only"
+        }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "SandboxWatch",
+      "class": "dy::SandboxWatchSys",
+      "file": "src/view/sandbox_watch.cpp",
+      "scope": "Host",
+      "summary": "Orbits the desktop camera round a living animal of sandbox world 0, or tours from animal to animal of alternating species.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "Sandbox",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world 0 registry: species table"
+        },
+        {
+          "name": "SandboxAnimal",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "try_get",
+            "get"
+          ],
+          "notes": "world 0 registry: dead, species"
+        },
+        {
+          "name": "AnimalBot",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world 0 registry: trunk position, body sizes"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ]
+        }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "CameraWalk",
+      "class": "dy::CameraWalkSys",
+      "file": "src/view/camera_walk.cpp",
+      "scope": "Host",
+      "summary": "Picks a line from open land through forest (scored for soil and herds), routes around the plants on a grid, and walks the desktop camera along it at eye height once the land is loaded.",
+      "access": [
+        {
+          "name": "CameraWalk",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in preinit"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "spawn read at init, written every tick"
+        },
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainGenerator>"
+        },
+        {
+          "name": "ForestField",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<ForestField>: plan"
+        },
+        {
+          "name": "RenderSettings",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "soil, soil_params"
+        },
+        {
+          "name": "HerdSys",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "HerdSys*: def(), describe()"
+        },
+        {
+          "name": "HerdStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "herds near the camera"
+        },
+        {
+          "name": "VegetationLibrary",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "species sizes; loadSpecies / loadGeometry"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "with Plant"
+        },
+        {
+          "name": "Plant",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "ChunkVolume",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "chunks not yet planted"
+        },
+        {
+          "name": "ChunkForest",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "exclude"
+        },
+        {
+          "name": "ChunkC",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "terrainReady"
+        },
+        {
+          "name": "ChunkGenerated",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "terrainReady (exclude)"
+        },
+        {
+          "name": "ChunkMeshPending",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "terrainReady"
+        },
+        {
+          "name": "ChunkDestroying",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "terrainReady / unplanted (exclude)"
+        },
+        {
+          "name": "VegetationStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "vegetationReady"
+        },
+        {
+          "name": "AnimalStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "animalsReady"
+        },
+        {
+          "name": "LightingStats",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "lightingReady"
+        },
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "on[EXIT] with exit"
+        }
+      ],
+      "side_effects": [
+        "reads vegetation geometry files once per species",
+        "logs the line and the herds",
+        "Tracy messages CameraWalk : started / finished, frame set Walk",
+        "with exit, ends the process when the walk ends"
+      ]
+    },
+    {
+      "name": "SphereView",
+      "class": "dy::SphereViewSys",
+      "file": "src/view/sphere_view.cpp",
+      "scope": "Host",
+      "summary": "Follow camera, velocity bars, rotation dots and a panel for one world's sphere roller.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "SphereAgent",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world registry: velocity, castStatic, groundBelow"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world registry: reward"
+        },
+        {
+          "name": "WorldStepperState",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "PolicySources",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ONNX builds only"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "written with Follow"
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "load the box primitive"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "via ModelManager::load"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get",
+            "create_entity",
+            "emplace"
+          ],
+          "notes": "world: read; host: the five marker parts"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "host parts, tint"
+        }
+      ],
+      "side_effects": [
+        "up to five host marker entities, destroyed in finish",
+        "ImGui window Sphere roller; collapses Dynamical, Worlds, Frame time on first use"
+      ]
+    },
+    {
+      "name": "VRRoller",
+      "class": "dy::RollerPlayerSys",
+      "file": "src/view/roller_player.cpp",
+      "scope": "Host",
+      "summary": "The VR player's stick or head lean steers one world's sphere; the play area stands on the sphere.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "SphereAgent",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry: goal_speed, goal_heading (steerSphere)"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry: radius"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "WorldStepperState",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "VRInput",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "VRRig",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "stick_locomotion off in init; position every tick"
+        }
+      ],
+      "side_effects": [
+        "logs an error on invalid lean parameters"
+      ]
+    },
+    {
+      "name": "DesktopRoller",
+      "class": "dy::RollerPlayerSys",
+      "file": "src/view/roller_player.cpp",
+      "scope": "Host",
+      "summary": "WASD steer one world's sphere relative to the camera; the desktop camera rides on it at eye height.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "SphereAgent",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry: goal_speed, goal_heading (steerSphere)"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry: radius"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "WorldStepperState",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "yaw read, position written"
+        }
+      ],
+      "side_effects": [
+        "logs an error on invalid lean parameters"
+      ]
+    },
+    {
+      "name": "AnimalAgentView",
+      "class": "dy::AnimalAgentViewSys",
+      "file": "src/view/animal_view.cpp",
+      "scope": "Host",
+      "summary": "Skins the library mesh onto each world's animal ragdoll, follows one with the camera, can drive it with scripted orders, lay a ground chequer and log a CSV.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "AnimalBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world registry: segments, body; command written with orders"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world registry: reward"
+        },
+        {
+          "name": "AnimalLibrary",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "animalLibrary(): emplaced and loaded if missing"
+        },
+        {
+          "name": "Animal",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "storage in preinit"
+        },
+        {
+          "name": "AnimalPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "world and skin matrices every frame"
+        },
+        {
+          "name": "AnimalSkin",
+          "kind": "tag",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ]
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "skins and chequer tiles"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "chequer tiles"
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "load the box primitive with marks"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "via ModelManager::load"
+        },
+        {
+          "name": "FrameClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "log"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ]
+        }
+      ],
+      "side_effects": [
+        "one host skin entity per world with a built animal; 800 tile entities with marks (not destroyed)",
+        "reads the animal library",
+        "writes the log CSV every frame",
+        "ImGui window Animal"
+      ]
+    },
+    {
+      "name": "WalkerView",
+      "class": "dy::WalkerViewSys",
+      "file": "src/view/walker_view.cpp",
+      "scope": "Host",
+      "summary": "Camera following one world's physical human walker (sees its feet on terrain) and a Walker panel.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world registry: reward"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ]
+        }
+      ],
+      "side_effects": [
+        "ImGui window Walker"
+      ]
+    },
+    {
+      "name": "GaitView",
+      "class": "dy::GaitViewSys",
+      "file": "src/view/gait_view.cpp",
+      "scope": "Host",
+      "summary": "Camera, markers (plane grid, prints, IK targets, centre of mass, support) and a command / parameter panel for one world's kinematic walker.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "GaitState",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "GaitCommand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "world registry: speed, heading from the panel"
+        },
+        {
+          "name": "BalanceState",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "GaitReport",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "GaitParams",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry: panel sliders"
+        },
+        {
+          "name": "IKTarget",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "world registry std::shared_ptr<GroundField>: groundField() may emplace a plane; setTilt"
+        },
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "load primitives"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "via ModelManager::load"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "host markers"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "host markers, tint"
+        }
+      ],
+      "side_effects": [
+        "pooled host marker entities, destroyed in finish",
+        "may create the world's default ground plane",
+        "ImGui window Gait"
+      ]
+    },
+    {
+      "name": "MouseKeyboardInput",
+      "class": "dy::MouseKeyboardInputSys",
+      "file": "src/view/player_input.cpp",
+      "scope": "Host",
+      "summary": "Copies keyboard and mouse state from Input into the MouseKeyboardInput of DesktopView players and owns mouse capture (left Alt toggles).",
+      "access": [
+        {
+          "name": "Input",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "reads keys and mouse; clears CURSOR"
+        },
+        {
+          "name": "DesktopView",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view"
+          ],
+          "notes": "every field"
+        }
+      ],
+      "side_effects": [
+        "SDL relative mouse mode; ImGui NoMouse flag while captured"
+      ]
+    },
+    {
+      "name": "ControllersInput",
+      "class": "dy::ControllersInputSys",
+      "file": "src/view/player_input.cpp",
+      "scope": "Host",
+      "summary": "Opens the first SDL gamepad and copies sticks, triggers and buttons into the ControllersInput of DesktopView players.",
+      "access": [
+        {
+          "name": "RunArgs",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "deterministic(): no gamepad"
+        },
+        {
+          "name": "DesktopView",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "fields written; axes read for last_action"
+        }
+      ],
+      "side_effects": [
+        "SDL game controller subsystem and an open controller"
+      ]
+    },
+    {
+      "name": "PlayerModels",
+      "class": "dy::PlayerModelsSys",
+      "file": "src/view/player_input.cpp",
+      "scope": "Host",
+      "summary": "Gives a box ModelRenderable to Hand and Prop entities that have none.",
+      "access": [
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "load box.gltf"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "via ModelManager::load"
+        },
+        {
+          "name": "Hand",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "Prop",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view",
+            "emplace"
+          ],
+          "notes": "exclude in the views, then emplaced"
+        }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "WorldView",
+      "class": "dy::WorldViewSys",
+      "file": "src/view/world_view.cpp",
+      "scope": "Host",
+      "summary": "Mirrors the bodies and shapes of the simulation worlds as host Transform + ModelRenderable entities on a grid, interpolated between ticks.",
+      "access": [
+        {
+          "name": "Worlds",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "ModelManager",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "load primitives, add capsule meshes"
+        },
+        {
+          "name": "ModelC",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "create_entity"
+          ],
+          "notes": "via ModelManager::load / add"
+        },
+        {
+          "name": "WorldStepperState",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "Ground",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "WorldShape",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry"
+        },
+        {
+          "name": "ModelRef",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "world registry: colour"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "create_entity",
+            "emplace",
+            "get",
+            "destroy_entity"
+          ],
+          "notes": "world: read; host: link entities"
+        },
+        {
+          "name": "ModelRenderable",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "host link entities"
+        },
+        {
+          "name": "WorldViewLink",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "destroy_entity"
+          ],
+          "notes": "host link entities"
+        }
+      ],
+      "side_effects": [
+        "creates and destroys host entities as world bodies appear and go away",
+        "uploads a capsule mesh per new size through ModelManager::add"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Input",
+      "kind": "context",
+      "file": "src/view/components/input.h",
+      "summary": "The desktop window's input state for the frame: action bits by key scancode, mouse buttons, clicks, motion, wheel, text, focus.",
+      "fields": [
+        {
+          "name": "on",
+          "type": "std::bitset<Action::END_ENUM>",
+          "desc": "held actions: FORWARD (W), BACKWARD (S), LEFT (A), RIGHT (D), PAUSE (P), RESIZE (window resized; never cleared), MENU (M), DEBUG (K), EXIT (Escape / close), BACKSPACE, TAB, ROTATE_RIGHT/LEFT, ANGLE_UP/DOWN (arrows), UP (Space), DOWN (left Ctrl), SPRINT (left Shift), VR_RIG (R), INTERACT (E), CURSOR (left Alt). Edge users clear their bit"
+        },
+        {
+          "name": "text",
+          "type": "std::optional<std::array<char, SDL_TEXTINPUTEVENT_TEXT_SIZE>>",
+          "desc": "UTF-8 text typed this frame, consumed by UI"
+        },
+        {
+          "name": "mousePos",
+          "type": "glm::ivec2",
+          "desc": "cursor in window pixels, updated while focused"
+        },
+        {
+          "name": "mouseWheel",
+          "type": "glm::ivec2",
+          "desc": "last wheel event of the frame"
+        },
+        {
+          "name": "mouseDelta",
+          "type": "glm::ivec2",
+          "desc": "relative motion summed over the frame"
+        },
+        {
+          "name": "screenSize",
+          "type": "glm::ivec2",
+          "desc": "window size"
+        },
+        {
+          "name": "mouseLeft / mouseRight / mouseMiddle",
+          "type": "bool",
+          "desc": "raw button state"
+        },
+        {
+          "name": "leftDown / rightDown / middleDown",
+          "type": "bool",
+          "desc": "button state for the scene: false while ImGui wants the mouse (UI)"
+        },
+        {
+          "name": "leftClick / rightClick / middleClick",
+          "type": "bool",
+          "desc": "pressed this frame (cleared by UI over a window)"
+        },
+        {
+          "name": "focused",
+          "type": "bool",
+          "desc": "the window has the keyboard focus"
+        },
+        {
+          "name": "window_showing",
+          "type": "bool",
+          "desc": "false while minimised (ClassicRender skips the frame)"
+        }
+      ],
+      "lifecycle": "Emplaced by the Input system's constructor; lives as long as the host registry. Game::start reads EXIT to end the loop."
+    },
+    {
+      "name": "ModelRenderable",
+      "kind": "component",
+      "file": "src/view/components/model_renderable.h",
+      "summary": "Draws the ModelC of another entity (a ModelManager model) at this entity's Transform; drawn by ModelPass.",
+      "fields": [
+        {
+          "name": "model",
+          "type": "entt::entity",
+          "desc": "entity holding the ModelC (from ModelManager::load / add)"
+        },
+        {
+          "name": "tint",
+          "type": "glm::vec4",
+          "desc": "colour multiplier, default white"
+        }
+      ],
+      "lifecycle": "Emplaced by spawnBox and the view systems (WorldView, GaitView, SphereView, VRControl, ModelLineup, PlayerModels, AnimalAgentView), or by a scene entity through the \"ModelRenderable\" component factory registered in src/view/register_view.cpp (params path under resources/, tint; needs the renderer). Destroyed with its entity."
+    },
+    {
+      "name": "Time",
+      "kind": "context",
+      "file": "src/view/components/time.h",
+      "summary": "Legacy game calendar: game seconds since start, advanced by the Time system. Date (same file) splits it into years of 4 months of 28 days.",
+      "fields": [
+        {
+          "name": "current",
+          "type": "time_t (uint64_t)",
+          "desc": "game seconds since start"
+        },
+        {
+          "name": "speed",
+          "type": "time_t",
+          "desc": "game seconds per real second (60; the system multiplies by 10 more)"
+        },
+        {
+          "name": "speed_modifier",
+          "type": "time_t",
+          "desc": "0 paused, 1, 3, 10, 50"
+        },
+        {
+          "name": "last_speed_modifier",
+          "type": "time_t",
+          "desc": "restored when unpausing"
+        },
+        {
+          "name": "dt",
+          "type": "time_t",
+          "desc": "game seconds of the last tick"
+        }
+      ],
+      "lifecycle": "Emplaced by Time in preinit; nothing else reads it."
+    },
+    {
+      "name": "WorldStepperState",
+      "kind": "context",
+      "file": "src/view/world_stepper.h",
+      "summary": "Where the drawn worlds are between their last two ticks, and the Worlds panel state.",
+      "fields": [
+        {
+          "name": "alpha",
+          "type": "double",
+          "desc": "accumulator / h: interpolation factor between PhysicsPose prev and current (1 paused)"
+        },
+        {
+          "name": "h",
+          "type": "double",
+          "desc": "world tick length (WorldClock::dt of world 0)"
+        },
+        {
+          "name": "paused",
+          "type": "bool",
+          "desc": "no ticks unless step_once"
+        },
+        {
+          "name": "step_once",
+          "type": "bool",
+          "desc": "one tick on the next frame"
+        },
+        {
+          "name": "ticks",
+          "type": "uint64_t",
+          "desc": "ticks run so far"
+        }
+      ],
+      "lifecycle": "Emplaced by WorldStepper in preinit; read by WorldView, SphereView, VRRoller, DesktopRoller."
+    },
+    {
+      "name": "WorldViewLink",
+      "kind": "component",
+      "file": "src/view/world_view.h",
+      "summary": "Marks a host entity drawing one shape of a world body.",
+      "fields": [
+        {
+          "name": "world",
+          "type": "uint32_t",
+          "desc": "world index"
+        },
+        {
+          "name": "entity",
+          "type": "entt::entity",
+          "desc": "source entity in that world's registry"
+        }
+      ],
+      "lifecycle": "Emplaced by WorldView with Transform and ModelRenderable when it first sees a body; destroyed with the host entity when the body goes away or in WorldView::finish."
+    },
+    {
+      "name": "CameraWalk",
+      "kind": "context",
+      "file": "src/view/camera_walk.h",
+      "summary": "Where the walk of the CameraWalk system is.",
+      "fields": [
+        {
+          "name": "start",
+          "type": "glm::vec2",
+          "desc": "x, z of the start of the line"
+        },
+        {
+          "name": "heading",
+          "type": "float",
+          "desc": "radians, as Camera::yaw"
+        },
+        {
+          "name": "distance",
+          "type": "float",
+          "desc": "length of the line, m"
+        },
+        {
+          "name": "progress",
+          "type": "float",
+          "desc": "metres along the line"
+        },
+        {
+          "name": "started",
+          "type": "bool",
+          "desc": "false while the terrain, plants, herds and lighting load"
+        },
+        {
+          "name": "finished",
+          "type": "bool",
+          "desc": "the end of the line was reached"
+        }
+      ],
+      "lifecycle": "Emplaced by CameraWalk in preinit, filled in init and every tick."
+    },
+    {
+      "name": "VRHands",
+      "kind": "context",
+      "file": "src/view/systems/vr_control.cpp",
+      "summary": "File-local (anonymous namespace) context variable of VRControl: the two hand entities following the controllers.",
+      "fields": [
+        {
+          "name": "hands",
+          "type": "entt::entity[2]",
+          "desc": "left, right; null without a headset"
+        }
+      ],
+      "lifecycle": "Emplaced by VRControl in preinit; hands created in its init when a headset is enabled; never destroyed."
+    }
+  ]
+}

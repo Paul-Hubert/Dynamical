@@ -1,0 +1,576 @@
+{
+  "group": "renderer",
+  "systems": [
+    {
+      "name": "Terrain",
+      "class": "dy::TerrainSys",
+      "file": "src/renderer/terrain/terrain_sys.cpp",
+      "scope": "Host",
+      "summary": "Meshes chunk densities with the marching cubes compute shader into per-slot GPU vertex buffers and indirect draws, reads triangle counts back for the ray tracing, and destroys chunks marked for destruction.",
+      "access": [
+        { "name": "Context", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "Context* of the renderer: device, compute ring, GPU profiler" },
+        { "name": "TerrainBuffers", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced in init (indirect buffer, stride); vertex buffer of each new slot appended; erased in the destructor" },
+        { "name": "ChunkC", "kind": "component", "access": "R", "ops": ["view", "get"], "notes": "chunk position: distance sort, push constant origin" },
+        { "name": "ChunkVolume", "kind": "component", "access": "R", "ops": ["view", "get"], "notes": "67^3 densities copied into the staging ring" },
+        { "name": "ChunkMeshPending", "kind": "tag", "access": "RW", "ops": ["view", "remove"], "notes": "chunks waiting for a mesh; removed once their march is recorded" },
+        { "name": "ChunkDestroying", "kind": "tag", "access": "R", "ops": ["view"], "notes": "chunks to destroy, and excluded from meshing" },
+        { "name": "ChunkGenerating", "kind": "tag", "access": "R", "ops": ["view"], "notes": "excluded: a chunk still filled by a worker is not destroyed yet" },
+        { "name": "ChunkGPU", "kind": "component", "access": "RW", "ops": ["try_get", "emplace", "replace"], "notes": "mesh slot; old slot queued for freeing when re-meshed or destroyed; storage cleared in the destructor" },
+        { "name": "ChunkReady", "kind": "tag", "access": "W", "ops": ["emplace", "replace"], "notes": "set when the march is recorded; storage cleared in the destructor" },
+        { "name": "ChunkTriangles", "kind": "component", "access": "W", "ops": ["emplace", "replace", "remove"], "notes": "removed on re-mesh; emplaced NUM_FRAMES frames later from the read-back indirect command (ray tracing only)" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "position: nearest pending chunks first" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "streaming.chunk_meshes: chunks meshed a frame (1..8)" }
+      ],
+      "side_effects": [
+        "destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)",
+        "records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')",
+        "allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand",
+        "reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)",
+        "loads resources/shaders/marchingcubes.comp.glsl.spv",
+        "logs a warning when the 2048 slots run out",
+        "destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages"
+      ]
+    },
+    {
+      "name": "pass.sky",
+      "class": "dy::SkyPass",
+      "file": "src/renderer/passes/sky_pass.cpp",
+      "scope": "Pass",
+      "summary": "Draws the sky (colour, sun and moon discs, stars) as one fullscreen triangle first in every target; added by the Renderer to every scene.",
+      "access": [],
+      "side_effects": [
+        "one pipeline per target from resources/shaders/sky.vert.glsl.spv and sky.frag.glsl(.rt).spv",
+        "records one draw of 3 vertices per view, no depth test or write"
+      ]
+    },
+    {
+      "name": "pass.terrain",
+      "class": "dy::TerrainPass",
+      "file": "src/renderer/passes/terrain_pass.cpp",
+      "scope": "Pass",
+      "summary": "Draws every meshed chunk with indirect draws: earth, soil patches (mud, stones, sand) through their relief, rock on steep faces, darkened under the grass.",
+      "access": [
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "constructor: textures.ground_anisotropy; record: terrain, grass, grass_pass, grass_params.height, scree, relief" },
+        { "name": "Executor", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "tf::Executor, constructor: decodes the ten ground textures on the workers (a local executor without it)" },
+        { "name": "Settings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "record: ground_relief scale" },
+        { "name": "TerrainBuffers", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "record: vertex buffer per slot and indirect buffer; nothing drawn without it" },
+        { "name": "SoilLayers", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "record: layer of the soil map of each chunk" },
+        { "name": "ChunkC", "kind": "component", "access": "R", "ops": ["view"], "notes": "record: origin pushed per draw" },
+        { "name": "ChunkGPU", "kind": "component", "access": "R", "ops": ["view"], "notes": "record: slot of the mesh" },
+        { "name": "ChunkReady", "kind": "tag", "access": "R", "ops": ["view"], "notes": "record: only chunks whose mesh is computed" }
+      ],
+      "side_effects": [
+        "reads resources/textures/grass.png and rock.jpg, and resources/ground/ground.json with its albedo and detail textures (flat colours and a warning when missing)",
+        "reads resources/ground_relief_<mud|stones|sand>.bin in the run directory, bakes and writes them when missing or stale (log info, warning when unwritable)",
+        "uploads 2D array textures through the transfer queue (BC4 relief where the GPU filters it)",
+        "one pipeline per target from terrain.vert.glsl.spv and terrain.frag.glsl(.rt).spv with relief specialization constants",
+        "record: one drawIndirect per ready chunk"
+      ]
+    },
+    {
+      "name": "pass.grass",
+      "class": "dy::GrassPass",
+      "file": "src/renderer/passes/grass_pass.cpp",
+      "scope": "Pass",
+      "summary": "Draws the chunks again as a shell at the top of the grass whose fragments look the view ray up in baked rays of ten plant kinds; bakes and uploads the per-chunk grass top height maps.",
+      "access": [
+        { "name": "RenderSettings", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "constructor writes grass_pass = true and reads textures.grass_anisotropy; update reads grass_params (species, patch_amount, height_map); record reads grass, grass_params" },
+        { "name": "Settings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "constructor: grass_kind forces one kind everywhere" },
+        { "name": "TerrainBuffers", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: slot count; record: vertex and indirect buffers" },
+        { "name": "SoilLayers", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "record: soil map layer pushed per draw" },
+        { "name": "ChunkC", "kind": "component", "access": "R", "ops": ["view", "get"], "notes": "update: chunk position for the height bake; record: origin" },
+        { "name": "ChunkGPU", "kind": "component", "access": "R", "ops": ["view"], "notes": "update (ChunkLayers::update) and record: slot" },
+        { "name": "ChunkReady", "kind": "tag", "access": "R", "ops": ["view"], "notes": "update and record: drawable chunks" }
+      ],
+      "side_effects": [
+        "reads resources/grass_raycast_<kind>.bin for the ten GrassKind values, bakes (bakeGrass) and writes the stale or missing ones (log info, warning when unwritable)",
+        "uploads eight 2D array images of baked rays (heights, normals, ids, colours; BC4/BC5/BC1 where filterable), a species noise texture, a tiled noise texture and a 65^2 x up-to-2048-layer height array",
+        "update: bakes GrassTopField maps on the main thread and uploads them with Transfer::updateImage (all new chunks, at most 16 re-bakes a frame after a parameter change)",
+        "three pipelines per target with a stencil: back faces mark the stencil, front faces whole where 0, cut where 1",
+        "logs an error when the azimuth layers exceed maxImageArrayLayers, a warning for an unknown grass_kind"
+      ]
+    },
+    {
+      "name": "pass.vegetation",
+      "class": "dy::VegetationPass",
+      "file": "src/renderer/passes/vegetation_pass.cpp",
+      "scope": "Pass",
+      "summary": "Draws every Transform + Plant entity with the SpeedTree species of the vegetation library: species loaded on first use on the executor, one level of detail per plant and target, culling, far plants from their baked volumes; gives species meshes to the rays.",
+      "access": [
+        { "name": "Plant", "kind": "component", "access": "R", "ops": ["view"], "notes": "update: species, forced lod; storage created in the constructor" },
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view"], "notes": "update: position, scale, matrix" },
+        { "name": "VegetationLibrary", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "request: copied for the worker; finishJob: species id for logs" },
+        { "name": "Executor", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "tf::Executor: silent_async species load (geometry, textures, mips)" },
+        { "name": "VegetationStats", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced in the constructor; reset and counted every update (plants, drawn, triangles, species_loaded, species_loading)" },
+        { "name": "VegetationPreload", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: species requested before any plant uses them" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "textures.vegetation_anisotropy, vegetation, vegetation_params (lod_bias, force_lod, cull, normal_maps, subsurface), far_plants_on_screen" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: desktop eye position, fov, forward for LOD and culling" },
+        { "name": "VRInput", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: session_running, head position" },
+        { "name": "VRRig", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: stage to world transform of the headset" },
+        { "name": "RayMeshes", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "finishJob (ray tracing): adds the most detailed level and the leaf textures" },
+        { "name": "RayPlantMeshes", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced with ray tracing; finishJob writes mesh, min, max of the species" },
+        { "name": "PlantVolumeSet", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update and record: baked volume of each species for far plants" }
+      ],
+      "side_effects": [
+        "starts up to 6 species loads at a time on the taskflow executor (files of resources/vegetation, decodeTextureMips)",
+        "uploads vertex, index buffers and textures of each species through the transfer queue on the main thread (finishJob)",
+        "logs info per species loaded, errors and warnings for files that fail",
+        "pipelines vegetation.vert/.frag (one-sided and two-sided) and, with ray tracing, vegetation_volume.vert/.rt.frag",
+        "destructor spins until running jobs are done"
+      ]
+    },
+    {
+      "name": "pass.animals",
+      "class": "dy::AnimalPass",
+      "file": "src/renderer/passes/animal_pass.cpp",
+      "scope": "Pass",
+      "summary": "Draws every Transform + Animal + AnimalPose entity with the skinned meshes of the animal library (joint matrices in a storage buffer per frame); with ray tracing skins the nearest animals in compute for their shadows (RayAnimals).",
+      "access": [
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view"], "notes": "update: matrix, scale, rotation" },
+        { "name": "Animal", "kind": "component", "access": "R", "ops": ["view"], "notes": "update: species" },
+        { "name": "AnimalPose", "kind": "component", "access": "R", "ops": ["view"], "notes": "update: skin matrices copied into the joint buffer" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "request: species definition and directory; finishJob: entry id" },
+        { "name": "Executor", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "tf::Executor: silent_async species load" },
+        { "name": "AnimalStats", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced in the constructor; reset and counted every update" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "textures.animal_anisotropy, animals, vegetation_params (lod_bias, force_lod, cull, normal_maps), lighting[target].traced_range and .animals" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: desktop eye" },
+        { "name": "VRInput", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: session_running, head" },
+        { "name": "VRRig", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "update: headset to world" },
+        { "name": "RayAnimals", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced with ray tracing; rewritten every update with the shadow casters; erased in the destructor" }
+      ],
+      "side_effects": [
+        "loads species on the taskflow executor (up to 6 jobs), uploads buffers and textures on the main thread",
+        "writes up to 65536 joint matrices a frame into a host-visible storage buffer (set 2)",
+        "with ray tracing: records animal_skin.rt.comp.glsl dispatches into the compute command buffer (GPU zone 'Skin animals for the rays'), grows the skinned vertex buffer",
+        "logs a warning when the joints of the animals in view exceed 65536"
+      ]
+    },
+    {
+      "name": "pass.model",
+      "class": "dy::ModelPass",
+      "file": "src/renderer/passes/model_pass.cpp",
+      "scope": "Pass",
+      "summary": "Draws every Transform + ModelRenderable entity with the glTF mesh of its ModelC entity; creates material descriptor sets and gives models to the rays in update.",
+      "access": [
+        { "name": "ModelC", "kind": "component", "access": "RW", "ops": ["view", "try_get"], "notes": "update: writes Material::set and ray_mesh of new models; record: reads buffers, parts, materials" },
+        { "name": "ModelRenderable", "kind": "component", "access": "R", "ops": ["view"], "notes": "record: model entity and tint" },
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view"], "notes": "record: matrix" },
+        { "name": "RayMeshes", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "update (ray tracing): adds a Solid mesh per model" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "record: models" }
+      ],
+      "side_effects": [
+        "allocates a descriptor set per material (pool of 1024) and an image view per texture",
+        "pipelines from model.vert.glsl.spv and model.frag.glsl(.rt).spv"
+      ]
+    },
+    {
+      "name": "pass.ui",
+      "class": "dy::UIPass",
+      "file": "src/renderer/passes/ui_pass.cpp",
+      "scope": "Pass",
+      "summary": "Renders the Dear ImGui draw data of the frame over the finished desktop image (overlay, desktop only).",
+      "access": [],
+      "side_effects": [
+        "creates the ImGui context if none exists, uploads the font atlas",
+        "update: ImGui::Render() and copies vertices and indices into per-frame host-visible buffers (grown as needed)",
+        "pipeline from uirender.vert.glsl.spv and uirender.frag.glsl.spv in the final render pass"
+      ]
+    },
+    {
+      "name": "renderer.frame",
+      "class": "dy::Renderer",
+      "file": "src/renderer/renderer.cpp",
+      "scope": "Pass",
+      "summary": "Owns the Vulkan context, the lighting stages and both targets; builds the passes a scene lists, waits the frame fence, runs the main-thread updates, submits transfer, compute and graphics, records the two targets in parallel.",
+      "access": [
+        { "name": "Context", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "Context* emplaced by the Context constructor" },
+        { "name": "ModelManager", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced in the constructor, erased in finish()" },
+        { "name": "RenderSettings", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced with code defaults, the graphics preset applied, then lighting, probe_rays, far_plants of RunArgs" },
+        { "name": "Graphics", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "constructor: the current preset" },
+        { "name": "RunArgs", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "constructor: lighting, probe_rays, far_plants; render: deterministic(); also read by Device (ray_tracing), Swapchain (gpu_times), Windu (window_hidden)" },
+        { "name": "Settings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "VRContext (vr_mode) and Windu (window size, fullscreen) while the Context is built" },
+        { "name": "FrameClock", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "render: time of deterministic runs" },
+        { "name": "Executor", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "tf::Executor: records the desktop and headset command buffers in parallel" },
+        { "name": "ModelC", "kind": "component", "access": "W", "ops": ["remove"], "notes": "finish(): storage cleared before the device goes" }
+      ],
+      "side_effects": [
+        "creates the Vulkan instance, device, SDL window, swapchain and OpenXR session (Context)",
+        "per frame: waits the fence of the frame slot, submits transfer -> compute -> graphics chained by semaphores, one graphics submit for both targets, presents the window and ends the OpenXR frame",
+        "init(): flushes startup uploads and waits for the device to be idle",
+        "logs an error for an unknown pass name",
+        "takeCapture waits the frame fence and reads the desktop image back"
+      ]
+    },
+    {
+      "name": "renderer.desktop",
+      "class": "dy::ClassicRender",
+      "file": "src/renderer/classic_render/classic_render.cpp",
+      "scope": "Pass",
+      "summary": "Desktop window target: acquires the swapchain image, fills the ViewUBO from the Camera, records the scene passes (through SunVisibility with ray tracing), the overlays, captures and pass timings.",
+      "access": [
+        { "name": "Input", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "prepare: window_showing (no image acquired when hidden or minimised)" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "updateView: view, projection, position (get: must exist)" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "treeShadeView, lightingView: tree_shade, lighting[Desktop]" },
+        { "name": "RunArgs", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "constructor: gpu_times" }
+      ],
+      "side_effects": [
+        "acquires and presents swapchain images",
+        "records the desktop command buffer on a taskflow worker",
+        "gpu_times=true: timestamp queries, logs mean GPU ms per pass every 300 frames and at captures",
+        "capture: copies the swapchain image to a host buffer"
+      ]
+    },
+    {
+      "name": "renderer.headset",
+      "class": "dy::VRRender",
+      "file": "src/renderer/vr_render/vr_render.cpp",
+      "scope": "Pass",
+      "summary": "Headset target: polls OpenXR events, waits and begins the XR frame, syncs the controller actions into VRInput, fills one ViewUBO per eye from the views and the VRRig, records every eye, ends the frame.",
+      "access": [
+        { "name": "VRRig", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced in the constructor; updateView reads transform()" },
+        { "name": "VRInput", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced by VRActions (enabled); pollEvents writes focused, session_running; VRActions::sync writes head and hands" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "treeShadeView, lightingView: tree_shade, lighting[VR]" }
+      ],
+      "side_effects": [
+        "OpenXR calls: xrPollEvent, xrBeginSession/xrEndSession, xrWaitFrame (blocks until the runtime wants a frame), xrBeginFrame, xrSyncActions, xrLocateViews, swapchain acquire/wait/release, xrEndFrame",
+        "logs session started, stopped, lost, runtime shutting down",
+        "records the headset command buffer on a taskflow worker"
+      ]
+    },
+    {
+      "name": "renderer.lights",
+      "class": "dy::Lights",
+      "file": "src/renderer/lighting/lights.cpp",
+      "scope": "Pass",
+      "summary": "Fills the LightsUBO of the frame (binding 3): the sun or moon, the sky colours, the open-sky probe light and the 8 point lights nearest a viewer.",
+      "access": [
+        { "name": "Sky", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced with defaults in the constructor when the scene has no Sky system; read every update (skyLight)" },
+        { "name": "PointLight", "kind": "component", "access": "R", "ops": ["view"], "notes": "storage created in the constructor; intensity, radius, color" },
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view"], "notes": "position of each point light" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "desktop viewer position" },
+        { "name": "VRInput", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "session_running, head position" },
+        { "name": "VRRig", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "headset to world" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "lightingView: lighting[target]" }
+      ],
+      "side_effects": [
+        "writes the persistently mapped uniform buffer of the frame slot (one of NUM_FRAMES), published in Context::lights_buffers"
+      ]
+    },
+    {
+      "name": "renderer.soil_maps",
+      "class": "dy::SoilMaps",
+      "file": "src/renderer/terrain/soil_maps.cpp",
+      "scope": "Pass",
+      "summary": "Bakes the soil map (mud, stones, sand, grass height) of each meshed chunk with SoilField and uploads it into a layer of a 2D array image (view set binding 2); publishes the layers as SoilLayers.",
+      "access": [
+        { "name": "SoilLayers", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced in the constructor; update writes enabled and the chunk layers; erased in the destructor" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "soil, soil_params" },
+        { "name": "TerrainBuffers", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "number of slots; nothing done without it" },
+        { "name": "ChunkGPU", "kind": "component", "access": "R", "ops": ["view"], "notes": "slot of each chunk (ChunkLayers::update)" },
+        { "name": "ChunkReady", "kind": "tag", "access": "R", "ops": ["view"], "notes": "chunks that get a map" },
+        { "name": "ChunkC", "kind": "component", "access": "R", "ops": ["get"], "notes": "chunk position for the bake" }
+      ],
+      "side_effects": [
+        "creates a 67^2 RGBA8 2D array of up to 2048 layers (Context::soil_view, soil_sampler)",
+        "bakes on the main thread and uploads with Transfer::updateImage: every new chunk, at most 16 re-bakes a frame after soil_params change"
+      ]
+    },
+    {
+      "name": "renderer.tree_shade",
+      "class": "dy::TreeShade",
+      "file": "src/renderer/tree_shade.cpp",
+      "scope": "Pass",
+      "summary": "Splats the crown shadows of plants taller than 1.5 m on a 2048 m wrapping map seen from above (view set binding 1), following the plants through registry signals and the light by steps of 1 degree.",
+      "access": [
+        { "name": "Plant", "kind": "component", "access": "R", "ops": ["view", "get", "observe"], "notes": "on_construct / on_destroy hooks; existing plants splatted in the constructor" },
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["try_get"], "notes": "root position and scale of a plant when it is constructed" },
+        { "name": "VegetationLibrary", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "height and radius of the species" },
+        { "name": "Sky", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "direction of the light (skyLight)" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "treeShadeView: tree_shade strength" }
+      ],
+      "side_effects": [
+        "uploads a new 2048^2 R8 image through the transfer queue whenever a tile changed, retires the old one after NUM_FRAMES + 1 frames; writes Context::tree_shade_view and tree_shade_sampler",
+        "connects and disconnects registry signals on Plant"
+      ]
+    },
+    {
+      "name": "renderer.ray_scene",
+      "class": "dy::RayScene",
+      "file": "src/renderer/lighting/ray_scene.cpp",
+      "scope": "Pass",
+      "summary": "With ray tracing: builds a bottom level structure per chunk, per mesh the passes give, per shadow-casting animal (refitted), and the top level structure every frame in the compute commands, with the geometry table shaders read.",
+      "access": [
+        { "name": "LightingStats", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced in the constructor; writes chunks_lit, chunks_pending, structures_pending, plants_near, plants_far, instances, structure_bytes" },
+        { "name": "RayMeshes", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced, erased in the destructor; meshes, boxes, textures read every frame" },
+        { "name": "RayBake", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced; reads mesh and origin, writes placed" },
+        { "name": "RayAnimals", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "the skinned animals of the frame" },
+        { "name": "RayPlantMeshes", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "mesh and box of each species" },
+        { "name": "TerrainBuffers", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "vertex buffer of each slot" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "streaming.ray_chunks, lighting[t].plant_geometry_range, far_plants_in_rays" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "viewer for chunk order and plant range" },
+        { "name": "VRInput", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "session_running, head" },
+        { "name": "VRRig", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "headset to world" },
+        { "name": "ChunkC", "kind": "component", "access": "R", "ops": ["view"], "notes": "chunk centre" },
+        { "name": "ChunkGPU", "kind": "component", "access": "R", "ops": ["view"], "notes": "slot must match ChunkTriangles::slot" },
+        { "name": "ChunkTriangles", "kind": "component", "access": "R", "ops": ["view", "get", "all_of", "observe"], "notes": "triangle count; on_destroy hook releases the chunk's structure; storage created" },
+        { "name": "ChunkReady", "kind": "tag", "access": "R", "ops": ["view"], "notes": "counted for chunks_pending" },
+        { "name": "ChunkDestroying", "kind": "tag", "access": "R", "ops": ["view"], "notes": "excluded" },
+        { "name": "ChunkLit", "kind": "tag", "access": "RW", "ops": ["view", "emplace", "remove"], "notes": "chunk is in the rays (or has no triangle); removed when the triangle count went; cleared in the destructor" },
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view", "get"], "notes": "plants and models" },
+        { "name": "Plant", "kind": "component", "access": "R", "ops": ["view"], "notes": "species of each plant" },
+        { "name": "PlantRayTransforms", "kind": "component", "access": "RW", "ops": ["view", "emplace"], "notes": "instance rows worked out once per plant, box rows per volume; cleared in the destructor" },
+        { "name": "PlantInRays", "kind": "tag", "access": "RW", "ops": ["all_of", "emplace", "remove"], "notes": "hysteresis of the plant geometry range (x1.15 to leave)" },
+        { "name": "ModelRenderable", "kind": "component", "access": "R", "ops": ["view"], "notes": "model instances" },
+        { "name": "ModelC", "kind": "component", "access": "R", "ops": ["try_get"], "notes": "ray_mesh of the model" },
+        { "name": "RigidBody", "kind": "component", "access": "R", "ops": ["try_get"], "notes": "motion: non-static models get the Dynamic mask" }
+      ],
+      "side_effects": [
+        "records structure builds, refits and the top level build into the compute command buffer of the frame (GPU zones 'Ray scene', 'Build top structure')",
+        "allocates GPU buffers for structures, a shared scratch buffer (32 MB first), the geometry table and per-ring instance buffers; retires replaced ones after NUM_FRAMES + 1 frames",
+        "writes Context::tlas, ray_geometries, ray_textures"
+      ]
+    },
+    {
+      "name": "renderer.sun_visibility",
+      "class": "dy::SunVisibility",
+      "file": "src/renderer/lighting/sun_visibility.cpp",
+      "scope": "Pass",
+      "summary": "With ray tracing, one per target: the render pass the scene is drawn in (colour, sun, depth), the rays to the sun's disc per pixel, their resolve over time, and the composite into the image the target shows.",
+      "access": [],
+      "side_effects": [
+        "per eye: RGBA16F colour, B10G11R11 sun, depth(+stencil), RGBA16F rays and two visibility images",
+        "records fullscreen draws of sun_visibility.rt.frag, sun_resolve.frag and composite.frag (fullscreen.vert) in the target's command buffer"
+      ]
+    },
+    {
+      "name": "renderer.probes",
+      "class": "dy::ProbeVolume",
+      "file": "src/renderer/lighting/probe_volume.cpp",
+      "scope": "Pass",
+      "summary": "With ray tracing: gives each lit chunk with a surface a brick of 65^3 irradiance probes and spends a ray budget a frame tracing them (new bricks first, torches, then by schedule) in the compute commands.",
+      "access": [
+        { "name": "LightingStats", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "writes bricks, probes_pending, probes_active" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "rays_per_probe (8..256), probe_rays_per_frame (0..4e6), tree_shade" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "viewer" },
+        { "name": "VRInput", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "headset viewer when the session runs" },
+        { "name": "VRRig", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "headset to world" },
+        { "name": "ChunkC", "kind": "component", "access": "R", "ops": ["view", "get"], "notes": "chunk position" },
+        { "name": "ChunkVolume", "kind": "component", "access": "R", "ops": ["view", "get", "all_of"], "notes": "densities classify the probes" },
+        { "name": "ChunkLit", "kind": "tag", "access": "R", "ops": ["view", "all_of"], "notes": "only chunks in the rays get a brick" },
+        { "name": "ChunkDestroying", "kind": "tag", "access": "R", "ops": ["view", "all_of"], "notes": "bricks of dying chunks are released" },
+        { "name": "VegetationLibrary", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "species sizes for the plants around a chunk" },
+        { "name": "Plant", "kind": "component", "access": "R", "ops": ["view"], "notes": "plants near a new brick" },
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view"], "notes": "plants and point lights" },
+        { "name": "PointLight", "kind": "component", "access": "R", "ops": ["view"], "notes": "probes near a torch are traced every frame" }
+      ],
+      "side_effects": [
+        "creates up to 8 pages of 3D probe textures (about 61 MB each, log info per page)",
+        "uploads probe classes and the brick index table through the transfer queue",
+        "records probe_update.rt.comp.glsl dispatches into the compute command buffer (GPU zone 'Probes')",
+        "writes Context::probe_index_view, probe_index_sampler, probe_light, probe_direct"
+      ]
+    },
+    {
+      "name": "renderer.plant_volumes",
+      "class": "dy::PlantVolumes",
+      "file": "src/renderer/lighting/plant_volumes.cpp",
+      "scope": "Pass",
+      "summary": "With ray tracing: bakes, a few slices a frame, three 3D textures (density, colour, normal) per plant species from its acceleration structure placed alone in the frame's scene; publishes them for far plants in the rays and on screen.",
+      "access": [
+        { "name": "PlantVolumeSet", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced in the constructor; one entry written per baked species; erased in the destructor" },
+        { "name": "RayPlantMeshes", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "reads mesh, min, max; writes box of each baked species" },
+        { "name": "RayMeshes", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "reads parts of the species mesh; adds a RayBox per volume" },
+        { "name": "RayBake", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "prepare writes mesh and origin; update reads placed" },
+        { "name": "LightingStats", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "structures_pending += species still to bake" },
+        { "name": "RenderSettings", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "streaming.plant_volume_slices" },
+        { "name": "VegetationLibrary", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "species id for the log" }
+      ],
+      "side_effects": [
+        "allocates 3D RGBA8 images (up to 64 x 128 x 64, 4 levels) per species, at most 128",
+        "records plant_bake.rt.comp.glsl dispatches and mip blits into the compute command buffer (GPU zone 'Bake plant volume')",
+        "logs info per volume baked; writes Context::plant_volumes"
+      ]
+    },
+    {
+      "name": "renderer.model_manager",
+      "class": "dy::ModelManager",
+      "file": "src/renderer/model/model_manager.cpp",
+      "scope": "Pass",
+      "summary": "Context variable that loads a glTF file (or a code-built mesh) once onto its own entity holding a ModelC, and hands the entity out by path.",
+      "access": [
+        { "name": "ModelC", "kind": "component", "access": "W", "ops": ["create_entity", "emplace"], "notes": "one entity per file or key" },
+        { "name": "Context", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "transfer queue for the buffers and textures (also in loadGLTF)" }
+      ],
+      "side_effects": [
+        "reads .gltf / .glb files through tinygltf and their images",
+        "uploads vertex, index buffers and textures through the transfer queue",
+        "logs an error and returns entt::null when a file cannot be loaded, warnings of tinygltf"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "ChunkGPU", "kind": "component",
+      "file": "src/renderer/terrain/terrain_sys.h",
+      "summary": "the GPU mesh slot of a chunk: index of its vertex buffer and indirect draw command in TerrainBuffers",
+      "fields": [ { "name": "slot", "type": "uint32_t", "desc": "slot in TerrainBuffers::vertices and the indirect buffer (stride indirect_stride)" } ],
+      "lifecycle": "emplaced or replaced by Terrain when the chunk's march is recorded; the old slot is freed NUM_FRAMES + 1 frames later; destroyed with the chunk; storage cleared when TerrainSys is destroyed"
+    },
+    {
+      "name": "ChunkReady", "kind": "tag",
+      "file": "src/renderer/terrain/terrain_sys.h",
+      "summary": "the chunk's mesh was computed in a submitted compute batch and can be drawn",
+      "fields": [],
+      "lifecycle": "emplaced by Terrain with ChunkGPU; never removed while the chunk lives (a re-mesh replaces it); storage cleared with TerrainSys"
+    },
+    {
+      "name": "ChunkTriangles", "kind": "component",
+      "file": "src/renderer/terrain/terrain_sys.h",
+      "summary": "triangle count of the chunk's mesh, read back from the GPU indirect command a few frames after the march (ray tracing only)",
+      "fields": [
+        { "name": "count", "type": "uint32_t", "desc": "vertexCount / 3 of the indirect command" },
+        { "name": "slot", "type": "uint32_t", "desc": "slot of the mesh that was counted; RayScene uses it only when it matches ChunkGPU::slot" }
+      ],
+      "lifecycle": "removed by Terrain when the chunk is meshed again; emplaced NUM_FRAMES frames after the march; its on_destroy releases the chunk's acceleration structure (RayScene)"
+    },
+    {
+      "name": "TerrainBuffers", "kind": "context",
+      "file": "src/renderer/terrain/terrain_sys.h",
+      "summary": "the buffers of the terrain meshes, read by the terrain and grass passes, SoilMaps and RayScene",
+      "fields": [
+        { "name": "indirect", "type": "vk::Buffer", "desc": "one VkDrawIndirectCommand per slot" },
+        { "name": "indirect_stride", "type": "vk::DeviceSize", "desc": "bytes between two slots' commands (storage buffer alignment)" },
+        { "name": "vertices", "type": "std::vector<vk::Buffer>", "desc": "vertex buffer of each slot, 32768 triangles of TerrainVertex (32 bytes)" }
+      ],
+      "lifecycle": "emplaced by Terrain in init; a buffer appended per new slot; erased in TerrainSys's destructor"
+    },
+    {
+      "name": "SoilLayers", "kind": "context",
+      "file": "src/renderer/terrain/soil_maps.h",
+      "summary": "where the passes find the layer of a chunk's soil map while they record",
+      "fields": [
+        { "name": "chunks", "type": "ChunkLayers", "desc": "layer of the 2D array per chunk slot; layers recycled NUM_FRAMES + 1 frames after use" },
+        { "name": "enabled", "type": "bool", "desc": "RenderSettings::soil; layer() returns -1 when false" }
+      ],
+      "lifecycle": "emplaced by SoilMaps in the Renderer constructor (always there with a renderer), updated every frame, erased in SoilMaps' destructor"
+    },
+    {
+      "name": "ModelC", "kind": "component",
+      "file": "src/renderer/model/model.h",
+      "summary": "GPU mesh of a loaded glTF file (node transforms baked), on its own entity; instances point to it with ModelRenderable",
+      "fields": [
+        { "name": "vertices", "type": "std::shared_ptr<VmaBuffer>", "desc": "ModelVertex (position, normal, uv), with ray input usage under ray tracing" },
+        { "name": "indices", "type": "std::shared_ptr<VmaBuffer>", "desc": "32-bit indices" },
+        { "name": "parts", "type": "std::vector<Part>", "desc": "first_index, index_count, material" },
+        { "name": "materials", "type": "std::vector<Material>", "desc": "base_color, image (null: white), set (filled by ModelPass::update)" },
+        { "name": "min", "type": "glm::vec3", "desc": "bounds, model space" },
+        { "name": "max", "type": "glm::vec3", "desc": "bounds, model space" },
+        { "name": "ray_mesh", "type": "int32_t", "desc": "index in RayMeshes, given by ModelPass; -1 none" }
+      ],
+      "lifecycle": "created by ModelManager::load / add on a new entity; storage cleared in Renderer::finish before the device is destroyed"
+    },
+    {
+      "name": "ModelManager", "kind": "context",
+      "file": "src/renderer/model/model_manager.h",
+      "summary": "loads glTF files once and hands out the entity holding their ModelC (load, get, add for code-built meshes)",
+      "fields": [
+        { "name": "models", "type": "std::unordered_map<std::string, entt::entity>", "desc": "path or key to the ModelC entity (private)" }
+      ],
+      "lifecycle": "emplaced by the Renderer constructor, erased in Renderer::finish"
+    },
+    {
+      "name": "Context", "kind": "context",
+      "file": "src/renderer/context/context.h",
+      "summary": "pointer (Context*) to the Vulkan / OpenXR context of the renderer: device, transfer, compute, swapchain, view set layout and the shared bindings of the view set",
+      "fields": [
+        { "name": "vr, win, instance, device, gpu_profile, transfer, compute, swap", "type": "VRContext, Windu, Instance, Device, GpuProfile, Transfer, Compute, Swapchain", "desc": "built in that order" },
+        { "name": "view_layout", "type": "vk::DescriptorSetLayout", "desc": "set 0 of every scene pipeline (bindings 0-3, 4-12 with ray tracing)" },
+        { "name": "tree_shade_view, tree_shade_sampler", "type": "vk::ImageView, vk::Sampler", "desc": "binding 1, owned by TreeShade" },
+        { "name": "soil_view, soil_sampler", "type": "vk::ImageView, vk::Sampler", "desc": "binding 2, owned by SoilMaps" },
+        { "name": "lights_buffers", "type": "std::array<vk::Buffer, NUM_FRAMES>", "desc": "binding 3, owned by Lights" },
+        { "name": "tlas, ray_geometries, ray_textures", "type": "vk::AccelerationStructureKHR, vk::Buffer, const std::vector<vk::DescriptorImageInfo>*", "desc": "bindings 4-6, owned by RayScene" },
+        { "name": "probe_index_view, probe_index_sampler, probe_light, probe_direct", "type": "vk::ImageView, vk::Sampler, const std::vector<vk::DescriptorImageInfo>*", "desc": "bindings 7-9, owned by ProbeVolume" },
+        { "name": "plant_volumes", "type": "const std::array<std::vector<vk::DescriptorImageInfo>, 3>*", "desc": "bindings 10-12, owned by PlantVolumes" },
+        { "name": "frame_index", "type": "uint32_t", "desc": "frame slot 0..NUM_FRAMES-1, advanced by Renderer::prepare" }
+      ],
+      "lifecycle": "emplaced as Context* by the Context constructor (member of Renderer); valid while the Renderer lives"
+    },
+    {
+      "name": "ChunkLit", "kind": "tag",
+      "file": "src/renderer/lighting/ray_scene.h",
+      "summary": "the chunk's acceleration structure is in the scene the rays see (or the chunk has no triangle)",
+      "fields": [],
+      "lifecycle": "emplaced by RayScene when the chunk's structure is queued; removed when ChunkTriangles is gone; storage cleared in RayScene's destructor; ray tracing only"
+    },
+    {
+      "name": "RayMeshes", "kind": "context",
+      "file": "src/renderer/lighting/ray_meshes.h",
+      "summary": "the meshes, boxes and textures the passes gave to the rays; identifiers are stable, nothing is taken back",
+      "fields": [
+        { "name": "meshes", "type": "std::vector<RayMesh>", "desc": "kind (Terrain, Solid, Plant, Volume), vertex and index buffers, stride, first_vertex, vertex_count, parts (index range, opaque, texture, alpha_cutoff, color, transmission)" },
+        { "name": "boxes", "type": "std::vector<RayBox>", "desc": "volume index, min, size, voxel of each baked plant volume" },
+        { "name": "textures", "type": "std::vector<vk::DescriptorImageInfo>", "desc": "leaf textures, binding 6, at most 512" }
+      ],
+      "lifecycle": "emplaced by RayScene (ray tracing only); added to by VegetationPass, ModelPass and PlantVolumes on the main thread; erased in RayScene's destructor"
+    },
+    {
+      "name": "RayBake", "kind": "context",
+      "file": "src/renderer/lighting/ray_meshes.h",
+      "summary": "a mesh placed alone in the scene of the frame for the rays of a bake (PlantVolumes asks, RayScene answers)",
+      "fields": [
+        { "name": "mesh", "type": "int32_t", "desc": "index in RayMeshes, -1 none" },
+        { "name": "origin", "type": "glm::vec3", "desc": "where its instance goes (0, -20000, 0)" },
+        { "name": "placed", "type": "bool", "desc": "it is in this frame's top level structure" }
+      ],
+      "lifecycle": "emplaced by RayScene, written by PlantVolumes::prepare and RayScene every frame, erased in RayScene's destructor"
+    },
+    {
+      "name": "RayPlantMeshes", "kind": "context",
+      "file": "src/renderer/lighting/ray_meshes.h",
+      "summary": "the ray mesh and the volume box of each species of the vegetation library",
+      "fields": [
+        { "name": "mesh", "type": "std::vector<int32_t>", "desc": "RayMeshes index per species, -1 while not loaded" },
+        { "name": "box", "type": "std::vector<int32_t>", "desc": "RayMeshes::boxes index per species, -1 while the volume is not baked" },
+        { "name": "min", "type": "std::vector<glm::vec3>", "desc": "bounds of the most detailed level" },
+        { "name": "max", "type": "std::vector<glm::vec3>", "desc": "bounds of the most detailed level" }
+      ],
+      "lifecycle": "emplaced by VegetationPass when RayMeshes exists; mesh, min, max written when a species loads; box written by PlantVolumes"
+    },
+    {
+      "name": "PlantVolumeSet", "kind": "context",
+      "file": "src/renderer/lighting/ray_meshes.h",
+      "summary": "the baked volume of each species, for VegetationPass to draw far plants from",
+      "fields": [
+        { "name": "species", "type": "std::vector<Volume>", "desc": "index (textures in bindings 10-12, -1 not baked), min, size, voxel per species" }
+      ],
+      "lifecycle": "emplaced by PlantVolumes (ray tracing only), an entry written per baked species, erased in its destructor"
+    },
+    {
+      "name": "RayAnimals", "kind": "context",
+      "file": "src/renderer/lighting/ray_meshes.h",
+      "summary": "the animals that cast shadows this frame, skinned into a buffer by the compute commands of the frame",
+      "fields": [
+        { "name": "animals", "type": "std::vector<Animal>", "desc": "entity, vertices buffer (four floats a vertex), first_vertex, vertex_count, indices, index_count, matrix, color" }
+      ],
+      "lifecycle": "emplaced by AnimalPass with ray tracing, rewritten in every AnimalPass::update, erased in its destructor"
+    },
+    {
+      "name": "PlantInRays", "kind": "tag",
+      "file": "src/renderer/lighting/ray_meshes.h",
+      "summary": "the plant is its leaves in the rays (within the plant geometry range of the tiers, with a 15 % margin to leave)",
+      "fields": [],
+      "lifecycle": "emplaced and removed by RayScene every frame as viewers move; cleared in RayScene's destructor"
+    },
+    {
+      "name": "PlantRayTransforms", "kind": "component",
+      "file": "src/renderer/lighting/ray_meshes.h",
+      "summary": "instance transforms of a plant in the top level structure, worked out once (plants do not move)",
+      "fields": [
+        { "name": "mesh", "type": "float[12]", "desc": "three rows of four of the plant's matrix" },
+        { "name": "box", "type": "float[12]", "desc": "the unit box over the species bounds" },
+        { "name": "boxed", "type": "int32_t", "desc": "the RayBox `box` was made for, -1 none" }
+      ],
+      "lifecycle": "emplaced by RayScene for every Transform + Plant entity without one; cleared in RayScene's destructor"
+    }
+  ]
+}

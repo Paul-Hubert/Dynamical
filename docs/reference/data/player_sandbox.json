@@ -1,0 +1,3310 @@
+{
+  "group": "player_sandbox",
+  "systems": [
+    {
+      "name": "PlayerSpawn",
+      "class": "dy::PlayerSpawnSys",
+      "file": "src/logic/player/player_body.cpp",
+      "scope": "Host",
+      "summary": "Creates one FPS or VR player on the ground at a given place, optional props in an arc in front of it, and optionally a flat Ground.",
+      "access": [
+        {
+          "name": "Ground",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ],
+          "notes": "preinit, `ground: true`: a 1200 x 10 x 1200 m ground"
+        },
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainGenerator>, optional: surfaceHeight() for the spawn heights"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ],
+          "notes": "player, hands, props"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "player capsule, hand boxes, prop boxes"
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "FPS player"
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "FPS player"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "VR player"
+        },
+        {
+          "name": "PlayerView",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "yaw = params yaw"
+        },
+        {
+          "name": "PlayerLegs",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ]
+        },
+        {
+          "name": "LookTurn",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "FPS player"
+        },
+        {
+          "name": "DesktopView",
+          "kind": "tag",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "FPS player"
+        },
+        {
+          "name": "ThirdPerson",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "FPS player when third_person > 0"
+        },
+        {
+          "name": "Holder",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "FPS player"
+        },
+        {
+          "name": "Rider",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "FPS player"
+        },
+        {
+          "name": "VRTracking",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "VR player"
+        },
+        {
+          "name": "VRBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "VR player; hands[] set to the hand entities"
+        },
+        {
+          "name": "Hand",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ],
+          "notes": "VR player: two hand entities"
+        },
+        {
+          "name": "BodyDrive",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "VR hands, anchored on the player"
+        },
+        {
+          "name": "Grabber",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "VR hands"
+        },
+        {
+          "name": "Prop",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ],
+          "notes": "`props` boxes"
+        }
+      ],
+      "side_effects": [
+        "creates the player entity (and two hand entities for VR) at init",
+        "creates `props` box entities with RigidBody",
+        "creates a Ground entity at preinit when `ground` is true (before RigidBody's init builds grounds)"
+      ]
+    },
+    {
+      "name": "VRPlayerInput",
+      "class": "dy::VRPlayerInputSys",
+      "file": "src/logic/player/vr_player.cpp",
+      "scope": "Host",
+      "summary": "Copies the renderer's VRInput (head, controllers) into the VRTracking and VRPlayerInput of every VR player.",
+      "access": [
+        {
+          "name": "VRInput",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "absent: the system does nothing"
+        },
+        {
+          "name": "VRBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "filter only"
+        },
+        {
+          "name": "VRTracking",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view"
+          ],
+          "notes": "focused, head, hand poses, velocities, grip, trigger"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view"
+          ],
+          "notes": "sticks, buttons, triggers, focused, last_action"
+        }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "LookTurn",
+      "class": "dy::LookTurnSys",
+      "file": "src/logic/player/player_body.cpp",
+      "scope": "Host",
+      "summary": "Turns PlayerView by the player's view axis: a mouse by its motion, a stick at LookTurn::stick_speed.",
+      "access": [
+        {
+          "name": "LookTurn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "PlayerView",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "yaw -= x, pitch += y clamped to +-1.55 rad"
+        },
+        {
+          "name": "ScriptedInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): wins over every device when present"
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "VRBody",
+      "class": "dy::VRBodySys",
+      "file": "src/logic/player/vr_player.cpp",
+      "scope": "Host",
+      "summary": "Moves the VR player's body with the head in the room, turns the play area with the right stick, holds poses without focus, sets the legs' height and the view.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "bodies(): SetPosition of the player body by the head's motion"
+        },
+        {
+          "name": "VRBody",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "focus state machine, head, yaw"
+        },
+        {
+          "name": "VRTracking",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "PlayerView",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view"
+          ],
+          "notes": "yaw and pitch from the head's forward"
+        },
+        {
+          "name": "PlayerLegs",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view"
+          ],
+          "notes": "height = standing_height + head.y - 1.8, at least 0.3"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "position += head delta"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "prev_position and position shifted by the same delta"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerBodyId()/bodyEntity(): the Jolt body id"
+        },
+        {
+          "name": "ScriptedInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): wins over every device when present"
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        }
+      ],
+      "side_effects": [
+        "teleports the player's Jolt body by the head's motion (SetPosition, activates it)"
+      ]
+    },
+    {
+      "name": "PlayerLegs",
+      "class": "dy::PlayerLegsSys",
+      "file": "src/logic/player/player_body.cpp",
+      "scope": "Host",
+      "summary": "Stands, walks and jumps every player body with forces in a FixedSteps step (Unity's GenericPlayer); asks for terrain colliders under the legs.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ray casts, AddForce, ActivateBody, point velocities"
+        },
+        {
+          "name": "FixedSteps",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "registers a step in `before` at preinit, removes it at finish"
+        },
+        {
+          "name": "TerrainNeeds",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "find or emplace; a box under every player pushed each frame"
+        },
+        {
+          "name": "PlayerLegs",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "reads params, limp, jump_locked; writes standing, walking, ground*, applied_force, group, jump_locked"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "tick: the box of TerrainNeeds"
+        },
+        {
+          "name": "PlayerView",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "yaw: walk heading"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "try_get"
+          ],
+          "notes": "the body id; bodyEntity() of the ground hit"
+        },
+        {
+          "name": "PlayerCollision",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "playerCollision(): emplaced with the group filter table on first use; filter read for groups"
+        },
+        {
+          "name": "ScriptedInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): wins over every device when present"
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        }
+      ],
+      "side_effects": [
+        "Jolt forces on the player bodies at the physics rate",
+        "gives each player body a collision group of PlayerCollision on first step",
+        "narrow phase ray cast per player per physics step"
+      ]
+    },
+    {
+      "name": "VRHands",
+      "class": "dy::VRHandsSys",
+      "file": "src/logic/player/vr_player.cpp",
+      "scope": "Host",
+      "summary": "In a FixedSteps step: controller poses to each Hand's BodyDrive, the failsafe teleport, the legs' forces shared with the hands.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "SetPositionAndRotation / SetLinearAndAngularVelocity on failsafe, AddForce"
+        },
+        {
+          "name": "FixedSteps",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "registers a step in `before` at preinit, removes it at finish"
+        },
+        {
+          "name": "Hand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "last trusted controller state, teleports"
+        },
+        {
+          "name": "BodyDrive",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "anchor, position, rotation, velocity, angular_velocity"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "filter only"
+        },
+        {
+          "name": "VRBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "of the hand's player: rotation, head, pose_hold"
+        },
+        {
+          "name": "VRTracking",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "of the hand's player"
+        },
+        {
+          "name": "PlayerLegs",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "group and applied_force of the hand's player"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "reset to the target on a failsafe teleport"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerBodyId()/bodyEntity(): the Jolt body id"
+        },
+        {
+          "name": "PlayerCollision",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "playerCollision(): emplaced with the group filter table on first use; filter read for groups"
+        }
+      ],
+      "side_effects": [
+        "teleports a hand body that is more than `failsafe` from its target",
+        "sets the hands' collision sub groups",
+        "adds forces to the hand bodies"
+      ]
+    },
+    {
+      "name": "Grab",
+      "class": "dy::GrabSys",
+      "file": "src/logic/player/grab.cpp",
+      "scope": "Host",
+      "summary": "In a FixedSteps step: while a hand's grip is held, locks it with a Jolt FixedConstraint to what it touches; on release throws the body with the controller's velocity.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "CollideShape, constraints, velocities"
+        },
+        {
+          "name": "FixedSteps",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "registers a step in `before` at preinit, removes it at finish"
+        },
+        {
+          "name": "Hand",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "grip, teleports, side, player, velocity"
+        },
+        {
+          "name": "Grabber",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "try_get"
+          ],
+          "notes": "grabbing, grabbed, object"
+        },
+        {
+          "name": "Grabbed",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "remove",
+            "try_get"
+          ],
+          "notes": "get_or_emplace on the grabbed entity, removed when no hand holds it"
+        },
+        {
+          "name": "Held",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "all_of: no regroup of what a Holder carries"
+        },
+        {
+          "name": "Ungrabbable",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "all_of: skipped"
+        },
+        {
+          "name": "PlayerLegs",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "the player's collision group"
+        },
+        {
+          "name": "VRBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "play area rotation for the throw velocity"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get",
+            "observe"
+          ],
+          "notes": "body ids; on_destroy: drops the grips of a destroyed hand or object"
+        },
+        {
+          "name": "PlayerCollision",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "playerCollision(): emplaced with the group filter table on first use; filter read for groups"
+        }
+      ],
+      "side_effects": [
+        "adds and removes Jolt FixedConstraints (priority 1000, 40 velocity / 8 position steps)",
+        "sets and clears collision groups of grabbed bodies (cleared after collision_delay)",
+        "sets the velocity of a thrown body"
+      ]
+    },
+    {
+      "name": "Hold",
+      "class": "dy::HoldSys",
+      "file": "src/logic/player/grab.cpp",
+      "scope": "Host",
+      "summary": "FPS hold: interact picks up the dynamic body looked at and keeps it in front of the eyes through a BodyDrive, interact drops it, primary throws it.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ray cast, velocities"
+        },
+        {
+          "name": "FixedSteps",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "registers a step in `before` at preinit, removes it at finish"
+        },
+        {
+          "name": "Holder",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "held, held_rotation, distance, was_interact, was_primary"
+        },
+        {
+          "name": "PlayerView",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ]
+        },
+        {
+          "name": "BodyDrive",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "remove",
+            "get"
+          ],
+          "notes": "emplaced on the picked body, its target written every step, removed on drop"
+        },
+        {
+          "name": "Held",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "remove",
+            "try_get"
+          ],
+          "notes": "on the held body"
+        },
+        {
+          "name": "Ungrabbable",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "any_of: not picked"
+        },
+        {
+          "name": "Grabbed",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "any_of: not picked"
+        },
+        {
+          "name": "PlayerLegs",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "the player's collision group"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerBodyId()/bodyEntity(): the Jolt body id"
+        },
+        {
+          "name": "PlayerCollision",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "playerCollision(): emplaced with the group filter table on first use; filter read for groups"
+        },
+        {
+          "name": "ScriptedInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): wins over every device when present"
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        }
+      ],
+      "side_effects": [
+        "sets the held body's collision group (held_body) and clears it on drop",
+        "sets the linear velocity of a thrown body"
+      ]
+    },
+    {
+      "name": "BodyDrives",
+      "class": "dy::BodyDrivesSys",
+      "file": "src/logic/player/body_drive.cpp",
+      "scope": "Host",
+      "summary": "In a FixedSteps step: drives every BodyDrive body toward its pose relative to its anchor through a Jolt SixDOFConstraint with force-limited velocity motors.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "SixDOFConstraint creation and removal, body activation"
+        },
+        {
+          "name": "FixedSteps",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "registers a step in `before` at preinit, removes it at finish"
+        },
+        {
+          "name": "BodyDrive",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "try_get",
+            "observe"
+          ],
+          "notes": "targets read; error, angular_error, driven written; on_destroy drops the motor"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "try_get",
+            "observe"
+          ],
+          "notes": "motion, body id; on_destroy drops the motors on the body and anchored on it"
+        }
+      ],
+      "side_effects": [
+        "adds, updates and removes Jolt SixDOFConstraints (one per driven entity)",
+        "activates driven and anchor bodies every step"
+      ]
+    },
+    {
+      "name": "PlayerViewpoint",
+      "class": "dy::PlayerViewpointSys",
+      "file": "src/logic/player/player_body.cpp",
+      "scope": "Host",
+      "summary": "After Physics: puts the desktop Camera at the DesktopView player's eyes (or behind it) and the VRRig under the VR player's head.",
+      "access": [
+        {
+          "name": "Camera",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced at preinit when missing; position, yaw, pitch"
+        },
+        {
+          "name": "DesktopView",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "PlayerView",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "ThirdPerson",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ]
+        },
+        {
+          "name": "VRRig",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "find: yaw, position, stick_locomotion = false"
+        },
+        {
+          "name": "VRBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "VRTracking",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "filter only"
+        }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "Mountables",
+      "class": "dy::MountablesSys",
+      "file": "src/logic/player/mount.cpp",
+      "scope": "Host",
+      "summary": "Gives the animals of the listed species a Mountable measured on their skin, and a kinematic collider box while a Rider is within range.",
+      "access": [
+        {
+          "name": "AnimalLibrary",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "animalLibrary(): emplaced and loaded on first use; species geometry and clips read"
+        },
+        {
+          "name": "Animal",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "species; excluding Mountable and AnimalSkin"
+        },
+        {
+          "name": "AnimalSkin",
+          "kind": "tag",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "exclude filter"
+        },
+        {
+          "name": "AnimalBotProxy",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "species, walk_speed, top_speed"
+        },
+        {
+          "name": "AnimalPose",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "all_of on a proxy: keeps the saddle joint"
+        },
+        {
+          "name": "Mountable",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "view",
+            "get",
+            "observe"
+          ],
+          "notes": "emplaced; collider written; on_destroy destroys the collider entity"
+        },
+        {
+          "name": "Rider",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "positions of riders"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get",
+            "emplace"
+          ],
+          "notes": "animals read; collider entities emplaced and moved"
+        },
+        {
+          "name": "MountCollider",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ],
+          "notes": "on the collider entity"
+        },
+        {
+          "name": "Ungrabbable",
+          "kind": "tag",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "on the collider entity"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "kinematic box of the trunk"
+        }
+      ],
+      "side_effects": [
+        "creates and destroys collider entities (kinematic RigidBody boxes)",
+        "reads species geometry files from the animal library (AnimalLibrary::loadGeometry) once per species",
+        "logs the saddle and speeds per species (info), geometry failures (warning)"
+      ]
+    },
+    {
+      "name": "Mounting",
+      "class": "dy::MountingSys",
+      "file": "src/logic/player/mount.cpp",
+      "scope": "Host",
+      "summary": "A press of jump gets a Rider on the Mountable its body touches (legs limp, AnimalSteer on the animal) or off the one it rides; off too when the animal is gone or the seat lost.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "CollideShape, collision groups, linear velocity on a hop"
+        },
+        {
+          "name": "Rider",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "mount, was_jump, blend, seat_known, left, left_timer"
+        },
+        {
+          "name": "PlayerLegs",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "group read; limp and jump_locked written"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "try_get"
+          ],
+          "notes": "the player's eyes, the animal's heading"
+        },
+        {
+          "name": "Mountable",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get",
+            "get"
+          ],
+          "notes": "rider written; collider read"
+        },
+        {
+          "name": "MountCollider",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "touched collider to its animal"
+        },
+        {
+          "name": "AnimalSteer",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace",
+            "remove"
+          ],
+          "notes": "emplace_or_replace on mount (heading of the animal, speed 0), removed on dismount"
+        },
+        {
+          "name": "AnimalPose",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "saddleOf()"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerBodyId()/bodyEntity(): the Jolt body id"
+        },
+        {
+          "name": "PlayerCollision",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "playerCollision(): emplaced with the group filter table on first use; filter read for groups"
+        },
+        {
+          "name": "ScriptedInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): wins over every device when present"
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        }
+      ],
+      "side_effects": [
+        "puts the animal's collider in the player's collision group (sub group mount) and clears it 0.6 s after dismount",
+        "sets the player's body velocity on a dismount with a hop"
+      ]
+    },
+    {
+      "name": "MountSteering",
+      "class": "dy::MountSteeringSys",
+      "file": "src/logic/player/mount.cpp",
+      "scope": "Host",
+      "summary": "Turns a riding player's walk axis along its view into the AnimalSteer heading and speed of its mount.",
+      "access": [
+        {
+          "name": "Rider",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "PlayerView",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "AnimalSteer",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "yaw, speed, run"
+        },
+        {
+          "name": "Mountable",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "walk_speed, run_speed"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "scale.y of the animal"
+        },
+        {
+          "name": "ScriptedInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): wins over every device when present"
+        },
+        {
+          "name": "MouseKeyboardInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "ControllersInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        },
+        {
+          "name": "VRPlayerInput",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerInput(): candidate device"
+        }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "RiderSeat",
+      "class": "dy::RiderSeatSys",
+      "file": "src/logic/player/mount.cpp",
+      "scope": "Host",
+      "summary": "Tracks the saddle each frame and, in a FixedSteps step, holds the rider's body over it with a capped, eased spring force.",
+      "access": [
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "AddForce, gravity"
+        },
+        {
+          "name": "FixedSteps",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "registers a step in `before` at preinit, removes it at finish"
+        },
+        {
+          "name": "Rider",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "seat_position, seat_velocity, seat_known, blend"
+        },
+        {
+          "name": "Mountable",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "get"
+          ],
+          "notes": "saddleOf()"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "get"
+          ],
+          "notes": "saddleOf()"
+        },
+        {
+          "name": "AnimalPose",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "saddleOf(): the joint carrying the saddle"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "playerBodyId()/bodyEntity(): the Jolt body id"
+        }
+      ],
+      "side_effects": [
+        "Jolt forces on the rider bodies at the physics rate"
+      ]
+    },
+    {
+      "name": "MountSpawn",
+      "class": "dy::MountSpawnSys",
+      "file": "src/logic/player/mount.cpp",
+      "scope": "Host",
+      "summary": "Places a row of animals of one species of the library on the ground at init, idle, to be ridden.",
+      "access": [
+        {
+          "name": "AnimalLibrary",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "animalLibrary(): emplaced and loaded on first use"
+        },
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainGenerator>: a TerrainField when no GroundField"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<GroundField>, optional"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace"
+          ]
+        },
+        {
+          "name": "Animal",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "species, idle clip, time 0.7 i"
+        },
+        {
+          "name": "AnimalGait",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ]
+        }
+      ],
+      "side_effects": [
+        "creates `count` animal entities at init",
+        "logs a warning when the species is not in the library"
+      ]
+    },
+    {
+      "name": "Sandbox",
+      "class": "dy::SandboxSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "scope": "World",
+      "summary": "Loads the life params and species, builds the arena, populates it; each window removes the reported dead, restands the fallen, births young, brings in adults, turns minds' actions into commands and walkers' actions into drives.",
+      "access": [
+        {
+          "name": "Sandbox",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced at preinit; species, params, grass, counters"
+        },
+        {
+          "name": "AgentsReset",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced at preinit when missing"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "contact listener set and cleared, four static walls, puppet bodies placed"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "tick, decision_period"
+        },
+        {
+          "name": "WorldInfo",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "seed of the grass field"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "spawn places, sex, age, mind phase"
+        },
+        {
+          "name": "SandboxAnimal",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "view",
+            "get",
+            "destroy_entity"
+          ],
+          "notes": "every field of the life and the walker's episode"
+        },
+        {
+          "name": "AnimalBot",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "view",
+            "get"
+          ],
+          "notes": "a component here, one per animal (the animal worlds hold it as a context variable): ragdoll built (buildAnimalRagdoll), stood, commanded"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "remove",
+            "get",
+            "try_get"
+          ],
+          "notes": "walker IO on the animal, mind IO on the mind entity; walker IO removed when a dead animal's steps are reported; scripted minds write action/discrete (heuristic)"
+        },
+        {
+          "name": "SandboxMind",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get",
+            "destroy_entity"
+          ],
+          "notes": "mind entities; read by the heuristic"
+        },
+        {
+          "name": "SandboxShape",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "view",
+            "destroy_entity"
+          ],
+          "notes": "draw only"
+        },
+        {
+          "name": "WorldShape",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw: grass tiles and body shapes"
+        },
+        {
+          "name": "ModelRef",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw: grass tiles and body shapes"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw: grass tiles and body shapes"
+        },
+        {
+          "name": "TerrainColliders",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "buildAnimalRagdoll: contains<std::shared_ptr<TerrainColliders>>"
+        },
+        {
+          "name": "AgentEnvParams",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "applyEnv (lifeScale, walkerShare, rewardScale) and applyAnimalEnvParams"
+        }
+      ],
+      "side_effects": [
+        "reads resources/agents/params/<life>.params.json, agents/params/animal.params.json, the animals' bodies and <rewards>/<species>.rewards.json at preinit (throws on a bad file)",
+        "creates four static Jolt walls and installs a ContactListener at init, removes them at finish",
+        "creates and destroys animal and mind entities with their Jolt ragdolls",
+        "logs one debug line per species at init"
+      ]
+    },
+    {
+      "name": "SandboxLife",
+      "class": "dy::SandboxLifeSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "scope": "World",
+      "summary": "Every tick after PhysicsStep: syncs the bodies, detects falls, drains energy, feeds, wounds from contacts, mates, ages, kills, and grows the grass.",
+      "access": [
+        {
+          "name": "Sandbox",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "seconds, grass eaten and grown, species counters, contacts, blows"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "the contact listener's events taken"
+        },
+        {
+          "name": "SandboxAnimal",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "age, energy, health, feeding, mating, deaths, windows"
+        },
+        {
+          "name": "AnimalBot",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "a component here, one per animal: syncAnimalBot; killed, fall_cause, fall_segment"
+        },
+        {
+          "name": "SandboxShape",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "draw"
+        },
+        {
+          "name": "WorldShape",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "draw"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view"
+          ],
+          "notes": "draw: the shapes follow the segments"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get",
+            "emplace"
+          ],
+          "notes": "draw: the shapes' interpolation"
+        }
+      ],
+      "side_effects": [
+        "reads every animal ragdoll's Jolt state",
+        "consumes the contact events of SandboxSys::Contacts"
+      ]
+    },
+    {
+      "name": "SandboxObserve",
+      "class": "dy::SandboxObserveSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "scope": "World",
+      "summary": "Observe phase: handles a RESET, then writes every walker's reward, end and observation each window and every due mind's reward (objective + reward file terms), end, stats and observation.",
+      "access": [
+        {
+          "name": "AgentsReset",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "requested cleared after repopulating"
+        },
+        {
+          "name": "Sandbox",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "windows, grass and seconds reset"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "WorldInfo",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "grass seed on reset"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "populate on reset: ragdolls destroyed and built"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "populate on reset"
+        },
+        {
+          "name": "SandboxAnimal",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "view",
+            "get",
+            "destroy_entity"
+          ],
+          "notes": "window, nearest, share, objective, walker episode flags, reported"
+        },
+        {
+          "name": "AnimalBot",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "view",
+            "get"
+          ],
+          "notes": "a component here, one per animal: snapshots, previous_frame, killed"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "remove",
+            "get",
+            "try_get"
+          ],
+          "notes": "reward, done, truncated, observation, sensors, stats, requested"
+        },
+        {
+          "name": "SandboxMind",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get",
+            "destroy_entity"
+          ],
+          "notes": "fresh, phase"
+        },
+        {
+          "name": "SandboxShape",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "view",
+            "destroy_entity"
+          ],
+          "notes": "draw only"
+        },
+        {
+          "name": "WorldShape",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw only"
+        },
+        {
+          "name": "ModelRef",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw only"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw only"
+        },
+        {
+          "name": "TerrainColliders",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "buildAnimalRagdoll: contains<std::shared_ptr<TerrainColliders>>"
+        },
+        {
+          "name": "AgentEnvParams",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "applyEnv (lifeScale, walkerShare, rewardScale) and applyAnimalEnvParams"
+        }
+      ],
+      "side_effects": [
+        "on AgentsReset: destroys every animal and populates the arena again"
+      ]
+    },
+    {
+      "name": "SandboxHeuristic",
+      "class": "dy::SandboxHeuristicSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "scope": "World",
+      "summary": "Act phase: answers every mind that asked for a decision with the scripted sandboxHeuristic.",
+      "access": [
+        {
+          "name": "Sandbox",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "SandboxMind",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "SandboxAnimal",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "species"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "observation read; action, discrete, requested = false, stats cleared"
+        }
+      ],
+      "side_effects": []
+    }
+  ],
+  "components": [
+    {
+      "name": "PlayerView",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "where the player looks, world space; yaw 0 looks toward -Z",
+      "fields": [
+        {
+          "name": "yaw",
+          "type": "float",
+          "desc": "rad"
+        },
+        {
+          "name": "pitch",
+          "type": "float",
+          "desc": "rad, clamped to +-1.55 by LookTurn"
+        }
+      ],
+      "lifecycle": "emplaced by makeFPSPlayer / makeVRPlayer; lives with the player"
+    },
+    {
+      "name": "LookTurn",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "the view axis turns PlayerView (mouse by its motion, stick at a rate)",
+      "fields": [
+        {
+          "name": "stick_speed",
+          "type": "float",
+          "desc": "rad/s at full deflection, 3"
+        }
+      ],
+      "lifecycle": "emplaced by makeFPSPlayer"
+    },
+    {
+      "name": "DesktopView",
+      "kind": "tag",
+      "file": "src/logic/player/player.h",
+      "summary": "the desktop camera sits at this player's eyes",
+      "fields": [],
+      "lifecycle": "emplaced by makeFPSPlayer"
+    },
+    {
+      "name": "ThirdPerson",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "the desktop camera behind and above the eyes",
+      "fields": [
+        {
+          "name": "distance",
+          "type": "float",
+          "desc": "m back along the view, 4"
+        },
+        {
+          "name": "height",
+          "type": "float",
+          "desc": "part of the distance above the eyes, 0.25"
+        }
+      ],
+      "lifecycle": "emplaced by PlayerSpawn when third_person > 0"
+    },
+    {
+      "name": "PlayerLegs",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "Unity's GenericPlayer legs: stand force, walk force, jump force on a dynamic, rotation-locked body whose Transform is the eyes",
+      "fields": [
+        {
+          "name": "height",
+          "type": "float",
+          "desc": "eyes over the ground, 1.8 m (VRBody writes it)"
+        },
+        {
+          "name": "leg_force",
+          "type": "float",
+          "desc": "cap of stand and jump gains x speed error, 1000"
+        },
+        {
+          "name": "stand_force",
+          "type": "float",
+          "desc": "1000"
+        },
+        {
+          "name": "stand_speed",
+          "type": "float",
+          "desc": "0.5 m/s per half metre under the height"
+        },
+        {
+          "name": "jump_force",
+          "type": "float",
+          "desc": "500"
+        },
+        {
+          "name": "jump_speed",
+          "type": "float",
+          "desc": "5 m/s"
+        },
+        {
+          "name": "walk_force",
+          "type": "float",
+          "desc": "500"
+        },
+        {
+          "name": "walk_speed",
+          "type": "float",
+          "desc": "2 m/s"
+        },
+        {
+          "name": "sprint_speed",
+          "type": "float",
+          "desc": "4 m/s"
+        },
+        {
+          "name": "air_walk",
+          "type": "float",
+          "desc": "part of the walk force off the ground, 0"
+        },
+        {
+          "name": "reach",
+          "type": "float",
+          "desc": "ground looked for this far under the feet, 0.2 m"
+        },
+        {
+          "name": "limp",
+          "type": "bool",
+          "desc": "no stand, walk or jump (riding)"
+        },
+        {
+          "name": "jump_locked",
+          "type": "bool",
+          "desc": "no jump until the button is released"
+        },
+        {
+          "name": "standing",
+          "type": "bool",
+          "desc": "written: ground found"
+        },
+        {
+          "name": "walking",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "ground_distance",
+          "type": "float",
+          "desc": "written: eyes to ground"
+        },
+        {
+          "name": "ground",
+          "type": "entt::entity",
+          "desc": "written: entity stood on"
+        },
+        {
+          "name": "ground_velocity",
+          "type": "glm::vec3",
+          "desc": "written"
+        },
+        {
+          "name": "applied_force",
+          "type": "glm::vec3",
+          "desc": "written: this step's leg forces"
+        },
+        {
+          "name": "group",
+          "type": "uint32_t",
+          "desc": "written: collision group of the player, 0 until the first step"
+        }
+      ],
+      "lifecycle": "emplaced by makeFPSPlayer / makeVRPlayer"
+    },
+    {
+      "name": "BodyDrive",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "a dynamic body driven to a pose relative to an anchor by a force-limited velocity motor (Jolt SixDOFConstraint)",
+      "fields": [
+        {
+          "name": "anchor",
+          "type": "entt::entity",
+          "desc": "body pushed against; null: the world"
+        },
+        {
+          "name": "position",
+          "type": "glm::vec3",
+          "desc": "target of the centre of mass, anchor frame"
+        },
+        {
+          "name": "rotation",
+          "type": "glm::quat",
+          "desc": "target rotation, anchor frame"
+        },
+        {
+          "name": "velocity",
+          "type": "glm::vec3",
+          "desc": "feed forward"
+        },
+        {
+          "name": "angular_velocity",
+          "type": "glm::vec3",
+          "desc": "feed forward"
+        },
+        {
+          "name": "gain",
+          "type": "float",
+          "desc": "part of the position error closed a step, 0.607"
+        },
+        {
+          "name": "angular_gain",
+          "type": "float",
+          "desc": "0.183"
+        },
+        {
+          "name": "max_force",
+          "type": "float",
+          "desc": "N per axis, 10000"
+        },
+        {
+          "name": "max_torque",
+          "type": "float",
+          "desc": "N m per axis, 10000"
+        },
+        {
+          "name": "rotate",
+          "type": "bool",
+          "desc": "false: position only"
+        },
+        {
+          "name": "error",
+          "type": "glm::vec3",
+          "desc": "written: target - centre of mass, world"
+        },
+        {
+          "name": "angular_error",
+          "type": "float",
+          "desc": "written, rad"
+        },
+        {
+          "name": "driven",
+          "type": "bool",
+          "desc": "written: the motor exists"
+        }
+      ],
+      "lifecycle": "emplaced on VR hands by makeVRPlayer and on a held body by Hold (removed on drop); its motor is dropped when the component or the RigidBody goes"
+    },
+    {
+      "name": "VRTracking",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "head and hands of a headset in stage space",
+      "fields": [
+        {
+          "name": "focused",
+          "type": "bool",
+          "desc": "running, focused session"
+        },
+        {
+          "name": "head",
+          "type": "VRPose",
+          "desc": ""
+        },
+        {
+          "name": "hands",
+          "type": "Hand[2]",
+          "desc": "pose, velocity, angular_velocity, grip, trigger"
+        }
+      ],
+      "lifecycle": "emplaced by makeVRPlayer; written by VRPlayerInput or a test"
+    },
+    {
+      "name": "VRBody",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "Unity's VRPlayer: the body under the head, the play area's yaw, pose hold without focus",
+      "fields": [
+        {
+          "name": "yaw",
+          "type": "float",
+          "desc": "play area, rad"
+        },
+        {
+          "name": "turn_speed",
+          "type": "float",
+          "desc": "rad/s, pi"
+        },
+        {
+          "name": "standing_height",
+          "type": "float",
+          "desc": "legs' height for a head 1.8 m over the floor"
+        },
+        {
+          "name": "hands",
+          "type": "entt::entity[2]",
+          "desc": "hand entities"
+        },
+        {
+          "name": "head",
+          "type": "glm::vec3",
+          "desc": "written: last trusted head, stage space"
+        },
+        {
+          "name": "tracked",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "pose_hold",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "was_focused",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "seen_focus",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "refocus_frame",
+          "type": "int",
+          "desc": "written: 0, or 1..3 after focus returns"
+        }
+      ],
+      "lifecycle": "emplaced by makeVRPlayer"
+    },
+    {
+      "name": "Hand",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "Unity's Hand: a rigid body that follows a controller through a BodyDrive on the player",
+      "fields": [
+        {
+          "name": "player",
+          "type": "entt::entity",
+          "desc": ""
+        },
+        {
+          "name": "side",
+          "type": "int",
+          "desc": "VRInput::left / right"
+        },
+        {
+          "name": "failsafe",
+          "type": "float",
+          "desc": "m, 1"
+        },
+        {
+          "name": "rest",
+          "type": "glm::vec3",
+          "desc": "where it waits untracked, from the head"
+        },
+        {
+          "name": "tracked",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "position",
+          "type": "glm::vec3",
+          "desc": "last trusted controller position from the head"
+        },
+        {
+          "name": "rotation",
+          "type": "glm::quat",
+          "desc": ""
+        },
+        {
+          "name": "velocity",
+          "type": "glm::vec3",
+          "desc": ""
+        },
+        {
+          "name": "angular_velocity",
+          "type": "glm::vec3",
+          "desc": ""
+        },
+        {
+          "name": "grip",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "trigger",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "teleports",
+          "type": "int",
+          "desc": "times the failsafe put it back"
+        }
+      ],
+      "lifecycle": "hand entities created by makeVRPlayer"
+    },
+    {
+      "name": "Grabber",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "Unity's Grabber and Thrower on a hand",
+      "fields": [
+        {
+          "name": "grip_threshold",
+          "type": "float",
+          "desc": "0.5"
+        },
+        {
+          "name": "touch",
+          "type": "float",
+          "desc": "m, 0.02"
+        },
+        {
+          "name": "velocity_multiplier",
+          "type": "float",
+          "desc": "1"
+        },
+        {
+          "name": "angular_velocity_multiplier",
+          "type": "float",
+          "desc": "1"
+        },
+        {
+          "name": "collision_delay",
+          "type": "float",
+          "desc": "s before hand and released body collide again, 0.1"
+        },
+        {
+          "name": "grabbing",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "grabbed",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "object",
+          "type": "entt::entity",
+          "desc": "written: null with grabbed = the world"
+        }
+      ],
+      "lifecycle": "emplaced on VR hands by makeVRPlayer"
+    },
+    {
+      "name": "Grabbed",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "on what a hand holds",
+      "fields": [
+        {
+          "name": "hands",
+          "type": "entt::entity[2]",
+          "desc": "the hands holding it"
+        }
+      ],
+      "lifecycle": "emplaced by Grab when a hand locks onto a dynamic entity, removed when no hand holds it"
+    },
+    {
+      "name": "Ungrabbable",
+      "kind": "tag",
+      "file": "src/logic/player/player.h",
+      "summary": "nothing grabs or picks up this entity",
+      "fields": [],
+      "lifecycle": "emplaced on Mountables' collider entities, or by scenes"
+    },
+    {
+      "name": "Holder",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "the FPS hold: pick up, hold in front of the eyes, drop, throw",
+      "fields": [
+        {
+          "name": "reach",
+          "type": "float",
+          "desc": "m, 3"
+        },
+        {
+          "name": "distance",
+          "type": "float",
+          "desc": "m, 1.2"
+        },
+        {
+          "name": "min_distance",
+          "type": "float",
+          "desc": "0.6"
+        },
+        {
+          "name": "max_distance",
+          "type": "float",
+          "desc": "2.5"
+        },
+        {
+          "name": "wheel_step",
+          "type": "float",
+          "desc": "m per notch, 0.15"
+        },
+        {
+          "name": "max_force",
+          "type": "float",
+          "desc": "N, 1500"
+        },
+        {
+          "name": "max_torque",
+          "type": "float",
+          "desc": "300"
+        },
+        {
+          "name": "throw_speed",
+          "type": "float",
+          "desc": "m/s, 8"
+        },
+        {
+          "name": "break_distance",
+          "type": "float",
+          "desc": "m off its place: dropped, 1.5"
+        },
+        {
+          "name": "held",
+          "type": "entt::entity",
+          "desc": "written"
+        },
+        {
+          "name": "held_rotation",
+          "type": "glm::quat",
+          "desc": "written: of the body in the view frame"
+        },
+        {
+          "name": "was_interact",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "was_primary",
+          "type": "bool",
+          "desc": "written"
+        }
+      ],
+      "lifecycle": "emplaced by makeFPSPlayer"
+    },
+    {
+      "name": "Held",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "on what a Holder holds",
+      "fields": [
+        {
+          "name": "by",
+          "type": "entt::entity",
+          "desc": "the player"
+        }
+      ],
+      "lifecycle": "emplaced by Hold on pick, removed on drop"
+    },
+    {
+      "name": "Prop",
+      "kind": "component",
+      "file": "src/logic/player/player.h",
+      "summary": "a box to grab made by PlayerSpawn; the viewer gives it a model",
+      "fields": [
+        {
+          "name": "color",
+          "type": "glm::vec4",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "created by PlayerSpawn::init"
+    },
+    {
+      "name": "PlayerCollision",
+      "kind": "context",
+      "file": "src/logic/player/player_systems.h",
+      "summary": "the group filter table of every player (sub groups body, hands, held, mount)",
+      "fields": [
+        {
+          "name": "filter",
+          "type": "JPH::Ref<JPH::GroupFilterTable>",
+          "desc": "pairs that do not collide"
+        },
+        {
+          "name": "next_group",
+          "type": "uint32_t",
+          "desc": "next player group, from 1"
+        }
+      ],
+      "lifecycle": "emplaced by playerCollision() on first use (PlayerLegs, VRHands, Grab, Hold, Mounting); lives with the registry"
+    },
+    {
+      "name": "MouseKeyboardInput",
+      "kind": "component",
+      "file": "src/logic/player/generic_input.h",
+      "summary": "Unity's KeyboardPlayerInput: physical WASD, Space, LeftShift, E, the mouse",
+      "fields": [
+        {
+          "name": "keys",
+          "type": "std::bitset<7>",
+          "desc": "W A S D Space LeftShift E"
+        },
+        {
+          "name": "mouse",
+          "type": "glm::vec2",
+          "desc": "counts this frame"
+        },
+        {
+          "name": "left",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "right",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "wheel",
+          "type": "float",
+          "desc": "notches this frame"
+        },
+        {
+          "name": "captured",
+          "type": "bool",
+          "desc": "the mouse is the player's"
+        },
+        {
+          "name": "sensitivity",
+          "type": "float",
+          "desc": "rad per count, 0.0025"
+        },
+        {
+          "name": "last_action",
+          "type": "double",
+          "desc": "seconds of play the device was last used (from GenericPlayerInput)"
+        }
+      ],
+      "lifecycle": "emplaced by makeFPSPlayer; written by the viewer's MouseKeyboardInput system"
+    },
+    {
+      "name": "ControllersInput",
+      "kind": "component",
+      "file": "src/logic/player/generic_input.h",
+      "summary": "Unity's MultiControllerInput: a gamepad",
+      "fields": [
+        {
+          "name": "connected",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "left_stick",
+          "type": "glm::vec2",
+          "desc": ""
+        },
+        {
+          "name": "right_stick",
+          "type": "glm::vec2",
+          "desc": ""
+        },
+        {
+          "name": "left_trigger",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "right_trigger",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "a",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "x",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "left_shoulder",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "dpad",
+          "type": "float",
+          "desc": "+1 / -1 the frame pressed"
+        },
+        {
+          "name": "deadzone",
+          "type": "float",
+          "desc": "0.2"
+        },
+        {
+          "name": "last_action",
+          "type": "double",
+          "desc": "seconds of play the device was last used (from GenericPlayerInput)"
+        }
+      ],
+      "lifecycle": "emplaced by makeFPSPlayer; written by the viewer's ControllersInput system"
+    },
+    {
+      "name": "VRPlayerInput",
+      "kind": "component",
+      "file": "src/logic/player/generic_input.h",
+      "summary": "Unity's VRPlayerInput: the headset's controllers as an input device",
+      "fields": [
+        {
+          "name": "focused",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "left_stick",
+          "type": "glm::vec2",
+          "desc": ""
+        },
+        {
+          "name": "right_stick",
+          "type": "glm::vec2",
+          "desc": ""
+        },
+        {
+          "name": "left_stick_click",
+          "type": "bool",
+          "desc": "jump"
+        },
+        {
+          "name": "right_primary",
+          "type": "bool",
+          "desc": "run"
+        },
+        {
+          "name": "left_trigger",
+          "type": "float",
+          "desc": "primary"
+        },
+        {
+          "name": "right_trigger",
+          "type": "float",
+          "desc": "secondary"
+        },
+        {
+          "name": "last_action",
+          "type": "double",
+          "desc": "seconds of play the device was last used (from GenericPlayerInput)"
+        }
+      ],
+      "lifecycle": "emplaced by makeVRPlayer; written by VRPlayerInput"
+    },
+    {
+      "name": "ScriptedInput",
+      "kind": "component",
+      "file": "src/logic/player/generic_input.h",
+      "summary": "plain input values for tests and scripts; a player that has one listens to nothing else",
+      "fields": [
+        {
+          "name": "move",
+          "type": "glm::vec2",
+          "desc": ""
+        },
+        {
+          "name": "view",
+          "type": "glm::vec2",
+          "desc": ""
+        },
+        {
+          "name": "view_is_delta",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "jump",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "run",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "primary",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "secondary",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "interact",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "control",
+          "type": "float",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "emplaced by tests"
+    },
+    {
+      "name": "Mountable",
+      "kind": "component",
+      "file": "src/logic/player/mount.h",
+      "summary": "an animal that can be ridden: saddle, the joint carrying it, the trunk box, rider speeds",
+      "fields": [
+        {
+          "name": "saddle",
+          "type": "glm::vec3",
+          "desc": "Transform frame"
+        },
+        {
+          "name": "joint",
+          "type": "int",
+          "desc": "AnimalPose joint carrying the saddle, -1: the Transform"
+        },
+        {
+          "name": "joint_local",
+          "type": "glm::vec3",
+          "desc": ""
+        },
+        {
+          "name": "centre",
+          "type": "glm::vec3",
+          "desc": "trunk box centre"
+        },
+        {
+          "name": "half_extent",
+          "type": "glm::vec3",
+          "desc": ""
+        },
+        {
+          "name": "walk_speed",
+          "type": "float",
+          "desc": "m/s asked by a rider"
+        },
+        {
+          "name": "run_speed",
+          "type": "float",
+          "desc": "m/s with the run button"
+        },
+        {
+          "name": "rider",
+          "type": "entt::entity",
+          "desc": "written by Mounting"
+        },
+        {
+          "name": "collider",
+          "type": "entt::entity",
+          "desc": "written by Mountables"
+        }
+      ],
+      "lifecycle": "emplaced by Mountables on Animal / AnimalBotProxy entities of the listed species; its collider entity is destroyed with it"
+    },
+    {
+      "name": "MountCollider",
+      "kind": "component",
+      "file": "src/logic/player/mount.h",
+      "summary": "on the entity that holds the kinematic body of a Mountable",
+      "fields": [
+        {
+          "name": "mount",
+          "type": "entt::entity",
+          "desc": "the animal"
+        }
+      ],
+      "lifecycle": "created and destroyed by Mountables while a rider is within range"
+    },
+    {
+      "name": "Rider",
+      "kind": "component",
+      "file": "src/logic/player/mount.h",
+      "summary": "a player that rides: gets on, steers, sits",
+      "fields": [
+        {
+          "name": "reach",
+          "type": "float",
+          "desc": "m, 0.3"
+        },
+        {
+          "name": "seat",
+          "type": "float",
+          "desc": "m saddle to eyes, 0.9"
+        },
+        {
+          "name": "stiffness",
+          "type": "float",
+          "desc": "1/s, 9"
+        },
+        {
+          "name": "max_acceleration",
+          "type": "float",
+          "desc": "m/s^2, 40"
+        },
+        {
+          "name": "settle",
+          "type": "float",
+          "desc": "s, 0.5"
+        },
+        {
+          "name": "lost",
+          "type": "float",
+          "desc": "m from the saddle: fallen off, 2"
+        },
+        {
+          "name": "hop",
+          "type": "float",
+          "desc": "m/s sideways on dismount, 1.8"
+        },
+        {
+          "name": "mount",
+          "type": "entt::entity",
+          "desc": "written"
+        },
+        {
+          "name": "was_jump",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "blend",
+          "type": "float",
+          "desc": "written: 0 getting on, 1 seated"
+        },
+        {
+          "name": "seat_position",
+          "type": "glm::vec3",
+          "desc": "written"
+        },
+        {
+          "name": "seat_velocity",
+          "type": "glm::vec3",
+          "desc": "written, smoothed"
+        },
+        {
+          "name": "seat_known",
+          "type": "bool",
+          "desc": "written"
+        },
+        {
+          "name": "left",
+          "type": "entt::entity",
+          "desc": "written: collider of the animal just left"
+        },
+        {
+          "name": "left_timer",
+          "type": "float",
+          "desc": "written"
+        }
+      ],
+      "lifecycle": "emplaced by makeFPSPlayer"
+    },
+    {
+      "name": "Sandbox",
+      "kind": "context",
+      "file": "src/logic/sandbox/sandbox.h",
+      "summary": "world context of a sandbox world: life params, species (bodies, rewards, counters), the grass, group map",
+      "fields": [
+        {
+          "name": "params",
+          "type": "LifeParams",
+          "desc": "with environment parameters applied"
+        },
+        {
+          "name": "base",
+          "type": "LifeParams",
+          "desc": "as the file has them"
+        },
+        {
+          "name": "species",
+          "type": "std::vector<SandboxSpecies>",
+          "desc": ""
+        },
+        {
+          "name": "grass",
+          "type": "GrassField",
+          "desc": ""
+        },
+        {
+          "name": "by_group",
+          "type": "std::unordered_map<uint32_t, entt::entity>",
+          "desc": "ragdoll group to animal"
+        },
+        {
+          "name": "next_group",
+          "type": "uint32_t",
+          "desc": ""
+        },
+        {
+          "name": "windows",
+          "type": "uint64_t",
+          "desc": ""
+        },
+        {
+          "name": "seconds",
+          "type": "double",
+          "desc": ""
+        },
+        {
+          "name": "puppet",
+          "type": "bool",
+          "desc": "kinematic bodies, minds only"
+        },
+        {
+          "name": "heuristic",
+          "type": "bool",
+          "desc": "scripted minds answer unanswered minds"
+        },
+        {
+          "name": "draw",
+          "type": "bool",
+          "desc": "shapes for WorldView"
+        },
+        {
+          "name": "rewards_dir",
+          "type": "std::string",
+          "desc": ""
+        },
+        {
+          "name": "contacts",
+          "type": "uint64_t",
+          "desc": ""
+        },
+        {
+          "name": "blows",
+          "type": "uint64_t",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "emplaced by Sandbox at preinit; lives with the world"
+    },
+    {
+      "name": "SandboxAnimal",
+      "kind": "component",
+      "file": "src/logic/sandbox/sandbox.h",
+      "summary": "the life of a sandbox animal, next to its AnimalBot and the walker's AgentIO",
+      "fields": [
+        {
+          "name": "species",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "group",
+          "type": "uint32_t",
+          "desc": "ragdoll collision group"
+        },
+        {
+          "name": "mind",
+          "type": "entt::entity",
+          "desc": "the mind entity"
+        },
+        {
+          "name": "male",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "age",
+          "type": "float",
+          "desc": "s"
+        },
+        {
+          "name": "energy",
+          "type": "float",
+          "desc": "0..1"
+        },
+        {
+          "name": "health",
+          "type": "float",
+          "desc": "0..1"
+        },
+        {
+          "name": "stage",
+          "type": "int",
+          "desc": "growth stage"
+        },
+        {
+          "name": "pregnant",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "gestation",
+          "type": "float",
+          "desc": "s"
+        },
+        {
+          "name": "father",
+          "type": "entt::entity",
+          "desc": ""
+        },
+        {
+          "name": "mating",
+          "type": "float",
+          "desc": "s together"
+        },
+        {
+          "name": "stun",
+          "type": "float",
+          "desc": "s left"
+        },
+        {
+          "name": "since_fed",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "lived",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "offspring",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "feeding",
+          "type": "bool",
+          "desc": "this tick"
+        },
+        {
+          "name": "dead",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "cause",
+          "type": "int",
+          "desc": "Alive, Starved, Killed, Old"
+        },
+        {
+          "name": "reported",
+          "type": "bool",
+          "desc": "terminal steps sent"
+        },
+        {
+          "name": "meat",
+          "type": "float",
+          "desc": "carcass"
+        },
+        {
+          "name": "rot",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "attacker",
+          "type": "entt::entity",
+          "desc": ""
+        },
+        {
+          "name": "attacked",
+          "type": "float",
+          "desc": "s since"
+        },
+        {
+          "name": "walker_ticks",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "walker_fresh",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "fell",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "restand",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "grow",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "share",
+          "type": "float",
+          "desc": "walker share of the mind's reward"
+        },
+        {
+          "name": "mechanical",
+          "type": "double",
+          "desc": "J"
+        },
+        {
+          "name": "mechanical_valid",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "power",
+          "type": "float",
+          "desc": "W, smoothed"
+        },
+        {
+          "name": "window",
+          "type": "Window",
+          "desc": "since the mind's last decision: gains, damage, counts, modes, from"
+        },
+        {
+          "name": "nearest",
+          "type": "float[5]",
+          "desc": "predator, prey, mate, carcass, grass at the last decision"
+        },
+        {
+          "name": "objective",
+          "type": "float",
+          "desc": "births and death to pay"
+        },
+        {
+          "name": "lifetime_reward",
+          "type": "float",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "emplaced by spawnSandboxAnimal; the entity destroyed by removeAnimal (eaten / rotten carcass, reset, finish)"
+    },
+    {
+      "name": "SandboxMind",
+      "kind": "component",
+      "file": "src/logic/sandbox/sandbox.h",
+      "summary": "the mind agent of an animal, next to its AgentIO",
+      "fields": [
+        {
+          "name": "animal",
+          "type": "entt::entity",
+          "desc": ""
+        },
+        {
+          "name": "phase",
+          "type": "int",
+          "desc": "decides on windows where (window + phase) % mind_every == 0"
+        },
+        {
+          "name": "fresh",
+          "type": "bool",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "created by spawnSandboxAnimal; destroyed when the dead animal's steps were reported or with the animal"
+    },
+    {
+      "name": "SandboxShape",
+      "kind": "component",
+      "file": "src/logic/sandbox/sandbox.h",
+      "summary": "a drawn body of an animal (Sandbox::draw), next to Transform and WorldShape",
+      "fields": [
+        {
+          "name": "animal",
+          "type": "entt::entity",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "created by makeShapes, destroyed by removeShapes"
+    }
+  ]
+}

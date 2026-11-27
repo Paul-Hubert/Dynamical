@@ -1,0 +1,681 @@
+{
+  "group": "animals",
+  "systems": [
+    {
+      "name": "AnimalAnimation",
+      "class": "dy::AnimalAnimationSys",
+      "file": "src/logic/animals/animal.cpp",
+      "scope": "Host",
+      "summary": "Advances the clip of every Animal, cross fades from the previous clip, and writes its AnimalPose (local joints, model space matrices, skinning matrices), in parallel on the taskflow executor when there are more than 32 animals.",
+      "access": [
+        { "name": "Animal", "kind": "component", "access": "RW", "ops": ["view"], "notes": "time, fade and previous_time advanced; clip reset to -1 when out of range of the species" },
+        { "name": "AnimalPose", "kind": "component", "access": "W", "ops": ["try_get", "emplace"], "notes": "emplaced on first tick; local, world and skin rewritten every tick" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced and loaded from animalsDirectory() in preinit when missing; species loaded on first use" },
+        { "name": "Executor", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "tf::Executor, optional; batches of 16 animals" }
+      ],
+      "side_effects": [
+        "reads resources/animals/library.json (preinit) and species/<id>.json, .bin, .anim on first use of a species",
+        "logs the library size or a warning when there is none; logs an error once per species that fails to load",
+        "runs a taskflow of pose evaluation tasks and waits for it"
+      ]
+    },
+    {
+      "name": "AnimalGait",
+      "class": "dy::AnimalGaitSys",
+      "file": "src/logic/animals/gait.cpp",
+      "scope": "Host",
+      "summary": "For animals with an AnimalGait that play a walk, trot or run clip, sets the clip rate so the steps match the speed over the ground and replaces the pose's world and skin matrices with the procedural walk (body bent along the path, feet planted by IK).",
+      "access": [
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view"], "notes": "how the entity moved since the last tick gives speed and turn" },
+        { "name": "Animal", "kind": "component", "access": "RW", "ops": ["view"], "notes": "clip and time read; rate written" },
+        { "name": "AnimalGait", "kind": "component", "access": "RW", "ops": ["view"], "notes": "style (overridden by GaitStyleOverride), feet, model, weight, phase, period, speed, turn, bend, drop" },
+        { "name": "AnimalPose", "kind": "component", "access": "RW", "ops": ["view"], "notes": "world matrices bent and planted in place, skin recomputed; local left as the clip's" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "species() may load a species" },
+        { "name": "GaitModels", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced in preinit when missing; models analysed on first use" },
+        { "name": "GaitStyleOverride", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "optional; when on, its style is copied into every AnimalGait" },
+        { "name": "GroundField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<GroundField>, read in init" },
+        { "name": "TerrainGenerator", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<TerrainGenerator>, read in init when there is no GroundField" }
+      ],
+      "side_effects": [
+        "analyses gait clips on first use (analyseGait, 64 samples), cached in GaitModels"
+      ]
+    },
+    {
+      "name": "AnimalWalkers",
+      "class": "dy::AnimalWalkersSys",
+      "file": "src/logic/animals/gait_scene.cpp",
+      "scope": "Host",
+      "summary": "Scene animals_gait: puts a row of animals on level ground, each walking its own path (circle, eight, weave, straight) with an AnimalWalker, optionally with the procedural walk, and can orbit the desktop camera around one of them.",
+      "access": [
+        { "name": "Transform", "kind": "component", "access": "RW", "ops": ["emplace", "view", "get"], "notes": "created per walker; moved over the ground every tick; read for the followed walker" },
+        { "name": "Animal", "kind": "component", "access": "RW", "ops": ["emplace", "view", "get"], "notes": "created with species and gait clip (rate = speed when not procedural); read through a const view" },
+        { "name": "AnimalWalker", "kind": "component", "access": "RW", "ops": ["emplace", "view"], "notes": "path, radius, speed set in init; yaw, travelled, height, pitch advanced by stepWalker" },
+        { "name": "AnimalGait", "kind": "component", "access": "W", "ops": ["emplace"], "notes": "with the scene's style, when procedural" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "find, species (loads), entries" },
+        { "name": "Camera", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "placed in front of the row in init; orbits the followed walker in tick" },
+        { "name": "GroundField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<GroundField>, init" },
+        { "name": "TerrainGenerator", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<TerrainGenerator>, init: ground field and levelGround" }
+      ],
+      "side_effects": [
+        "creates one entity per animal found in the library (never destroyed by the system)",
+        "logs each walker, and a warning for missing species or species without a walk"
+      ]
+    },
+    {
+      "name": "AnimalLineup",
+      "class": "dy::AnimalLineupSys",
+      "file": "src/logic/animals/animal_lineup.cpp",
+      "scope": "Host",
+      "summary": "Scene animals_test: places the library's animals in rows sorted by size on the most level ground, and plays each one's selected clips in turn.",
+      "access": [
+        { "name": "Transform", "kind": "component", "access": "W", "ops": ["emplace"], "notes": "position on the ground, yaw" },
+        { "name": "Animal", "kind": "component", "access": "RW", "ops": ["emplace", "view"], "notes": "species set in init; play() and rate in tick" },
+        { "name": "AnimalShow", "kind": "component", "access": "RW", "ops": ["emplace", "view"], "notes": "list of clips, current index, time left" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "entries, find, species (loads)" },
+        { "name": "Camera", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "placed 8 m in front of the first row when camera is true" },
+        { "name": "GroundField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<GroundField>, init" },
+        { "name": "TerrainGenerator", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<TerrainGenerator>, init: ground and levelGround" }
+      ],
+      "side_effects": [
+        "creates one entity per loadable species (never destroyed by the system)",
+        "logs the origin and every animal's position; warns about unknown ids"
+      ]
+    },
+    {
+      "name": "HerdWatch",
+      "class": "dy::HerdWatchSys",
+      "file": "src/logic/animals/herd.cpp",
+      "scope": "Host",
+      "summary": "Drives the desktop camera round one herd at standing height for videos: picks a herd (a kind asked for, a travelling one, one with company), follows it smoothly, keeps a clear view between crowns and stays over the ground.",
+      "access": [
+        { "name": "HerdStats", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "the list of herds: cell, kind, centre, extent, travelling" },
+        { "name": "HerdSys", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "HerdSys*; nearest() finds a herd of the asked kind within 3 km" },
+        { "name": "Camera", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "position, yaw, pitch overwritten every tick" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "through HerdSys::nearest -> describe (species())" },
+        { "name": "VegetationLibrary", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "species height and radius, for the crowns" },
+        { "name": "Transform", "kind": "component", "access": "R", "ops": ["view"], "notes": "of plants, with Plant" },
+        { "name": "Plant", "kind": "component", "access": "R", "ops": ["view"], "notes": "plants within radius + 30 m of the herd, every 0.5 s" },
+        { "name": "GroundField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<GroundField>, init" },
+        { "name": "TerrainGenerator", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<TerrainGenerator>, init when there is no GroundField" }
+      ],
+      "side_effects": [
+        "teleports the camera to the nearest herd of the asked kind once (the herds then stream around it)",
+        "logs the herd it follows"
+      ]
+    },
+    {
+      "name": "Herds",
+      "class": "dy::HerdSys",
+      "file": "src/logic/animals/herd.cpp",
+      "scope": "Host",
+      "summary": "Streams world-anchored herds of library animals around the viewer, and moves them: herds graze, then travel to another place around their home; members walk at their clip's speed, turn at a limited rate, keep off each other and off tree trunks, stand on the ground and lean with its slope; steered members are let go.",
+      "access": [
+        { "name": "Transform", "kind": "component", "access": "RW", "ops": ["emplace", "get", "view"], "notes": "created per member; written every tick; read for steered members and for plants (trunks)" },
+        { "name": "Animal", "kind": "component", "access": "RW", "ops": ["emplace", "get"], "notes": "species, idle clip, time at spawn; play() and rate while grazing and walking" },
+        { "name": "HerdAnimal", "kind": "component", "access": "RW", "ops": ["emplace", "get", "remove"], "notes": "herd kind and cell at spawn; moving and speed written every tick; removed from a steered member when its herd despawns" },
+        { "name": "AnimalGait", "kind": "component", "access": "RW", "ops": ["emplace", "all_of"], "notes": "emplaced with the style when procedural; its presence leaves the clip rate to AnimalGait" },
+        { "name": "AnimalSteer", "kind": "component", "access": "R", "ops": ["any_of"], "notes": "a steered member is let go and outlives its herd" },
+        { "name": "SteeredWalk", "kind": "component", "access": "R", "ops": ["any_of"], "notes": "same as AnimalSteer, until the walk halts" },
+        { "name": "Plant", "kind": "component", "access": "R", "ops": ["view"], "notes": "storage size watched; trunks of plants taller than 2.5 m" },
+        { "name": "HerdStats", "kind": "context", "access": "W", "ops": ["ctx", "emplace"], "notes": "emplaced in preinit, rebuilt every tick" },
+        { "name": "HerdSys", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "HerdSys* to this system, insert_or_assign in preinit" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "find, species (loads), entries" },
+        { "name": "Camera", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "the viewer, unless centre is given" },
+        { "name": "VegetationLibrary", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "species heights for trunks" },
+        { "name": "GroundField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<GroundField>, init" },
+        { "name": "TerrainGenerator", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<TerrainGenerator>, init: ground, slopes, heights" },
+        { "name": "ForestField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<ForestField>, optional, init: cover for where" }
+      ],
+      "side_effects": [
+        "reads resources/herds/tautavel.herds.json (or the definition param) in init",
+        "creates member entities as herds come into range; destroys them when the herd leaves range and in finish (steered members are kept, without HerdAnimal)",
+        "logs the definition (info), each herd spawned (debug), and errors in the definition"
+      ]
+    },
+    {
+      "name": "SteeredWalk",
+      "class": "dy::SteeredWalkSys",
+      "file": "src/logic/animals/steer.cpp",
+      "scope": "Host",
+      "summary": "Walks kinematic animals that carry an AnimalSteer where they are steered: speed eased by a damped spring, turn rate limited by size, on the ground, playing idle, walk or run by speed; removes the walk once the animal halts after its AnimalSteer is gone.",
+      "access": [
+        { "name": "AnimalSteer", "kind": "component", "access": "R", "ops": ["view", "try_get"], "notes": "yaw, speed, run" },
+        { "name": "SteeredWalk", "kind": "component", "access": "RW", "ops": ["emplace", "view", "remove"], "notes": "emplaced on newly steered entities, advanced every tick, removed when halted without AnimalSteer" },
+        { "name": "Transform", "kind": "component", "access": "RW", "ops": ["view", "get"], "notes": "heading and height at the start; written by stepWalker" },
+        { "name": "AnimalBotProxy", "kind": "component", "access": "R", "ops": ["view"], "notes": "excluded: proxies are steered by AnimalBotSteer" },
+        { "name": "HerdAnimal", "kind": "component", "access": "R", "ops": ["try_get"], "notes": "starting speed: the speed its herd had it walking" },
+        { "name": "Animal", "kind": "component", "access": "RW", "ops": ["try_get"], "notes": "play() idle / walk / run; rate unless AnimalGait" },
+        { "name": "AnimalGait", "kind": "component", "access": "R", "ops": ["all_of"], "notes": "with it the procedural walk sets the rate" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "find (no emplace); species() may load" },
+        { "name": "GroundField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<GroundField>, init" },
+        { "name": "TerrainGenerator", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<TerrainGenerator>, init when there is no GroundField" }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "AnimalBotSteer",
+      "class": "dy::AnimalBotSteerSys",
+      "file": "src/logic/animals/steer.cpp",
+      "scope": "Host",
+      "summary": "Makes one AnimalBotProxy entity per world with a built physical AnimalBot, moves it to the ragdoll's trunk with an AnimalPose of its joints, and turns an AnimalSteer on the proxy into the bot's WalkCommand within its trained ranges.",
+      "access": [
+        { "name": "Worlds", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "the scene's worlds; each world's registry is reached through it" },
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "in each world's registry: position, rotation, body, ranges read; command.wanted_speed, wanted_turn, until written" },
+        { "name": "AnimalBotProxy", "kind": "component", "access": "W", "ops": ["emplace", "create_entity", "destroy_entity"], "notes": "world, species, walk_speed, top_speed; one per world" },
+        { "name": "Transform", "kind": "component", "access": "W", "ops": ["emplace", "get"], "notes": "the animal's model space where its trunk is, upright" },
+        { "name": "AnimalPose", "kind": "component", "access": "W", "ops": ["emplace", "get"], "notes": "world matrices of the joints in the proxy's space, when the library has the species" },
+        { "name": "AnimalSteer", "kind": "component", "access": "R", "ops": ["try_get"], "notes": "on the proxy, put there by whoever steers (MountSteering)" },
+        { "name": "AnimalLibrary", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "find and species for the skeleton; emplaced on first use" }
+      ],
+      "side_effects": [
+        "creates one proxy entity per world with an AnimalBot; destroys them in finish",
+        "writes into other registries (the worlds' AnimalBot command)"
+      ]
+    },
+    {
+      "name": "AnimalFactory",
+      "class": "dy::AnimalFactorySys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Builds the world's physical animal from the AnimalSpawn entity: loads body, params and ranges, emplaces the AnimalBot context variable, builds the ragdoll in Jolt, configures AgentIO, optionally creates drawn shapes, and resets the first episode; destroys the ragdoll in finish.",
+      "access": [
+        { "name": "AnimalSpawn", "kind": "component", "access": "R", "ops": ["view", "get"], "notes": "the first entity with one" },
+        { "name": "WalkRoutes", "kind": "component", "access": "R", "ops": ["try_get"], "notes": "on the spawn entity: spawn points and directions on a terrain" },
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced and filled; reset" },
+        { "name": "AgentIO", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced in preinit; configure(behavior, observation, actions), sensor_name, sensors (nogail_order); reset clears action, reward, done, truncated, stats" },
+        { "name": "GroundField", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<GroundField>, optional" },
+        { "name": "AgentEnvParams", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "optional; overrides of the params by environment parameters" },
+        { "name": "PhysicsWorld", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "ragdoll bodies and constraints created and placed (emplaced if missing)" },
+        { "name": "TerrainColliders", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "std::shared_ptr<TerrainColliders>, contains: bodies use LinearCast, TerrainUsers set" },
+        { "name": "TerrainUsers", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "insert_or_assign with the ragdoll's bodies when there are terrain colliders" },
+        { "name": "WorldRng", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "reset: soft depth, yaw, route start, command, order" },
+        { "name": "Parked", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "reset un-parks the world" },
+        { "name": "Transform", "kind": "component", "access": "W", "ops": ["emplace", "create_entity"], "notes": "per drawn shape" },
+        { "name": "WorldShape", "kind": "component", "access": "W", "ops": ["emplace"], "notes": "per shape of every segment, when draw" },
+        { "name": "ModelRef", "kind": "component", "access": "W", "ops": ["emplace"], "notes": "colour per segment, when draw" }
+      ],
+      "side_effects": [
+        "reads the body file, the params file and the ranges file (SHA-256 of the files kept); throws AssetError when one is missing",
+        "creates Jolt bodies and constraints for every segment and joint; removes them in finish",
+        "creates WorldShape entities when draw",
+        "logs an error when no entity has AnimalSpawn, a warning when no spawn point is found in the slope band"
+      ]
+    },
+    {
+      "name": "AnimalDrive",
+      "class": "dy::AnimalDriveSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Act phase: turns the window's action (8 values per joint) into motor gains, target orientation and target angular velocity of every joint's Jolt constraint.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "body and parts read; decisions, window_ticks, target_clamps written" },
+        { "name": "AgentIO", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "action" }
+      ],
+      "side_effects": [
+        "writes Jolt SwingTwistConstraint motor settings, motor states, friction, target orientation and angular velocity"
+      ]
+    },
+    {
+      "name": "AnimalSoftGround",
+      "class": "dy::AnimalSoftGroundSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Soft ground: before the physics step, adds a drag force to every segment that is inside the soft layer over the hard ground, full sideways, soft_lift of it upwards, none downwards.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "soft_depth, params, positions, rotations, linear velocities, body" },
+        { "name": "PhysicsWorld", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "AddForce on segment bodies" }
+      ],
+      "side_effects": ["adds forces to Jolt bodies"]
+    },
+    {
+      "name": "AnimalSync",
+      "class": "dy::AnimalSyncSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "After the physics step: reads every segment's position, rotation and velocities from Jolt into the AnimalBot, computes finite-difference origin velocities, counts ticks, and moves the drawn shapes.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "position, rotation, linear, angular, origin_previous, origin_velocity, history_valid, tick, window_ticks" },
+        { "name": "PhysicsWorld", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "body positions and velocities" },
+        { "name": "WorldShape", "kind": "component", "access": "R", "ops": ["view"], "notes": "segment and local offset, when draw" },
+        { "name": "Transform", "kind": "component", "access": "W", "ops": ["view"], "notes": "of drawn shapes" },
+        { "name": "PhysicsPose", "kind": "component", "access": "RW", "ops": ["try_get", "emplace"], "notes": "previous and current pose of drawn shapes, for interpolation" }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "AnimalTask",
+      "class": "dy::AnimalTaskSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Advances the physical animal's WalkCommand (draws of speed and turn from its GaitRanges, eased in, heading turned; on a terrain the heading follows routes), and with orders draws the mode and head offsets and scales the speed to the mode.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "command, route_lost, mode, head, order_until" },
+        { "name": "WorldRng", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "command draws, route directions, orders" }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "AnimalTermination",
+      "class": "dy::AnimalTerminationSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Ends the episode by a fall (trunk too low or a body other than a foot or lower leg on the ground) when die_on_fall, parking the world; marks it truncated at the episode length or when a route is lost.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "state read for fallen(); killed, fall_cause, fall_segment, truncated written" },
+        { "name": "WorldClock", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "dt, for the episode length (not read in view mode)" },
+        { "name": "Parked", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "set on a fall" }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "AnimalRewards",
+      "class": "dy::AnimalRewardsSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Observe phase: resets the episode when the trainer or the last episode asked for it; otherwise rates the decision window (progress along the command, head and mode rewards with orders), writes the reward and the stats, and sums the episode figures.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "rates the window; episode sums, cumulative_reward; full reset through resetAnimalBot" },
+        { "name": "AgentIO", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "reset_requested read and cleared; reward, stats written; reset clears action, done, truncated" },
+        { "name": "WorldClock", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "dt for the window" },
+        { "name": "WorldRng", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "on reset" },
+        { "name": "AgentEnvParams", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "on reset" },
+        { "name": "PhysicsWorld", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "on reset: bodies placed in the standing pose, warm starts reset" },
+        { "name": "Parked", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "on reset: un-parked" }
+      ],
+      "side_effects": ["on reset, teleports every ragdoll body (Jolt SetPositionRotationAndVelocity)"]
+    },
+    {
+      "name": "AnimalObservation",
+      "class": "dy::AnimalObservationSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Observe phase: takes the snapshot of the command and order for the next window, writes the order sensor, and writes the stacked observation (previous frame, then current frame of 7 + 9 per segment values).",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "snapshot_*, previous_frame, recorded written" },
+        { "name": "AgentIO", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "observation, sensors[0] (order), recordable" }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "AnimalEpisode",
+      "class": "dy::AnimalEpisodeSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Observe phase: tells the trainer whether the episode is done or truncated, ends a recorded walk after its decisions, keeps the episode summary in eval, and asks for a reset at the next tick.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "fresh, truncated, episode, episodes, pending_reset" },
+        { "name": "AgentIO", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "done, truncated" },
+        { "name": "Parked", "kind": "context", "access": "W", "ops": ["ctx"], "notes": "set at the end of an episode" }
+      ],
+      "side_effects": []
+    },
+    {
+      "name": "AnimalGaitPlayer",
+      "class": "dy::AnimalGaitPlayerSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Demonstrations: plays the procedural walk (or run) of the species on the kinematic ragdoll, following its own WalkCommand; draws a style, start and warm-up per recorded walk, blends to the standing pose as the command halts, and moves every segment kinematically.",
+      "access": [
+        { "name": "AnimalBot", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "ground set to a plane when missing; demo_restart, walks, soft_depth, route_lost, origin, command, decisions, window_ticks, warm_left, recorded, history_valid" },
+        { "name": "AnimalWalkState", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced in init; the GaitWalk(s), running, blended pose" },
+        { "name": "WorldRng", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "run or walk, style, yaw, phase, warm-up, commands" },
+        { "name": "WorldClock", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "tick and decision_period" },
+        { "name": "PhysicsWorld", "kind": "context", "access": "RW", "ops": ["ctx"], "notes": "SetPositionAndRotation on a new walk, MoveKinematic otherwise" }
+      ],
+      "side_effects": [
+        "loads the species from the animal library on disk in init (AnimalLibrary::loadSpecies, no context library)",
+        "logs an error when the body is not kinematic or the gait cannot be read"
+      ]
+    },
+    {
+      "name": "AnimalChecks",
+      "class": "dy::AnimalChecksSys",
+      "file": "src/logic/animals/animal_agent.cpp",
+      "scope": "World",
+      "summary": "Checks a recording tick by tick: joint limit excess, lowest body over the ground, falls, segment stretch, foot slide; per decision, observation jumps, heading flips, speed ratio, decisions by command kind.",
+      "access": [
+        { "name": "AnimalDemoChecks", "kind": "context", "access": "RW", "ops": ["ctx", "emplace"], "notes": "emplaced in preinit, accumulated" },
+        { "name": "AnimalBot", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "segment states, command, snapshot, recorded, warm_left, demo_restart" },
+        { "name": "AnimalWalkState", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "optional: the walk's feet (planted)" },
+        { "name": "WorldClock", "kind": "context", "access": "R", "ops": ["ctx"], "notes": "tick, decision_period, dt" }
+      ],
+      "side_effects": []
+    }
+  ],
+  "components": [
+    {
+      "name": "Animal", "kind": "component",
+      "file": "src/logic/animals/animal.h",
+      "summary": "An animal of the library next to a Transform (uniform scale): its species and the clip it plays, with a cross fade from the previous clip.",
+      "fields": [
+        { "name": "species", "type": "uint32_t", "desc": "index in AnimalLibrary::entries" },
+        { "name": "clip", "type": "int", "desc": "index in the species' clips, -1: the bind pose" },
+        { "name": "time", "type": "float", "desc": "seconds in the clip" },
+        { "name": "rate", "type": "float", "desc": "playback speed (1)" },
+        { "name": "in_place", "type": "bool", "desc": "true: the clip's root motion is taken out, the Transform moves the animal" },
+        { "name": "previous", "type": "int", "desc": "the clip it fades from" },
+        { "name": "previous_time", "type": "float", "desc": "seconds in that clip" },
+        { "name": "previous_rate", "type": "float", "desc": "its playback speed" },
+        { "name": "fade", "type": "float", "desc": "seconds since the change" },
+        { "name": "fade_duration", "type": "float", "desc": "seconds of the cross fade" }
+      ],
+      "lifecycle": "emplaced by Herds, AnimalLineup, AnimalWalkers, MountSpawn, AnimalAgentView and tests; play(next, seconds) starts a cross fade; advanced by AnimalAnimation; destroyed with its entity (Herds destroys its members)"
+    },
+    {
+      "name": "AnimalPose", "kind": "component",
+      "file": "src/logic/animals/animal.h",
+      "summary": "The joints of an animal now: local poses, model space matrices and skinning matrices.",
+      "fields": [
+        { "name": "local", "type": "std::vector<JointPose>", "desc": "per joint, relative to its parent (the clip's)" },
+        { "name": "world", "type": "std::vector<glm::mat4>", "desc": "per joint, model space (bent and planted by AnimalGait)" },
+        { "name": "skin", "type": "std::vector<glm::mat4>", "desc": "world * inverse bind, what AnimalPass uploads" }
+      ],
+      "lifecycle": "emplaced by AnimalAnimation on the first tick of an Animal (or by AnimalBotSteer on a proxy, AnimalAgentView on a ragdoll skin); rewritten every frame; read by AnimalPass, mounts and riders"
+    },
+    {
+      "name": "AnimalLibrary", "kind": "context",
+      "file": "src/logic/animals/animal.h",
+      "summary": "The index of resources/animals (library.json) and the species loaded from it on first use.",
+      "fields": [
+        { "name": "directory", "type": "std::filesystem::path", "desc": "the library folder (animalsDirectory())" },
+        { "name": "entries", "type": "std::vector<AnimalLibrary::Entry>", "desc": "id, name, height, length, width, joints, triangles, lods, clips, walk clip name, walk_speed" },
+        { "name": "loaded", "type": "std::vector<std::shared_ptr<const AnimalSpecies>>", "desc": "private: species loaded so far" },
+        { "name": "failed", "type": "std::vector<bool>", "desc": "private: species that failed to load (logged once)" }
+      ],
+      "lifecycle": "emplaced by animalLibrary(reg) on first use (AnimalAnimation preinit, or any system that calls it); lives as long as the registry"
+    },
+    {
+      "name": "AnimalStats", "kind": "context",
+      "file": "src/logic/animals/animal.h",
+      "summary": "Counts of the animal pass for the debug menu and the captures.",
+      "fields": [
+        { "name": "animals", "type": "uint32_t", "desc": "Animal entities" },
+        { "name": "drawn", "type": "uint32_t", "desc": "drawn on the desktop target" },
+        { "name": "triangles", "type": "uint32_t", "desc": "drawn triangles" },
+        { "name": "joints", "type": "uint32_t", "desc": "skinning matrices sent this frame" },
+        { "name": "species_loaded", "type": "uint32_t", "desc": "species on the GPU" },
+        { "name": "species_loading", "type": "uint32_t", "desc": "asked for and not drawn yet" }
+      ],
+      "lifecycle": "emplaced and written by AnimalPass (src/renderer/passes/animal_pass.cpp); read by DebugMenu and captures"
+    },
+    {
+      "name": "AnimalShow", "kind": "component",
+      "file": "src/logic/animals/animal_lineup.h",
+      "summary": "On an animal of the lineup: the clips it plays one after the other.",
+      "fields": [
+        { "name": "clips", "type": "std::vector<int>", "desc": "clip indices, the plain clip of the asked kind first; empty: the bind pose" },
+        { "name": "at", "type": "size_t", "desc": "index of the current clip in clips" },
+        { "name": "left", "type": "float", "desc": "seconds of the current clip left" }
+      ],
+      "lifecycle": "emplaced by AnimalLineup in init; never removed"
+    },
+    {
+      "name": "AnimalWalker", "kind": "component",
+      "file": "src/logic/animals/gait_scene.h",
+      "summary": "An animal that walks a path of its own (straight, circle, eight, weave, or Free: turn set by its driver), moved over the ground by stepWalker.",
+      "fields": [
+        { "name": "path", "type": "AnimalWalker::Path", "desc": "Straight, Circle, Eight, Weave or Free" },
+        { "name": "speed", "type": "float", "desc": "m/s" },
+        { "name": "radius", "type": "float", "desc": "of the circle, of each loop of the eight, of the bends of the weave" },
+        { "name": "turn", "type": "float", "desc": "radians a metre to the left (Free)" },
+        { "name": "yaw", "type": "float", "desc": "heading, radians about +y" },
+        { "name": "travelled", "type": "float", "desc": "metres walked" },
+        { "name": "height", "type": "float", "desc": "ground height under it (mean of three samples)" },
+        { "name": "pitch", "type": "float", "desc": "lean with the slope, eased" },
+        { "name": "placed", "type": "bool", "desc": "false until the first step" }
+      ],
+      "lifecycle": "emplaced by AnimalWalkers in init; also held by value in SteeredWalk and GaitWalk"
+    },
+    {
+      "name": "AnimalGait", "kind": "component",
+      "file": "src/logic/animals/gait.h",
+      "summary": "On an animal: it walks procedurally whenever it plays a walk, trot or run clip; the style and the state of the procedural walk.",
+      "fields": [
+        { "name": "style", "type": "GaitStyle", "desc": "17 parameters of the walk (stride, step_height, clearance, soft_depth, ..., ik)" },
+        { "name": "feet", "type": "std::vector<AnimalGait::Foot>", "desc": "per leg: planted, placed, position, target, now, ground, since" },
+        { "name": "model", "type": "int", "desc": "clip the pose came from, -1: no gait this frame" },
+        { "name": "weight", "type": "float", "desc": "0: the clip, 1: the procedural walk (eased in over 0.3 s)" },
+        { "name": "phase", "type": "float", "desc": "phase of the cycle" },
+        { "name": "period", "type": "float", "desc": "seconds of a cycle now" },
+        { "name": "speed", "type": "float", "desc": "m/s along the heading, measured from the Transform" },
+        { "name": "turn", "type": "float", "desc": "rad/s, measured" },
+        { "name": "bend", "type": "float", "desc": "radians between the hind and the fore legs" },
+        { "name": "drop", "type": "float", "desc": "metres the body came down for its legs to reach" },
+        { "name": "last_position", "type": "glm::vec3", "desc": "Transform position at the last tick" },
+        { "name": "last_yaw", "type": "float", "desc": "heading at the last tick" },
+        { "name": "started", "type": "bool", "desc": "false: feet are reset on the next tick" }
+      ],
+      "lifecycle": "emplaced by Herds and AnimalWalkers (when procedural), MountSpawn and tests; written by AnimalGait"
+    },
+    {
+      "name": "GaitStyleOverride", "kind": "context",
+      "file": "src/logic/animals/gait.h",
+      "summary": "When on, every animal walks with this style (debug menu).",
+      "fields": [
+        { "name": "on", "type": "bool", "desc": "apply the style" },
+        { "name": "style", "type": "GaitStyle", "desc": "the style copied into every AnimalGait" }
+      ],
+      "lifecycle": "emplaced and written by DebugMenu; read by AnimalGait"
+    },
+    {
+      "name": "GaitModels", "kind": "context",
+      "file": "src/logic/animals/gait.h",
+      "summary": "Cache of the gait models (legs, stance phases, speed) of species clips, analysed on first use.",
+      "fields": [
+        { "name": "models", "type": "std::unordered_map<const AnimalSpecies*, std::unordered_map<int, GaitModel>>", "desc": "per species and clip" }
+      ],
+      "lifecycle": "emplaced by AnimalGait in preinit when missing"
+    },
+    {
+      "name": "HerdAnimal", "kind": "component",
+      "file": "src/logic/animals/herd.h",
+      "summary": "On each animal of a herd: its herd and whether it moves.",
+      "fields": [
+        { "name": "herd", "type": "uint32_t", "desc": "index of its herd's kind" },
+        { "name": "cell", "type": "glm::ivec2", "desc": "cell of the world the herd belongs to" },
+        { "name": "moving", "type": "bool", "desc": "walking to its spot" },
+        { "name": "speed", "type": "float", "desc": "m/s over the ground" }
+      ],
+      "lifecycle": "emplaced by Herds on spawn; destroyed with the entity, or removed from a steered member when its herd despawns; read by SteeredWalk (start speed)"
+    },
+    {
+      "name": "HerdStats", "kind": "context",
+      "file": "src/logic/animals/herd.h",
+      "summary": "The herds in range, for whoever looks at them.",
+      "fields": [
+        { "name": "herds", "type": "uint32_t", "desc": "herds in range" },
+        { "name": "animals", "type": "uint32_t", "desc": "their members" },
+        { "name": "moving", "type": "uint32_t", "desc": "members walking" },
+        { "name": "travelling", "type": "uint32_t", "desc": "herds on their way to another place" },
+        { "name": "list", "type": "std::vector<HerdInfo>", "desc": "per herd: cell, kind, centre (on the ground), extent, animals, travelling" }
+      ],
+      "lifecycle": "emplaced by Herds in preinit, rebuilt every tick; read by HerdWatch, CameraWalk, debug menu"
+    },
+    {
+      "name": "HerdSys", "kind": "context",
+      "file": "src/logic/animals/herd.h",
+      "summary": "A HerdSys* to the scene's Herds system, so others can call describe(), nearest(), all() and def().",
+      "fields": [
+        { "name": "(pointer)", "type": "HerdSys*", "desc": "the system; valid while the scene runs" }
+      ],
+      "lifecycle": "insert_or_assign by Herds in preinit; read by HerdWatch and CameraWalk"
+    },
+    {
+      "name": "AnimalSteer", "kind": "component",
+      "file": "src/logic/animals/steer.h",
+      "summary": "An animal that goes where someone tells it: a heading and a speed. While it is there what moved the animal (Herds) lets go of it.",
+      "fields": [
+        { "name": "yaw", "type": "float", "desc": "heading asked for, radians about +y (0 looks down -z)" },
+        { "name": "speed", "type": "float", "desc": "m/s along it; 0 stands" },
+        { "name": "run", "type": "bool", "desc": "kinematic animals play their run clip" }
+      ],
+      "lifecycle": "emplaced and removed by the mount systems (Mounting, MountSteering) when a rider gets on and off; read by SteeredWalk (kinematic animals) and AnimalBotSteer (proxies)"
+    },
+    {
+      "name": "SteeredWalk", "kind": "component",
+      "file": "src/logic/animals/steer.h",
+      "summary": "On a steered kinematic animal: its walk over the ground, which stays until the animal has halted after its AnimalSteer went.",
+      "fields": [
+        { "name": "walker", "type": "AnimalWalker", "desc": "Free path: speed and turn set by the steering" },
+        { "name": "acceleration", "type": "float", "desc": "m/s^2 of the damped spring on the speed" },
+        { "name": "yaw_rate", "type": "float", "desc": "rad/s, eased" },
+        { "name": "walk_speed", "type": "float", "desc": "m/s of the last walk asked" },
+        { "name": "running", "type": "bool", "desc": "it plays its run" }
+      ],
+      "lifecycle": "emplaced by SteeredWalk when an entity with AnimalSteer and Transform (no AnimalBotProxy) has none; removed by it when AnimalSteer is gone and the speed is under 0.02 m/s"
+    },
+    {
+      "name": "AnimalBotProxy", "kind": "component",
+      "file": "src/logic/animals/steer.h",
+      "summary": "The host's stand-in for the physical animal of a world: with a Transform at the animal's model space where its trunk stands and an AnimalPose of its joints.",
+      "fields": [
+        { "name": "world", "type": "int", "desc": "index of the world in Worlds" },
+        { "name": "species", "type": "int", "desc": "index in the library, -1: not in it" },
+        { "name": "walk_speed", "type": "float", "desc": "m/s of the body's walk clip" },
+        { "name": "top_speed", "type": "float", "desc": "m/s of the fastest order its policy was trained with" }
+      ],
+      "lifecycle": "created by AnimalBotSteer, one per world with a built non-kinematic AnimalBot; destroyed in its finish"
+    },
+    {
+      "name": "AnimalSkin", "kind": "tag",
+      "file": "src/logic/animals/steer.h",
+      "summary": "Marks an Animal that is only the skin drawn on something else (a world's ragdoll), not an animal to meet.",
+      "fields": [],
+      "lifecycle": "emplaced by AnimalAgentView (src/view/animal_view.cpp); read by Mountables (src/logic/player/mount.cpp), which does not make such animals mountable"
+    },
+    {
+      "name": "AnimalSpawn", "kind": "component",
+      "file": "src/logic/animals/animal_agent.h",
+      "summary": "The scene entity asking for a physical animal in a world.",
+      "fields": [
+        { "name": "body", "type": "std::string", "desc": "a body file or a species id (required)" },
+        { "name": "params", "type": "std::string", "desc": "agents/params/animal.params.json" },
+        { "name": "ranges", "type": "std::string", "desc": "agents/ranges/walk_basic.json: the commands and demonstration styles" },
+        { "name": "gait", "type": "std::string", "desc": "walk, trot or run: the clip of the kinematic walk" },
+        { "name": "kinematic", "type": "bool", "desc": "scene key motion: kinematic (the procedural walk on the body, demonstrations) or dynamic" },
+        { "name": "recording", "type": "bool", "desc": "demonstrations are recorded" },
+        { "name": "draw", "type": "bool", "desc": "WorldShape entities for WorldView" },
+        { "name": "view", "type": "bool", "desc": "no end of episode by time" },
+        { "name": "view_truncate", "type": "bool", "desc": "episodes as in training (eval), summaries kept" },
+        { "name": "speed", "type": "float", "desc": "> 0: this command straight ahead, in walk clip speeds" },
+        { "name": "recording_decisions", "type": "int", "desc": "300 decisions per recorded walk" },
+        { "name": "warmup", "type": "float", "desc": "2 s walked before recording, plus up to a cycle" },
+        { "name": "heading", "type": "float", "desc": ">= 0: recorded walks start with this heading, degrees" },
+        { "name": "soft_depth", "type": "float", "desc": ">= 0: this depth of soft ground, in heights" },
+        { "name": "orders", "type": "bool", "desc": "modes and head offsets drawn, the order sensor on" }
+      ],
+      "lifecycle": "loaded from the scene (registerComponent AnimalSpawn in animal_agent.cpp, which validates body, motion and gait); read once by AnimalFactory in init"
+    },
+    {
+      "name": "AnimalBot", "kind": "context",
+      "file": "src/logic/animals/animal_agent.h",
+      "summary": "The physical animal of a world: body, params, ranges, the ragdoll's Jolt parts and segment states, the command and order, the observation stack, episode counters and recording state. A world context variable here; a component on every animal of the sandbox.",
+      "fields": [
+        { "name": "body", "type": "std::shared_ptr<const AnimalBody>", "desc": "the loaded body file" },
+        { "name": "base_params", "type": "std::shared_ptr<const AnimalParams>", "desc": "the params file" },
+        { "name": "params", "type": "AnimalParams", "desc": "base params with the environment parameters over them" },
+        { "name": "ranges", "type": "GaitRanges", "desc": "commands and styles" },
+        { "name": "ranges_hash", "type": "std::string", "desc": "SHA-256 of the ranges file" },
+        { "name": "spawn", "type": "AnimalSpawn", "desc": "the spawn it was made from" },
+        { "name": "kinematic, recording, draw, view, view_truncate", "type": "bool", "desc": "from the spawn" },
+        { "name": "built", "type": "bool", "desc": "the ragdoll exists" },
+        { "name": "immortal", "type": "bool", "desc": "no end by falling (stand test)" },
+        { "name": "limp", "type": "bool", "desc": "motors off (stand test)" },
+        { "name": "parts", "type": "RagdollParts", "desc": "Jolt body ids and constraints" },
+        { "name": "position, linear, angular", "type": "std::vector<glm::vec3>", "desc": "per segment, world" },
+        { "name": "rotation", "type": "std::vector<glm::quat>", "desc": "per segment, world" },
+        { "name": "origin_previous, origin_velocity", "type": "std::vector<glm::vec3>", "desc": "finite differences of segment origins" },
+        { "name": "history_valid", "type": "bool", "desc": "origin_previous is usable" },
+        { "name": "command", "type": "WalkCommand", "desc": "the command of the task" },
+        { "name": "snapshot_trunk, snapshot_direction, snapshot_speed", "type": "glm::vec3, glm::vec3, float", "desc": "the command and trunk position at the last observation" },
+        { "name": "orders, mode, head, order_until", "type": "bool, int, glm::vec2, float", "desc": "the order (AnimalMode, head yaw and pitch offsets) and when the next is drawn" },
+        { "name": "snapshot_mode, snapshot_head", "type": "int, glm::vec2", "desc": "the order the last observation carried" },
+        { "name": "head_segment, muzzle, head_stand, muzzle_stand", "type": "int, glm::vec3, glm::vec3, float", "desc": "the head segment, its muzzle point, where it points standing, muzzle height standing" },
+        { "name": "neck, neck_may_touch", "type": "std::vector<char>, bool", "desc": "segments from the head to the shoulders; with orders they may touch the ground" },
+        { "name": "frame_size, previous_frame", "type": "int, std::vector<float>", "desc": "7 + 9 x segments; the last observed frame" },
+        { "name": "tick, decisions, window_ticks", "type": "int", "desc": "counters of the episode" },
+        { "name": "killed, truncated, pending_reset, fresh", "type": "bool", "desc": "episode flags" },
+        { "name": "fall_cause, fall_segment", "type": "int", "desc": "1 trunk low, 2 body touch; the segment" },
+        { "name": "cumulative_reward", "type": "double", "desc": "sum of the episode's rewards" },
+        { "name": "target_clamps", "type": "uint64_t", "desc": "targets Jolt clamped to the limits" },
+        { "name": "soft_depth", "type": "float", "desc": "this episode's soft ground, m" },
+        { "name": "demo_restart, warm_left, recorded, walks", "type": "bool, int, int, uint64_t", "desc": "recording state" },
+        { "name": "ground", "type": "std::shared_ptr<GroundField>", "desc": "the world's ground field, or null on flat ground" },
+        { "name": "routes", "type": "std::optional<WalkRoutes>", "desc": "spawn and direction draws on a terrain" },
+        { "name": "origin, route_lost", "type": "glm::vec3, bool", "desc": "this episode's spawn point; no direction could be drawn" },
+        { "name": "episode, episodes", "type": "AnimalEpisode, std::vector<AnimalEpisode>", "desc": "in progress; finished ones (eval)" }
+      ],
+      "lifecycle": "emplaced by AnimalFactory in init (world registry); ragdoll destroyed in its finish. As a component, emplaced by the sandbox (src/logic/sandbox/sandbox.cpp)"
+    },
+    {
+      "name": "WalkCommand", "kind": "component",
+      "file": "src/logic/animals/gait_walk.h",
+      "summary": "What a walking animal is asked to do: a speed and a turn drawn every few seconds from GaitRanges, eased in, and the resulting heading. Not a registry entry of its own: held as AnimalBot::command.",
+      "fields": [
+        { "name": "yaw", "type": "float", "desc": "heading asked, radians about +y" },
+        { "name": "speed", "type": "float", "desc": "m/s along it" },
+        { "name": "turn", "type": "float", "desc": "radians a metre to the left" },
+        { "name": "wanted_speed, wanted_turn", "type": "float", "desc": "the last draw, eased toward over about a second" },
+        { "name": "until", "type": "float", "desc": "seconds at which the next draw happens (FLT_MAX: never)" },
+        { "name": "time", "type": "float", "desc": "seconds of the command" },
+        { "name": "started", "type": "bool", "desc": "a first draw was taken" },
+        { "name": "target_yaw, has_target", "type": "float, bool", "desc": "on a terrain: heading of the drawn route" },
+        { "name": "run_speed", "type": "float", "desc": "m/s of the run clip, 0: no runs" },
+        { "name": "only", "type": "int", "desc": "0 any draw, 1 no run, 2 runs alone" },
+        { "name": "kind", "type": "int", "desc": "the last draw: 0 stands, 1 walks, 2 runs" }
+      ],
+      "lifecycle": "a member of AnimalBot; started by resetAnimalBot or AnimalGaitPlayer, stepped by AnimalTask / AnimalGaitPlayer, overridden by AnimalBotSteer"
+    },
+    {
+      "name": "AnimalEpisode", "kind": "component",
+      "file": "src/logic/animals/animal_agent.h",
+      "summary": "How an episode of the physical animal went. Not a registry entry of its own: AnimalBot::episode and AnimalBot::episodes.",
+      "fields": [
+        { "name": "ticks", "type": "int", "desc": "length" },
+        { "name": "fell, cause, segment", "type": "bool, int, int", "desc": "fall and its cause" },
+        { "name": "distance", "type": "float", "desc": "m the trunk covered" },
+        { "name": "progress, commanded", "type": "float", "desc": "m along the command and asked for" },
+        { "name": "heading_error", "type": "float", "desc": "mean |angle| to the command, radians" },
+        { "name": "soft_depth", "type": "float", "desc": "of the episode" },
+        { "name": "kind_seconds, kind_distance, kind_progress, kind_commanded", "type": "float[3]", "desc": "the same per kind of command (stand, walk, run)" }
+      ],
+      "lifecycle": "reset by resetAnimalBot; summed by AnimalRewards; closed by AnimalEpisode (pushed to episodes when view_truncate)"
+    },
+    {
+      "name": "AnimalWalkState", "kind": "context",
+      "file": "src/logic/animals/animal_agent.h",
+      "summary": "The procedural walk (and run) played on the kinematic body for demonstrations.",
+      "fields": [
+        { "name": "walk", "type": "GaitWalk", "desc": "the walk of the spawn's gait clip" },
+        { "name": "run", "type": "GaitWalk", "desc": "the run, for ranges that run" },
+        { "name": "has_run", "type": "bool", "desc": "run is set up" },
+        { "name": "running", "type": "bool", "desc": "this recorded walk is a run" },
+        { "name": "blended", "type": "std::vector<glm::mat4>", "desc": "pose blended toward standing as the command halts" },
+        { "name": "plane", "type": "std::shared_ptr<GroundField>", "desc": "a level plane when the world has no ground field" },
+        { "name": "ready", "type": "bool", "desc": "the walk can be played" },
+        { "name": "problem", "type": "std::string", "desc": "why not" },
+        { "name": "bind", "type": "AnimalBodyBind", "desc": "skeleton to segment frames" }
+      ],
+      "lifecycle": "emplaced by AnimalGaitPlayer in init; read by AnimalChecks and src/train/animal_host.cpp"
+    },
+    {
+      "name": "AnimalDemoChecks", "kind": "context",
+      "file": "src/logic/animals/animal_agent.h",
+      "summary": "What a recording is checked for, accumulated per recorded tick and decision.",
+      "fields": [
+        { "name": "ticks, decisions", "type": "uint64_t", "desc": "counted" },
+        { "name": "limit_excess, limit_joint, limit_ticks", "type": "float, int, uint64_t", "desc": "furthest outside a joint limit (radians), which joint, ticks over 0.5 degree" },
+        { "name": "axis_jump, velocity_jump, axis_jumps, axis_segment, velocity_segment", "type": "float, float, uint64_t, int, int", "desc": "largest change of observed axes and velocities between decisions; decisions over 0.6" },
+        { "name": "heading_flips", "type": "uint64_t", "desc": "decisions where the trunk heading turned over 60 degrees" },
+        { "name": "lowest, lowest_segment", "type": "float, int", "desc": "m of the lowest body point over the ground" },
+        { "name": "falls, fall_cause, fall_segment", "type": "uint64_t, int, int", "desc": "ticks the fall test would end the episode" },
+        { "name": "progress, commanded, speed_error", "type": "double, double, float", "desc": "m along the command and asked; worst |ratio - 1| over a walk" },
+        { "name": "stretch", "type": "float", "desc": "m a segment origin was from its joint anchor" },
+        { "name": "foot_slide, slides", "type": "float, std::vector<float>", "desc": "99th percentile of planted foot speed; samples" },
+        { "name": "kind_decisions, idle_distance", "type": "uint64_t[3], double", "desc": "decisions per command kind; m covered while standing" },
+        { "name": "walk_progress, walk_commanded, previous", "type": "double, double, std::vector<float>", "desc": "of the current walk; last frame" }
+      ],
+      "lifecycle": "emplaced by AnimalChecks in preinit; read by src/train/animal_host.cpp (json())"
+    }
+  ]
+}

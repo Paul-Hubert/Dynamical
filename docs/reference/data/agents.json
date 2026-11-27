@@ -1,0 +1,3129 @@
+{
+  "group": "agents",
+  "systems": [
+    {
+      "name": "AgentFactory",
+      "class": "dy::AgentFactorySys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Builds the HumanBot walker of a world from its HumanBotSpawn entity: loads the body and params files, builds the Jolt ragdoll, configures the world's AgentIO and starts the first episode.",
+      "access": [
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "preinit emplaces it (tells the host the world has an agent); init configures behaviour, 276 observations, 120 actions, sensor name; resetHumanBot clears action, reward, done, truncated, stats; publishes DeVita/* stats"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "the first entity with it; error log when none"
+        },
+        {
+          "name": "WalkRoutes",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "on the spawn entity: copied into HumanBot::routes"
+        },
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in init, filled; finish removes its Jolt parts; resetHumanBot: params, speed, spawn pose, target, counters, books"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "find: std::shared_ptr<GroundField> copied into HumanBot::ground"
+        },
+        {
+          "name": "TerrainColliders",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "contains std::shared_ptr<TerrainColliders>: LinearCast bodies and TerrainUsers"
+        },
+        {
+          "name": "TerrainUsers",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "insert_or_assign with the ragdoll's body ids when the world has terrain colliders"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw: one entity per collision shape"
+        },
+        {
+          "name": "WorldShape",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw: segment, local offset, shape type and size"
+        },
+        {
+          "name": "ModelRef",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "emplace"
+          ],
+          "notes": "draw: empty path, a colour per segment"
+        },
+        {
+          "name": "AgentEnvParams",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "applyEnvParams, targetSpeed and slope* keys; absent outside training"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "speed, target, yaw, random init and slope draws advance the stream"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "segment bodies teleported, mass properties and max angular velocity set, warm start reset"
+        },
+        {
+          "name": "Ground",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "applySlope: tilts each created Ground box's Jolt body (fields read, body moved)"
+        },
+        {
+          "name": "Parked",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "setPark(false) through find"
+        }
+      ],
+      "side_effects": [
+        "creates 16 Jolt bodies and 15 swing-twist constraints (none when kinematic) in the world's PhysicsSystem; finish removes and destroys them",
+        "reads the body file and the params file from resources/ (working directory, else next to the executable); throws AssetError on a malformed file",
+        "creates one entity per collision shape when HumanBotSpawn::draw is set",
+        "tilts the Ground boxes' Jolt bodies for the episode (applySlope)",
+        "logs an error when no HumanBotSpawn exists, or WalkRoutes is given without a ground field on a dynamic walker; a warning when no spawn point is found in the slope band"
+      ]
+    },
+    {
+      "name": "DriveTargets",
+      "class": "dy::DriveTargetsSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Act phase: turns the window's 120 actions into spring and damper gains, torque limits, target orientations and target angular velocities of the 15 joint motors.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "reads params, body, constraints; counts target_clamps, decisions; zeroes window_ticks"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "action (8 per joint), clamped to [-1, 1], non-finite as 0"
+        }
+      ],
+      "side_effects": [
+        "writes the motor settings and targets of every Jolt SwingTwistConstraint of the ragdoll"
+      ]
+    },
+    {
+      "name": "Disturbances",
+      "class": "dy::DisturbancesSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "When the params enable pushing and the episode randomises, applies a random impulse and angular impulse to a random segment with probability pushChance per tick.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "chance, segment, direction and magnitude draws"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "AddImpulse, AddAngularImpulse"
+        }
+      ],
+      "side_effects": [
+        "adds an impulse and an angular impulse to one Jolt body"
+      ]
+    },
+    {
+      "name": "BodySync",
+      "class": "dy::BodySyncSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "After PhysicsStep: reads every segment's pose and velocities from Jolt into HumanBot::state, finite-differences the joint anchor velocities, advances the tick counters and moves the drawn shapes.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "state, tick, window_ticks"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "GetPositionAndRotation, velocities"
+        },
+        {
+          "name": "WorldShape",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "only when draw"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "view"
+          ],
+          "notes": "the shape's world pose"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get",
+            "emplace"
+          ],
+          "notes": "emplaced on first sync; previous and current pose for interpolation"
+        }
+      ],
+      "side_effects": [
+        "none outside the registry"
+      ]
+    },
+    {
+      "name": "Task",
+      "class": "dy::HumanBotTaskSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Every arcFrames (60 Hz frames, scaled to the world rate) places a new target (and, without continuous speed, draws a new speed): Unity's ArcUpdate.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "arc_ticks, target, target_speed, route_lost, legs"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "dt for arcTicks"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "target and speed draws, route directions"
+        }
+      ],
+      "side_effects": [
+        "queries the ground field held by HumanBot::ground (terrain blocks meshed and cached on first use)"
+      ]
+    },
+    {
+      "name": "Termination",
+      "class": "dy::TerminationSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Every tick: the dying test (head height against est0), the kill after maxDyingFrames dying ticks (parks the world), and truncation at the episode length or when the route is lost.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "dying, dying_ticks, killed, truncated, legs"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "dt for the episode length"
+        },
+        {
+          "name": "Parked",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "set on a kill"
+        }
+      ],
+      "side_effects": [
+        "parks the world (Parked::value = true) on a kill: the remaining ticks of the window are skipped"
+      ]
+    },
+    {
+      "name": "Rewards",
+      "class": "dy::RewardsSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Observe phase, first: the window's reward (life, root speed toward the commanded velocity, win or death, energy reward) and its stats; or, when a reset is due, a new episode.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "snapshot, books window sums, energy_speed, maxima, cumulative_reward; resetHumanBot: params, speed, spawn pose, target, counters, books"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "reset_requested read and cleared; reward and stats written; action read for the per-joint stats; resetHumanBot clears action, reward, done, truncated, stats; publishes DeVita/* stats"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "dt: the window's length"
+        },
+        {
+          "name": "AgentEnvParams",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "applyEnvParams, targetSpeed and slope* keys; absent outside training"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "speed, target, yaw, random init and slope draws advance the stream"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "segment bodies teleported, mass properties and max angular velocity set, warm start reset"
+        },
+        {
+          "name": "Ground",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "applySlope: tilts each created Ground box's Jolt body (fields read, body moved)"
+        },
+        {
+          "name": "Parked",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "setPark(false) through find"
+        }
+      ],
+      "side_effects": [
+        "on reset: teleports the ragdoll, may change body masses, tilts the Ground boxes (resetHumanBot)",
+        "queries the ground field for the Terrain/* stats"
+      ]
+    },
+    {
+      "name": "Observation",
+      "class": "dy::ObservationSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Observe phase: takes the command snapshot for the next window and writes the two-frame stacked observation (heidelbot_notoes_2 layout, 2 x 138 floats).",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "snapshot and previous_frame written; state, target read"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "observation"
+        }
+      ],
+      "side_effects": [
+        "none outside the registry"
+      ]
+    },
+    {
+      "name": "Episode",
+      "class": "dy::EpisodeSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Observe phase, last: sets AgentIO done / truncated from the kill and truncation flags; a finished episode marks a pending reset and parks the world.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "fresh cleared, pending_reset set"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "done, truncated"
+        },
+        {
+          "name": "Parked",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "set when done"
+        }
+      ],
+      "side_effects": [
+        "parks the world until the next window when the episode ended"
+      ]
+    },
+    {
+      "name": "TrackActions",
+      "class": "dy::TrackActionsSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "scope": "World",
+      "summary": "Plays a recorded PoseTrack on the kinematic ragdoll: init loads and checks each PoseTrackPlayer's track and teleports the bodies to frame 0; every tick moves them toward the next frame.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "body name, body ids"
+        },
+        {
+          "name": "PoseTrackPlayer",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "data loaded in init; frame advanced"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "dt checked against the track's"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "SetPositionAndRotation, MoveKinematic"
+        }
+      ],
+      "side_effects": [
+        "reads the track file; throws AssetError when it is for another body or its dt differs from the world's",
+        "moves the Jolt bodies of the ragdoll (MoveKinematic; teleport on loop wrap or when teleport is set)"
+      ]
+    },
+    {
+      "name": "Energy",
+      "class": "dy::EnergySys",
+      "file": "src/logic/agents/humanbot_energy.cpp",
+      "scope": "World",
+      "summary": "After BodySync, every tick: the energy books of the step just done: whole-body energy, per-joint motor work from Jolt's motor lambdas, per-segment contact impulse from the momentum balance, torque variation.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "books (EnergyBooks); reads state, params, constraints"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "config().gravity"
+        }
+      ],
+      "side_effects": [
+        "reads the constraints' total motor and position lambdas from Jolt"
+      ]
+    },
+    {
+      "name": "DeVitaStepStat",
+      "class": "dy::DeVitaStepStatSys",
+      "file": "src/logic/agents/humanbot_energy.cpp",
+      "scope": "World",
+      "summary": "DeVita's protocol: per leg, a debounced stance window from the foot's contact load; sagittal positive and negative work of hip, knee and ankle summed per stance; steps counted.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "devita (DeVitaBooks); reads books, state, target, params"
+        }
+      ],
+      "side_effects": [
+        "none outside the registry (the stats are published by resetHumanBot)"
+      ]
+    },
+    {
+      "name": "EnergyFormulas",
+      "class": "dy::EnergyFormulasSys",
+      "file": "src/logic/agents/humanbot_formulas.cpp",
+      "scope": "World",
+      "summary": "Eval only (view_truncate): the three energy formulas of a long rollout (Lagrangian, recursive Newton-Euler joint work, drive work) and their verification against Jolt's impulses, accumulated in HumanBot::formulas.totals.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "formulas (FormulaBooks); reads state, books, params, constraints"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "SetContactImpulseListener on first tick; gravity"
+        },
+        {
+          "name": "ContactRecorderHandle",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced on first tick; its reports cleared every tick"
+        }
+      ],
+      "side_effects": [
+        "installs a JPH::ContactImpulseListener on the world's PhysicsSystem (replacing any other) for the rest of the world's life"
+      ]
+    },
+    {
+      "name": "Fabrik",
+      "class": "dy::FabrikSys",
+      "file": "src/logic/agents/ik.cpp",
+      "scope": "World",
+      "summary": "Solves every IKChain that has enabled IKTargets: highest priority wins, equal priorities blend by weight, FABRIK plus joint rotations clamped to the rig limits, written into the rig's RigPose.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ensureRig: needs the world's HumanBot body"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get",
+            "try_get"
+          ],
+          "notes": "ensureRig emplaces it on first call; of the chain's rig entity"
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get",
+            "try_get"
+          ],
+          "notes": "ensureRig emplace_or_replace at the spawn pose on first call; joint rotations of the chain written"
+        },
+        {
+          "name": "IKTarget",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "enabled targets with weight > 0 and a valid chain; never destroyed"
+        },
+        {
+          "name": "IKChain",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "joints, pole, limits, yield read; solved, iterations, errors, limit_excess, yielded written"
+        }
+      ],
+      "side_effects": [
+        "none outside the registry"
+      ]
+    },
+    {
+      "name": "RigPoseApply",
+      "class": "dy::RigPoseApplySys",
+      "file": "src/logic/agents/ik.cpp",
+      "scope": "World",
+      "summary": "Forward kinematics of every Rig + RigPose onto the kinematic Jolt bodies of the world's HumanBot (MoveKinematic, or a teleport when RigPose::teleport is set).",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "find; body ids, kinematic flag"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ]
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view"
+          ],
+          "notes": "teleport cleared"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "MoveKinematic / SetPositionAndRotation"
+        }
+      ],
+      "side_effects": [
+        "moves the ragdoll's Jolt bodies",
+        "logs one error per process when the HumanBot is not kinematic"
+      ]
+    },
+    {
+      "name": "GaitBase",
+      "class": "dy::GaitBaseSys",
+      "file": "src/logic/agents/gait.cpp",
+      "scope": "World",
+      "summary": "The gait's clock and base animation: follows the GaitCommand at bounded rates (slowed by slopes), advances the stride phase and the reference point on the ground, and writes pelvis, trunk, head and arms into the RigPose.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ensureRig: needs the world's HumanBot body"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplaces it on first call"
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "ensureRig emplace_or_replace at the spawn pose on first call; root pose, spine, head, arm joints; teleport set on the first tick"
+        },
+        {
+          "name": "GaitCommand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the default command when the scene gives none); read"
+        },
+        {
+          "name": "GaitParams",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the defaults when the scene gives none); read"
+        },
+        {
+          "name": "GaitState",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace on the rig entity"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+        },
+        {
+          "name": "BalanceState",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "centre of mass height and hip offset of the last tick"
+        }
+      ],
+      "side_effects": [
+        "queries the ground field (terrain blocks meshed and cached on first use)"
+      ]
+    },
+    {
+      "name": "GaitFootIK",
+      "class": "dy::GaitFootIKSys",
+      "file": "src/logic/agents/gait.cpp",
+      "scope": "World",
+      "summary": "Plants the feet: creates the two leg chains and targets, runs each foot's stance (heel rocker, flat, toe rocker, heel rises for reach and the ankle stop) and swing (landing planned at the capture point, fitted on the ground, lifted to clear it), and writes the IKTargets.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ensureRig: needs the world's HumanBot body"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "ensureRig emplaces it on first call; the ankle's IK limits are reset and enlarged on the first tick (ankle_roll_extra, ankle_yaw_extra)"
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplace_or_replace at the spawn pose on first call"
+        },
+        {
+          "name": "GaitCommand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the default command when the scene gives none); read"
+        },
+        {
+          "name": "GaitParams",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the defaults when the scene gives none); read"
+        },
+        {
+          "name": "GaitState",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace on the rig entity"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+        },
+        {
+          "name": "IKChain",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "one entity per leg on the first tick; yield set every tick"
+        },
+        {
+          "name": "IKTarget",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "one entity per leg; position, rotation, pole, enabled every tick"
+        },
+        {
+          "name": "BalanceState",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "offset and lead of the last tick"
+        }
+      ],
+      "side_effects": [
+        "creates 4 entities on the first tick (2 IKChain, 2 IKTarget)",
+        "queries the ground field"
+      ]
+    },
+    {
+      "name": "GaitHandIK",
+      "class": "dy::GaitHandIKSys",
+      "file": "src/logic/agents/gait.cpp",
+      "scope": "World",
+      "summary": "Scrambling (GaitParams::scramble): creates the two arm chains and targets, finds holds where a palm lies flat on the ground within reach, reaches, plants, releases and moves on; writes the arm IKTargets.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ensureRig: needs the world's HumanBot body"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplaces it on first call"
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplace_or_replace at the spawn pose on first call"
+        },
+        {
+          "name": "GaitCommand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the default command when the scene gives none); read"
+        },
+        {
+          "name": "GaitParams",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the defaults when the scene gives none); read"
+        },
+        {
+          "name": "GaitState",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace on the rig entity"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+        },
+        {
+          "name": "IKChain",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "one entity per arm on the first scrambling tick; yield set"
+        },
+        {
+          "name": "IKTarget",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "create_entity",
+            "emplace",
+            "get"
+          ],
+          "notes": "one entity per arm; disabled while the hand is free"
+        },
+        {
+          "name": "BalanceState",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "hip offset of the last tick"
+        }
+      ],
+      "side_effects": [
+        "creates 4 entities the first time it runs with scramble on",
+        "queries the ground field"
+      ]
+    },
+    {
+      "name": "GaitBalance",
+      "class": "dy::GaitBalanceSys",
+      "file": "src/logic/agents/gait.cpp",
+      "scope": "World",
+      "summary": "Places the pelvis: as high as both legs reach (less a crouch held through the stride), moved horizontally until the centre of mass of the solved pose sits on its target; leans the trunk for planted hands; fills BalanceState.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ensureRig: needs the world's HumanBot body"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplaces it on first call"
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "ensureRig emplace_or_replace at the spawn pose on first call; root position and spine joints"
+        },
+        {
+          "name": "GaitCommand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the default command when the scene gives none); read"
+        },
+        {
+          "name": "GaitParams",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the defaults when the scene gives none); read"
+        },
+        {
+          "name": "GaitState",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace on the rig entity"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+        },
+        {
+          "name": "BalanceState",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace; every field"
+        },
+        {
+          "name": "IKTarget",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "get"
+          ],
+          "notes": "the legs' and the arms' goals"
+        },
+        {
+          "name": "IKChain",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "get"
+          ],
+          "notes": "joints, pole, limits, yield of the four chains"
+        }
+      ],
+      "side_effects": [
+        "queries the ground field"
+      ]
+    },
+    {
+      "name": "GaitChecks",
+      "class": "dy::GaitChecksSys",
+      "file": "src/logic/agents/gait.cpp",
+      "scope": "World",
+      "summary": "After BodySync: measures the bodies of the kinematic walk against the ground, the footprints, the palm prints and the joint limits, and keeps worst values since the settle time in GaitReport.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ensureRig: needs the world's HumanBot body; segment state after the step"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplaces it on first call"
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplace_or_replace at the spawn pose on first call"
+        },
+        {
+          "name": "GaitCommand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the default command when the scene gives none); read"
+        },
+        {
+          "name": "GaitParams",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace (emplaces the defaults when the scene gives none); read"
+        },
+        {
+          "name": "GaitState",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace on the rig entity"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundField(): std::shared_ptr<GroundField>, emplaces a level PlaneField when none"
+        },
+        {
+          "name": "GaitReport",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace on the rig entity"
+        },
+        {
+          "name": "BalanceState",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "try_get"
+          ]
+        },
+        {
+          "name": "IKChain",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "get"
+          ],
+          "notes": "errors, limit_excess, yielded, solved"
+        }
+      ],
+      "side_effects": [
+        "queries the ground field"
+      ]
+    },
+    {
+      "name": "GroundPlane",
+      "class": "dy::GroundPlaneSys",
+      "file": "src/logic/agents/ground_field.cpp",
+      "scope": "World",
+      "summary": "preinit: sets the world's ground field to a plane through the origin tilted by pitch and roll.",
+      "access": [
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "insert_or_assign std::shared_ptr<GroundField> (PlaneField)"
+        }
+      ],
+      "side_effects": [
+        "none outside the registry"
+      ]
+    },
+    {
+      "name": "GroundTerrain",
+      "class": "dy::GroundTerrainSys",
+      "file": "src/logic/agents/ground_field.cpp",
+      "scope": "World",
+      "summary": "preinit: sets the world's ground field to the marching cubes terrain of the world's TerrainGenerator (made with the seed when the world has none).",
+      "access": [
+        {
+          "name": "TerrainGenerator",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "find std::shared_ptr<TerrainGenerator>, else emplace one with the seed"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "insert_or_assign std::shared_ptr<GroundField> (TerrainField)"
+        }
+      ],
+      "side_effects": [
+        "the TerrainField it creates samples FastNoise2 densities and meshes 4^3-cube blocks on the CPU on first query (cache of up to 4096 blocks)"
+      ]
+    },
+    {
+      "name": "Pursuit",
+      "class": "dy::PursuitSys",
+      "file": "src/logic/agents/pursuit.cpp",
+      "scope": "World",
+      "summary": "Pursuit fixture: chasers and runners as points on a square field, each an entity with PursuitDot + AgentIO. Respawns ended agents and reads actions on the first tick of a window, then moves the dots and resolves catches every tick.",
+      "access": [
+        {
+          "name": "PursuitDot",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get",
+            "emplace",
+            "create_entity",
+            "destroy_entity"
+          ],
+          "notes": "populate: every dot destroyed and recreated"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "configured per dot: Chaser / Runner, 6 observations, 2 actions, a 2-way branch, buffer Others; action, discrete read; reset on a chaser's restart"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "placement and phase draws"
+        },
+        {
+          "name": "PursuitField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in preinit with the params; windows not touched; catches, births counted"
+        },
+        {
+          "name": "AgentsReset",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "emplaced in preinit when absent"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "tick, decision_period"
+        }
+      ],
+      "side_effects": [
+        "creates the dots' entities in init; destroys a caught or old runner and creates another at the next window"
+      ]
+    },
+    {
+      "name": "PursuitObserve",
+      "class": "dy::PursuitObserveSys",
+      "file": "src/logic/agents/pursuit.cpp",
+      "scope": "World",
+      "summary": "Observe phase: repopulates on the trainer's RESET, then for every due dot writes reward, done / truncated, stats, the vector observation and the Others buffer, and asks for a decision.",
+      "access": [
+        {
+          "name": "PursuitDot",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get",
+            "emplace",
+            "create_entity",
+            "destroy_entity"
+          ],
+          "notes": "populate: every dot destroyed and recreated"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "emplace",
+            "get"
+          ],
+          "notes": "configured per dot: Chaser / Runner, 6 observations, 2 actions, a 2-way branch, buffer Others; observation, sensors[0], reward, done, truncated, stats, requested"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "placement and phase draws"
+        },
+        {
+          "name": "PursuitField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "windows counted"
+        },
+        {
+          "name": "AgentsReset",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "requested read and cleared"
+        }
+      ],
+      "side_effects": [
+        "on RESET destroys and recreates every dot entity (new ids from the host)"
+      ]
+    },
+    {
+      "name": "SphereControl",
+      "class": "dy::SphereControlSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "scope": "World",
+      "summary": "Sphere roller: preinit creates the world's AgentIO; init configures it (16 observations, 3 actions) and starts an episode; each tick applies the held world torque, which the first tick of a window recomputes from the action in the observed target's goal frame (after a pending reset).",
+      "access": [
+        {
+          "name": "SphereAgent",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "resetSphereEpisode: home, target, counters"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "reset: position on the ground, identity rotation"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "body id, half_extent"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "reset: set to the spawn point"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "WorldInfo",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "index for spawn_spacing"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "TerrainColliders",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainColliders>: require() the column around the spawn point"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundBelow; SetPositionRotationAndVelocity"
+        },
+        {
+          "name": "Parked",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "park(false)"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "reset: action, reward, done, truncated, stats cleared; preinit emplaces; init configures; action read"
+        }
+      ],
+      "side_effects": [
+        "adds a torque to the sphere's Jolt body every tick",
+        "builds terrain colliders synchronously around the spawn point on reset",
+        "logs an error when there is not exactly one SphereAgent + Transform + RigidBody entity"
+      ]
+    },
+    {
+      "name": "SphereTask",
+      "class": "dy::SphereTaskSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "scope": "World",
+      "summary": "After PhysicsStep, every tick: accumulates the reward against the observed target, drifts the live target toward its goal (new goals drawn on a timer unless steered), and ends the episode off the field or after a fall.",
+      "access": [
+        {
+          "name": "SphereAgent",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ]
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ]
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ]
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "GetLinearVelocity"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "goal draws"
+        },
+        {
+          "name": "Parked",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "set when out of bounds or fallen"
+        }
+      ],
+      "side_effects": [
+        "parks the world when the sphere leaves the field or falls"
+      ]
+    },
+    {
+      "name": "SphereObserve",
+      "class": "dy::SphereObserveSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "scope": "World",
+      "summary": "Observe phase: handles the trainer's RESET (with stagger), otherwise publishes the window's mean reward and the end of episode; then writes the 16-float observation of the live target and makes it the next decision target.",
+      "access": [
+        {
+          "name": "SphereAgent",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "resetSphereEpisode: home, target, counters"
+        },
+        {
+          "name": "Transform",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "reset: position on the ground, identity rotation"
+        },
+        {
+          "name": "RigidBody",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view",
+            "get"
+          ],
+          "notes": "body id, half_extent"
+        },
+        {
+          "name": "PhysicsPose",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "reset: set to the spawn point"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "WorldInfo",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "index for spawn_spacing"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ]
+        },
+        {
+          "name": "TerrainColliders",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "std::shared_ptr<TerrainColliders>: require() the column around the spawn point"
+        },
+        {
+          "name": "PhysicsWorld",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundBelow; SetPositionRotationAndVelocity"
+        },
+        {
+          "name": "Parked",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "park(false)"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "reset: action, reward, done, truncated, stats cleared; reset_requested, reward, stats, done, truncated, observation"
+        }
+      ],
+      "side_effects": [
+        "probes the Jolt ground below and ahead of the sphere (groundBelow)",
+        "on RESET: as resetSphereEpisode"
+      ]
+    },
+    {
+      "name": "TrainerActions",
+      "class": "dy::TrainerActionsSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "scope": "World",
+      "summary": "The Act-phase slot of training templates: does nothing, the training host writes AgentIO::action itself. Viewer and eval scenes put a policy or a heuristic in its place.",
+      "access": [],
+      "side_effects": [
+        "none"
+      ]
+    },
+    {
+      "name": "SphereHeuristic",
+      "class": "dy::SphereHeuristicSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "scope": "World",
+      "summary": "Act phase: writes the proportional controller's torque (sphereHeuristic) for the last observation into the world's AgentIO.",
+      "access": [
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "find; observation read, action written"
+        }
+      ],
+      "side_effects": [
+        "none"
+      ]
+    },
+    {
+      "name": "GaitRoutes",
+      "class": "dy::GaitRoutesSys",
+      "file": "src/logic/agents/walk_routes.cpp",
+      "scope": "World",
+      "summary": "Recording episodes of the kinematic walk: draws a fresh route in the slope band for each episode, restarts the gait standing there, and marks which observations are recorded (after a warm-up) and when the episode ends.",
+      "access": [
+        {
+          "name": "HumanBot",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "ensureRig: needs the world's HumanBot body; previous_frame cleared at the first recorded decision; state.history_valid cleared at a route start"
+        },
+        {
+          "name": "HumanBotSpawn",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "view"
+          ],
+          "notes": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplaces it on first call"
+        },
+        {
+          "name": "RigPose",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "ensureRig emplace_or_replace at the spawn pose on first call"
+        },
+        {
+          "name": "WorldClock",
+          "kind": "context",
+          "access": "R",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "tick, dt, decision_period"
+        },
+        {
+          "name": "AgentIO",
+          "kind": "context",
+          "access": "W",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "recordable, done, truncated"
+        },
+        {
+          "name": "GaitRoute",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace on the rig entity"
+        },
+        {
+          "name": "GaitCommand",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "get",
+            "emplace"
+          ],
+          "notes": "get_or_emplace; start and heading set per route, speed read"
+        },
+        {
+          "name": "WalkRoutes",
+          "kind": "component",
+          "access": "R",
+          "ops": [
+            "get"
+          ],
+          "notes": "of the rig entity, defaults when absent"
+        },
+        {
+          "name": "WorldRng",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "warm-up jitter, spawn and direction draws"
+        },
+        {
+          "name": "GroundField",
+          "kind": "context",
+          "access": "RW",
+          "ops": [
+            "ctx"
+          ],
+          "notes": "groundField(): emplaces a level plane when none"
+        },
+        {
+          "name": "GaitState",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get",
+            "emplace"
+          ],
+          "notes": "emplace_or_replace: the gait starts over"
+        },
+        {
+          "name": "IKChain",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "destroy_entity"
+          ],
+          "notes": "the old leg / arm chain entities"
+        },
+        {
+          "name": "IKTarget",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "destroy_entity"
+          ],
+          "notes": "the old target entities"
+        },
+        {
+          "name": "BalanceState",
+          "kind": "component",
+          "access": "W",
+          "ops": [
+            "remove"
+          ]
+        },
+        {
+          "name": "GaitReport",
+          "kind": "component",
+          "access": "RW",
+          "ops": [
+            "try_get"
+          ],
+          "notes": "is_planted and settle_time reset"
+        }
+      ],
+      "side_effects": [
+        "destroys the gait's IKChain and IKTarget entities at each route start (GaitFootIK and GaitHandIK create new ones)",
+        "logs a warning when no route in the band is found"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "AgentIO",
+      "kind": "component",
+      "file": "src/logic/agents/agent_io.h",
+      "summary": "An agent as the training host sees it: either the one agent of a world (context variable) or a component (every entity that has one is an agent).",
+      "fields": [
+        {
+          "name": "behavior",
+          "type": "std::string",
+          "desc": "behaviour name (the trainer's brain)"
+        },
+        {
+          "name": "observation_size",
+          "type": "int",
+          "desc": "floats in the vector observation"
+        },
+        {
+          "name": "action_size",
+          "type": "int",
+          "desc": "continuous actions"
+        },
+        {
+          "name": "sensor_name",
+          "type": "std::string",
+          "desc": "ML-Agents sensor name of the vector observation"
+        },
+        {
+          "name": "branches",
+          "type": "std::vector<int>",
+          "desc": "sizes of the discrete action branches"
+        },
+        {
+          "name": "action",
+          "type": "std::vector<float>",
+          "desc": "host to world: the decision of the coming window"
+        },
+        {
+          "name": "discrete",
+          "type": "std::vector<int>",
+          "desc": "host to world: one choice per branch"
+        },
+        {
+          "name": "reset_requested",
+          "type": "bool",
+          "desc": "host to world: new episode at the next Observe phase (world agent)"
+        },
+        {
+          "name": "observation",
+          "type": "std::vector<float>",
+          "desc": "world to host, written in the Observe phase"
+        },
+        {
+          "name": "sensors",
+          "type": "std::vector<AgentSensor>",
+          "desc": "further vector or buffer observations"
+        },
+        {
+          "name": "reward",
+          "type": "float",
+          "desc": "over the window that ended"
+        },
+        {
+          "name": "done",
+          "type": "bool",
+          "desc": "the episode ended with this observation"
+        },
+        {
+          "name": "truncated",
+          "type": "bool",
+          "desc": "ended by a limit, not a terminal state"
+        },
+        {
+          "name": "recordable",
+          "type": "bool",
+          "desc": "false: belongs to no episode (demo warm-up)"
+        },
+        {
+          "name": "stats",
+          "type": "std::vector<AgentStat>",
+          "desc": "this window's stats side-channel values"
+        },
+        {
+          "name": "requested",
+          "type": "bool",
+          "desc": "component agents: asks for a decision; cleared by the host"
+        },
+        {
+          "name": "id",
+          "type": "int",
+          "desc": "given by the host, unique in the run"
+        }
+      ],
+      "lifecycle": "Context: emplaced by agentIO() in preinit of AgentFactory or SphereControl, configured in init, lives with the world. Component: emplaced by Pursuit (spawn) next to a PursuitDot, and by the sandbox / animal systems; destroyed with its entity."
+    },
+    {
+      "name": "AgentsReset",
+      "kind": "context",
+      "file": "src/logic/agents/agent_io.h",
+      "summary": "World flag of worlds whose agents are components: the host asks every agent for a fresh start at the next Observe phase.",
+      "fields": [
+        {
+          "name": "requested",
+          "type": "bool",
+          "desc": "set by the host on RESET, cleared by the system that resets"
+        }
+      ],
+      "lifecycle": "Emplaced in preinit by the agents' systems (Pursuit, and the sandbox): its presence tells the host the world has component agents."
+    },
+    {
+      "name": "AgentEnvParams",
+      "kind": "context",
+      "file": "src/logic/agents/agent_env_params.h",
+      "summary": "The trainer's resolved environment parameters as a world reads them at each episode start.",
+      "fields": [
+        {
+          "name": "values",
+          "type": "std::map<std::string, float>",
+          "desc": "parameter name to value"
+        }
+      ],
+      "lifecycle": "Written by the training host between decision windows; absent outside training (agents keep their params file)."
+    },
+    {
+      "name": "HumanBotSpawn",
+      "kind": "component",
+      "file": "src/logic/agents/humanbot.h",
+      "summary": "The scene entity asking for a HumanBot walker; also the rig entity of the kinematic walk.",
+      "fields": [
+        {
+          "name": "body",
+          "type": "std::string",
+          "desc": "body file, relative to resources/ (required)"
+        },
+        {
+          "name": "params",
+          "type": "std::string",
+          "desc": "params file (required)"
+        },
+        {
+          "name": "kinematic",
+          "type": "bool",
+          "desc": "JSON motion: dynamic or kinematic"
+        },
+        {
+          "name": "recording",
+          "type": "bool",
+          "desc": "Unity's p.recording: header x, z zeroed, no randomisation or death"
+        },
+        {
+          "name": "draw",
+          "type": "bool",
+          "desc": "WorldShape entities for WorldView"
+        },
+        {
+          "name": "view",
+          "type": "bool",
+          "desc": "no randomisation, a fixed command (view_speed)"
+        },
+        {
+          "name": "view_truncate",
+          "type": "bool",
+          "desc": "eval: episodes truncated as in training; enables EnergyFormulas and walk legs"
+        },
+        {
+          "name": "view_speed",
+          "type": "float",
+          "desc": "m/s, default 1.36"
+        },
+        {
+          "name": "max_recording_ticks",
+          "type": "int",
+          "desc": "episode length while recording, default 1000"
+        }
+      ],
+      "lifecycle": "From the scene (registerComponent HumanBotSpawn); read once by AgentFactory::init; Rig, RigPose and the gait components are put on the same entity."
+    },
+    {
+      "name": "WorldShape",
+      "kind": "component",
+      "file": "src/logic/agents/humanbot.h",
+      "summary": "One collision shape of a ragdoll segment drawn by WorldView.",
+      "fields": [
+        {
+          "name": "type",
+          "type": "WorldShape::Type",
+          "desc": "Box, Sphere, Capsule"
+        },
+        {
+          "name": "half_extent",
+          "type": "glm::vec3",
+          "desc": "as RigidBody::half_extent (capsule: radius, half height, radius)"
+        },
+        {
+          "name": "segment",
+          "type": "int",
+          "desc": "segment index"
+        },
+        {
+          "name": "local_position",
+          "type": "glm::vec3",
+          "desc": "in the segment frame"
+        },
+        {
+          "name": "local_rotation",
+          "type": "glm::quat",
+          "desc": "in the segment frame"
+        }
+      ],
+      "lifecycle": "Created by AgentFactory with Transform and ModelRef when HumanBotSpawn::draw; moved by BodySync (Transform, PhysicsPose); lives with the world."
+    },
+    {
+      "name": "HumanBot",
+      "kind": "context",
+      "file": "src/logic/agents/humanbot.h",
+      "summary": "The HumanBot walker of a world: body, params, Jolt bodies and constraints, segment state, command, episode counters, energy and DeVita books, terrain routes.",
+      "fields": [
+        {
+          "name": "body",
+          "type": "std::shared_ptr<const BodyDef>",
+          "desc": "the body file"
+        },
+        {
+          "name": "base_params / params",
+          "type": "AgentParams",
+          "desc": "file params; with env params, refreshed each episode"
+        },
+        {
+          "name": "kinematic, recording, draw, view, view_truncate",
+          "type": "bool",
+          "desc": "from HumanBotSpawn"
+        },
+        {
+          "name": "built",
+          "type": "bool",
+          "desc": "the ragdoll exists"
+        },
+        {
+          "name": "bodies, constraints, frame1, frame2",
+          "type": "Jolt ids, swing-twist constraints, constraint frames",
+          "desc": "the ragdoll (RagdollParts moved in)"
+        },
+        {
+          "name": "state",
+          "type": "RagdollState",
+          "desc": "segment positions, rotations, velocities, joint anchor velocities"
+        },
+        {
+          "name": "est0",
+          "type": "float",
+          "desc": "rest height estimate (head over the lower foot)"
+        },
+        {
+          "name": "target, target_speed, continuous_speed_mode",
+          "type": "glm::vec3, float, bool",
+          "desc": "the command"
+        },
+        {
+          "name": "snapshot",
+          "type": "DecisionSnapshot",
+          "desc": "command of the last observation, against which the window is rewarded"
+        },
+        {
+          "name": "previous_frame",
+          "type": "std::array<float,138>",
+          "desc": "older half of the observation stack"
+        },
+        {
+          "name": "tick, decisions, window_ticks, arc_ticks, dying_ticks",
+          "type": "int",
+          "desc": "counters"
+        },
+        {
+          "name": "dying, killed, truncated, pending_reset, fresh",
+          "type": "bool",
+          "desc": "episode state"
+        },
+        {
+          "name": "cumulative_reward",
+          "type": "double",
+          "desc": ""
+        },
+        {
+          "name": "target_clamps",
+          "type": "uint64_t",
+          "desc": "targets Jolt clamped to the limits"
+        },
+        {
+          "name": "books",
+          "type": "EnergyBooks",
+          "desc": "Energy system"
+        },
+        {
+          "name": "devita",
+          "type": "DeVitaBooks",
+          "desc": "DeVitaStepStat"
+        },
+        {
+          "name": "formulas",
+          "type": "FormulaBooks",
+          "desc": "EnergyFormulas"
+        },
+        {
+          "name": "left_hip ... right_ankle",
+          "type": "int",
+          "desc": "joint indices"
+        },
+        {
+          "name": "head_max_* / root_max_*",
+          "type": "float",
+          "desc": "Unity normaliser extremes for stats"
+        },
+        {
+          "name": "slope_angle, slope_applied",
+          "type": "float",
+          "desc": "slope default and this episode's, degrees"
+        },
+        {
+          "name": "energy_speed, energy_speed_valid",
+          "type": "float, bool",
+          "desc": "smoothed speed of the energy reward"
+        },
+        {
+          "name": "ground",
+          "type": "std::shared_ptr<GroundField>",
+          "desc": "the world's ground field, null on the flat ground prefab"
+        },
+        {
+          "name": "routes",
+          "type": "std::optional<WalkRoutes>",
+          "desc": "terrain spawn and heading band"
+        },
+        {
+          "name": "origin, spawn_spine",
+          "type": "glm::vec3",
+          "desc": "this episode's spawn point and spine"
+        },
+        {
+          "name": "route_lost",
+          "type": "bool",
+          "desc": "no direction in the band: truncates"
+        },
+        {
+          "name": "spawn_tries",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "legs, leg_open",
+          "type": "std::vector<WalkLeg>, bool",
+          "desc": "eval: stretches toward each target"
+        }
+      ],
+      "lifecycle": "Emplaced by AgentFactory::init; reset by resetHumanBot each episode; Jolt parts removed in AgentFactory::finish."
+    },
+    {
+      "name": "PoseTrackPlayer",
+      "kind": "component",
+      "file": "src/logic/agents/humanbot.h",
+      "summary": "Kinematic playback of a recorded pose track on the HumanBot ragdoll.",
+      "fields": [
+        {
+          "name": "track",
+          "type": "std::string",
+          "desc": "track file (required)"
+        },
+        {
+          "name": "loop",
+          "type": "bool",
+          "desc": "wrap to frame 0 (teleport)"
+        },
+        {
+          "name": "teleport",
+          "type": "bool",
+          "desc": "set the bodies instead of MoveKinematic"
+        },
+        {
+          "name": "playing",
+          "type": "bool",
+          "desc": "default true"
+        },
+        {
+          "name": "frame",
+          "type": "int",
+          "desc": "current frame"
+        },
+        {
+          "name": "data",
+          "type": "std::shared_ptr<const PoseTrack>",
+          "desc": "loaded by TrackActions::init"
+        }
+      ],
+      "lifecycle": "From the scene; TrackActions loads and plays it."
+    },
+    {
+      "name": "Rig",
+      "kind": "component",
+      "file": "src/logic/agents/rig_pose.h",
+      "summary": "The rig of a world: a RigModel (kinematic tree of the body file, limits, masses) on the HumanBotSpawn entity.",
+      "fields": [
+        {
+          "name": "model",
+          "type": "std::shared_ptr<RigModel>",
+          "desc": "forward kinematics, joint frames, IK limits (mutable: GaitFootIK enlarges the ankles), body file limits"
+        }
+      ],
+      "lifecycle": "Emplaced by ensureRig (first call from Fabrik, a gait system or GaitRoutes); lives with the entity."
+    },
+    {
+      "name": "RigPose",
+      "kind": "component",
+      "file": "src/logic/agents/rig_pose.h",
+      "summary": "A rig's pose as joint angles: pelvis world pose and one constraint-frame rotation per joint (identity at rest).",
+      "fields": [
+        {
+          "name": "root_position",
+          "type": "glm::vec3",
+          "desc": "pelvis world position"
+        },
+        {
+          "name": "root_rotation",
+          "type": "glm::quat",
+          "desc": "pelvis world rotation"
+        },
+        {
+          "name": "joint",
+          "type": "std::vector<glm::quat>",
+          "desc": "per joint, X twist, Y plane, Z normal frame"
+        },
+        {
+          "name": "teleport",
+          "type": "bool",
+          "desc": "next RigPoseApply sets the bodies instead of moving them"
+        }
+      ],
+      "lifecycle": "Emplaced by ensureRig at the spawn pose; written by GaitBase, GaitBalance and Fabrik; applied by RigPoseApply."
+    },
+    {
+      "name": "IKChain",
+      "kind": "component",
+      "file": "src/logic/agents/ik.h",
+      "summary": "A chain of a rig solved by Fabrik: joints from root to tip, its options and the results of the last solve. One entity per chain.",
+      "fields": [
+        {
+          "name": "rig",
+          "type": "entt::entity",
+          "desc": "entity with Rig and RigPose"
+        },
+        {
+          "name": "name",
+          "type": "std::string",
+          "desc": "left leg, right leg, left arm, right arm"
+        },
+        {
+          "name": "joints",
+          "type": "std::vector<int>",
+          "desc": "root to tip"
+        },
+        {
+          "name": "pole_rest",
+          "type": "glm::vec3",
+          "desc": "where inner joints point at rest; zero: no pole"
+        },
+        {
+          "name": "limits",
+          "type": "bool",
+          "desc": "clamp to the rig limits (default true)"
+        },
+        {
+          "name": "yield",
+          "type": "bool",
+          "desc": "limits give way when the tip misses"
+        },
+        {
+          "name": "solved",
+          "type": "bool",
+          "desc": "last tick"
+        },
+        {
+          "name": "iterations",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "position_error",
+          "type": "float",
+          "desc": "m"
+        },
+        {
+          "name": "rotation_error",
+          "type": "float",
+          "desc": "radians"
+        },
+        {
+          "name": "limit_excess",
+          "type": "float",
+          "desc": "radians the limits took away, worst joint"
+        },
+        {
+          "name": "yielded",
+          "type": "bool",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "Created by GaitFootIK (legs) and GaitHandIK (arms) on their first tick; destroyed by GaitRoutes at each route start."
+    },
+    {
+      "name": "IKTarget",
+      "kind": "component",
+      "file": "src/logic/agents/ik.h",
+      "summary": "What a system wants from a chain; any number per chain, highest priority wins, equal priorities blend by weight.",
+      "fields": [
+        {
+          "name": "chain",
+          "type": "entt::entity",
+          "desc": "the IKChain entity"
+        },
+        {
+          "name": "position",
+          "type": "glm::vec3",
+          "desc": "world, of the tip joint's anchor"
+        },
+        {
+          "name": "rotation",
+          "type": "glm::quat",
+          "desc": "world, of the tip segment"
+        },
+        {
+          "name": "use_rotation",
+          "type": "bool",
+          "desc": "default true"
+        },
+        {
+          "name": "pole",
+          "type": "glm::vec3",
+          "desc": "world direction; zero: the chain's rest pole"
+        },
+        {
+          "name": "weight",
+          "type": "float",
+          "desc": "default 1; under 1 blends with the current pose"
+        },
+        {
+          "name": "priority",
+          "type": "int",
+          "desc": "default 0"
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "desc": "default true"
+        },
+        {
+          "name": "owner",
+          "type": "std::string",
+          "desc": "the system that updates it"
+        }
+      ],
+      "lifecycle": "Created by GaitFootIK and GaitHandIK; never consumed by Fabrik; destroyed by GaitRoutes at each route start."
+    },
+    {
+      "name": "GroundField",
+      "kind": "context",
+      "file": "src/logic/agents/ground_field.h",
+      "summary": "The ground as a density function (std::shared_ptr<GroundField>): what the kinematic walk plants its feet on and the terrain walker measures heights from. PlaneField (tilted plane) or TerrainField (marching cubes, cached blocks).",
+      "fields": [
+        {
+          "name": "density(p)",
+          "type": "float",
+          "desc": "> 0 inside"
+        },
+        {
+          "name": "below(from, distance)",
+          "type": "std::optional<Hit>",
+          "desc": "first surface straight below"
+        },
+        {
+          "name": "top(x, z)",
+          "type": "std::optional<Hit>",
+          "desc": "highest surface"
+        },
+        {
+          "name": "height(x, z, from_y, fallback)",
+          "type": "float",
+          "desc": "helper on below"
+        },
+        {
+          "name": "version",
+          "type": "uint64_t",
+          "desc": "changes of the ground: planted feet are fitted again"
+        }
+      ],
+      "lifecycle": "insert_or_assign by GroundPlane or GroundTerrain in preinit; groundField() emplaces a level PlaneField when none exists; copied into HumanBot::ground by AgentFactory."
+    },
+    {
+      "name": "GaitCommand",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "summary": "What the kinematic walker is asked to do.",
+      "fields": [
+        {
+          "name": "speed",
+          "type": "float",
+          "desc": "m/s horizontal, default 1.36"
+        },
+        {
+          "name": "heading",
+          "type": "float",
+          "desc": "radians (degrees in JSON), 0 toward -z"
+        },
+        {
+          "name": "start",
+          "type": "glm::vec2",
+          "desc": "x, z of the first tick"
+        }
+      ],
+      "lifecycle": "From the scene or get_or_emplace by the gait systems; GaitRoutes rewrites start and heading per route."
+    },
+    {
+      "name": "GaitParams",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "summary": "The gait's laws and shapes (about 80 parameters: stride law, stance shares, rockers, swing, pelvis, trunk, arms, command following, slope slowdown, balance, scrambling, hands). Angles in radians (degrees in JSON for the angle keys).",
+      "fields": [
+        {
+          "name": "step_factor, step_exponent, max_stride_time",
+          "type": "float",
+          "desc": "step length law"
+        },
+        {
+          "name": "stance_share, stance_share_rate, reference_speed",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "flat_start, heel_off, strike_angle, toe_angle",
+          "type": "float",
+          "desc": "stance rockers"
+        },
+        {
+          "name": "swing_lift, swing_clearance, swing_level, replan_until",
+          "type": "float",
+          "desc": "swing"
+        },
+        {
+          "name": "yield_limits",
+          "type": "bool",
+          "desc": "a planted foot comes before a joint limit (default true)"
+        },
+        {
+          "name": "slope_slowdown, slope_speed_floor, step_rise, look_ahead",
+          "type": "float",
+          "desc": "speed on slopes"
+        },
+        {
+          "name": "scramble",
+          "type": "bool",
+          "desc": "GaitHandIK and the lowered trunk on steep ground"
+        },
+        {
+          "name": "hand_*, trunk_*, scramble_*",
+          "type": "float",
+          "desc": "scrambling"
+        }
+      ],
+      "lifecycle": "From the scene (a subset of keys parsed) or get_or_emplace by the gait systems."
+    },
+    {
+      "name": "GaitState",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "summary": "The gait's running state on the rig entity: clock, phase, followed speed and heading, reference point, this tick's gait laws, slope, the two FootStates and two HandStates, scrambling state.",
+      "fields": [
+        {
+          "name": "started, feet_ready, hands_ready",
+          "type": "bool",
+          "desc": "first-tick initialisations done"
+        },
+        {
+          "name": "time, phase",
+          "type": "double, float",
+          "desc": "phase 0 at the left heel strike"
+        },
+        {
+          "name": "speed, heading, wanted_speed, moving",
+          "type": "",
+          "desc": "command followed"
+        },
+        {
+          "name": "centre",
+          "type": "glm::vec3",
+          "desc": "reference point on the ground"
+        },
+        {
+          "name": "leg_length, reach, fold, step_length, stride_time, stance_share, amplitude, omega, capture_offset, sway",
+          "type": "float",
+          "desc": "gait laws"
+        },
+        {
+          "name": "slope_pitch, slope_roll, steepness, lean",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "hip_centre, pivot, com_target",
+          "type": "",
+          "desc": "pelvis placement before GaitBalance"
+        },
+        {
+          "name": "foot",
+          "type": "std::array<FootState,2>",
+          "desc": "prints, contact, rockers, chain and target entities"
+        },
+        {
+          "name": "hand",
+          "type": "std::array<HandState,2>",
+          "desc": "holds, contact, chain and target entities"
+        },
+        {
+          "name": "low, tilt, forward, shoulder_gap, uphill, trunk_reach",
+          "type": "",
+          "desc": "scrambling"
+        },
+        {
+          "name": "ground_version",
+          "type": "uint64_t",
+          "desc": "GroundField::version seen"
+        }
+      ],
+      "lifecycle": "get_or_emplace by the gait systems; emplace_or_replace by GaitRoutes at each route start."
+    },
+    {
+      "name": "BalanceState",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "summary": "Written by GaitBalance: centre of mass, its velocity and extrapolation, crouch, hip offset, support polygon and margins.",
+      "fields": [
+        {
+          "name": "valid",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "com, velocity, xcom",
+          "type": "glm::vec3",
+          "desc": ""
+        },
+        {
+          "name": "ground, lead, error",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "iterations",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "crouch, bias, deficit, wanted, lift, lift_room, lift_room_step",
+          "type": "float",
+          "desc": "hip height control"
+        },
+        {
+          "name": "offset",
+          "type": "glm::vec3",
+          "desc": "hips from where GaitBase put them"
+        },
+        {
+          "name": "support",
+          "type": "std::vector<glm::vec2>",
+          "desc": "convex hull of prints and planted palms"
+        },
+        {
+          "name": "outside, lateral_margin",
+          "type": "float",
+          "desc": ""
+        },
+        {
+          "name": "captured, capture_error",
+          "type": "bool, float",
+          "desc": "heel strike check"
+        }
+      ],
+      "lifecycle": "get_or_emplace by GaitBalance; read by GaitBase, GaitFootIK, GaitHandIK, GaitChecks on the next tick; removed by GaitRoutes at a route start."
+    },
+    {
+      "name": "GaitReport",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "summary": "GaitChecks' measures of the kinematic walk: this tick's and the worst since `settle` seconds (contact, penetration, slip, sole angle, limit excess, IK residuals, capture, support, hands).",
+      "fields": [
+        {
+          "name": "settle",
+          "type": "double",
+          "desc": "seconds, default 2"
+        },
+        {
+          "name": "ticks, steps, yielded",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "*_error / max_*",
+          "type": "float",
+          "desc": "this tick and worst since settle"
+        },
+        {
+          "name": "worst_joint",
+          "type": "int",
+          "desc": "furthest outside the body file's limits"
+        },
+        {
+          "name": "mean_speed",
+          "type": "float",
+          "desc": "m/s of the centre of mass since settle"
+        },
+        {
+          "name": "planted, is_planted, hand_planted, hand_is_planted",
+          "type": "arrays",
+          "desc": "where sole and palm points were planted"
+        }
+      ],
+      "lifecycle": "get_or_emplace by GaitChecks; partly reset by GaitRoutes; read by tests and tools."
+    },
+    {
+      "name": "WalkRoutes",
+      "kind": "component",
+      "file": "src/logic/agents/walk_routes.h",
+      "summary": "Slope band of a walker's episodes on uneven ground: spawn points and target directions are drawn until the ground along the path stays inside it.",
+      "fields": [
+        {
+          "name": "up, down, across",
+          "type": "float",
+          "desc": "radians (degrees in JSON; defaults 20, 7, 12)"
+        },
+        {
+          "name": "length",
+          "type": "float",
+          "desc": "m of path in the band, default 12"
+        },
+        {
+          "name": "half_width",
+          "type": "float",
+          "desc": "m each side, default 1"
+        },
+        {
+          "name": "clear",
+          "type": "float",
+          "desc": "m around a spawn point, default 1.5"
+        },
+        {
+          "name": "centre",
+          "type": "glm::vec2",
+          "desc": "spawn disc centre"
+        },
+        {
+          "name": "spawn_radius",
+          "type": "float",
+          "desc": "default 1000"
+        },
+        {
+          "name": "direction_tries, spawn_tries",
+          "type": "int",
+          "desc": "96, 20000"
+        }
+      ],
+      "lifecycle": "From the scene on the HumanBotSpawn entity; copied into HumanBot::routes by AgentFactory; read by GaitRoutes."
+    },
+    {
+      "name": "GaitRoute",
+      "kind": "component",
+      "file": "src/logic/agents/walk_routes.h",
+      "summary": "The route the kinematic walker is recording (GaitRoutes).",
+      "fields": [
+        {
+          "name": "episode",
+          "type": "int",
+          "desc": "routes started"
+        },
+        {
+          "name": "found",
+          "type": "bool",
+          "desc": "drawn in the band"
+        },
+        {
+          "name": "from, direction",
+          "type": "glm::vec3",
+          "desc": ""
+        },
+        {
+          "name": "start_tick, warm_ticks",
+          "type": "uint64_t",
+          "desc": "recorded from start_tick + warm_ticks"
+        }
+      ],
+      "lifecycle": "get_or_emplace by GaitRoutes on the rig entity."
+    },
+    {
+      "name": "SphereAgent",
+      "kind": "component",
+      "file": "src/logic/agents/sphere_roller.h",
+      "summary": "The sphere roller agent next to the sphere's Transform and RigidBody: task settings and episode state.",
+      "fields": [
+        {
+          "name": "behavior",
+          "type": "std::string",
+          "desc": "default SphereRoller"
+        },
+        {
+          "name": "max_torque",
+          "type": "float",
+          "desc": "N m per action unit, 20"
+        },
+        {
+          "name": "speed_range",
+          "type": "glm::vec2",
+          "desc": "0.5..3 m/s"
+        },
+        {
+          "name": "stop_chance",
+          "type": "float",
+          "desc": "0.1"
+        },
+        {
+          "name": "turn_rate, acceleration",
+          "type": "float",
+          "desc": "0.7 rad/s, 0.75 m/s2"
+        },
+        {
+          "name": "goal_interval",
+          "type": "glm::vec2",
+          "desc": "2..6 s"
+        },
+        {
+          "name": "max_goal_turn",
+          "type": "float",
+          "desc": "2.1 rad"
+        },
+        {
+          "name": "home_radius",
+          "type": "float",
+          "desc": "30 m, 0 off"
+        },
+        {
+          "name": "bounds",
+          "type": "float",
+          "desc": "55 m, 0 off"
+        },
+        {
+          "name": "fall_depth",
+          "type": "float",
+          "desc": "100 m"
+        },
+        {
+          "name": "spawn_radius, spawn_spacing",
+          "type": "float",
+          "desc": "10, 0"
+        },
+        {
+          "name": "stagger",
+          "type": "bool",
+          "desc": "true"
+        },
+        {
+          "name": "reward_scale",
+          "type": "float",
+          "desc": "1 m/s"
+        },
+        {
+          "name": "probe_distance",
+          "type": "float",
+          "desc": "1 m"
+        },
+        {
+          "name": "max_decisions",
+          "type": "int",
+          "desc": "600"
+        },
+        {
+          "name": "steered",
+          "type": "bool",
+          "desc": "a player sets the goal"
+        },
+        {
+          "name": "home, heading, speed, goal_heading, goal_speed, goal_timer",
+          "type": "",
+          "desc": "live target and goal"
+        },
+        {
+          "name": "decision_target, decision_heading, has_decision",
+          "type": "",
+          "desc": "target of the last observation"
+        },
+        {
+          "name": "torque",
+          "type": "glm::vec3",
+          "desc": "held over the window"
+        },
+        {
+          "name": "reward_sum, error_sum, reward_ticks, decisions",
+          "type": "",
+          "desc": "window and episode counters"
+        },
+        {
+          "name": "ended, out_of_bounds, pending_reset",
+          "type": "bool",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "From the scene (registerComponent SphereAgent); state reset by resetSphereEpisode."
+    },
+    {
+      "name": "PursuitDot",
+      "kind": "component",
+      "file": "src/logic/agents/pursuit.h",
+      "summary": "A chaser or a runner of the pursuit fixture, next to an AgentIO component.",
+      "fields": [
+        {
+          "name": "chaser",
+          "type": "bool",
+          "desc": ""
+        },
+        {
+          "name": "position, velocity",
+          "type": "glm::vec2",
+          "desc": "x, z"
+        },
+        {
+          "name": "yaw",
+          "type": "float",
+          "desc": "0 looks down -z"
+        },
+        {
+          "name": "stamina",
+          "type": "float",
+          "desc": "0..1"
+        },
+        {
+          "name": "speed, turn, sprint",
+          "type": "float, float, bool",
+          "desc": "held action"
+        },
+        {
+          "name": "phase",
+          "type": "int",
+          "desc": "runner's decision phase"
+        },
+        {
+          "name": "decisions",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "reward",
+          "type": "double",
+          "desc": "since the last decision"
+        },
+        {
+          "name": "nearest",
+          "type": "float",
+          "desc": "chaser: nearest runner at the last decision"
+        },
+        {
+          "name": "catches",
+          "type": "int",
+          "desc": ""
+        },
+        {
+          "name": "fresh, caught, ended",
+          "type": "bool",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "Created by Pursuit (populate, births) and PursuitObserve (RESET); runners destroyed when caught or old."
+    },
+    {
+      "name": "PursuitField",
+      "kind": "context",
+      "file": "src/logic/agents/pursuit.h",
+      "summary": "Pursuit's world context: the params and counters.",
+      "fields": [
+        {
+          "name": "params",
+          "type": "PursuitParams",
+          "desc": "field, chasers, runners, catch_radius, speed, sprint, turn_rate, stamina, decisions, runner_every, alive_reward, others, runners_still, approach_reward"
+        },
+        {
+          "name": "windows",
+          "type": "uint64_t",
+          "desc": "Observe phases"
+        },
+        {
+          "name": "catches, births",
+          "type": "uint64_t",
+          "desc": ""
+        }
+      ],
+      "lifecycle": "Emplaced by Pursuit::preinit."
+    },
+    {
+      "name": "ContactRecorderHandle",
+      "kind": "context",
+      "file": "src/logic/agents/humanbot_formulas.cpp",
+      "summary": "Internal (anonymous namespace): holds the ContactImpulseListener that records Jolt's solved contact impulses of each step for EnergyFormulas.",
+      "fields": [
+        {
+          "name": "recorder",
+          "type": "std::shared_ptr<ContactRecorder>",
+          "desc": "reports of the last step"
+        }
+      ],
+      "lifecycle": "Emplaced by EnergyFormulas on its first tick; lives with the world."
+    }
+  ]
+}
