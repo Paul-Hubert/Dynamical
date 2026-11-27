@@ -114,7 +114,6 @@ Every system, component and source folder of the engine: how it works, what it r
 
 | System | Scope | Summary | Reads | Writes | Scenes |
 |---|---|---|---|---|---|
-| [Terrain](systems/Terrain.md) | Host | Meshes chunk densities with the marching cubes compute shader into per-slot GPU vertex buffers and indirect draws, reads triangle counts back for the ray tracing, and destroys chunks marked for destruction. | [Context](components/Context.md), [ChunkC](components/ChunkC.md), [ChunkVolume](components/ChunkVolume.md), [ChunkDestroying](components/ChunkDestroying.md), [ChunkGenerating](components/ChunkGenerating.md), [Camera](components/Camera.md), [RenderSettings](components/RenderSettings.md) | [TerrainBuffers](components/TerrainBuffers.md), [ChunkMeshPending](components/ChunkMeshPending.md), [ChunkGPU](components/ChunkGPU.md), [ChunkReady](components/ChunkReady.md), [ChunkTriangles](components/ChunkTriangles.md) | animal_terrain_view, animals_gait, animals_test, base, forest, forest_herds (+16) |
 | [pass.animals](systems/pass.animals.md) | Pass | Draws every Transform + Animal + AnimalPose entity with the skinned meshes of the animal library (joint matrices in a storage buffer per frame); with ray tracing skins the nearest animals in compute for their shadows (RayAnimals). | [Transform](components/Transform.md), [Animal](components/Animal.md), [AnimalPose](components/AnimalPose.md), [AnimalLibrary](components/AnimalLibrary.md), [Executor](components/Executor.md), [RenderSettings](components/RenderSettings.md), [Camera](components/Camera.md), [VRInput](components/VRInput.md), [VRRig](components/VRRig.md) | [AnimalStats](components/AnimalStats.md), [RayAnimals](components/RayAnimals.md) |  |
 | [pass.grass](systems/pass.grass.md) | Pass | Draws the chunks again as a shell at the top of the grass whose fragments look the view ray up in baked rays of ten plant kinds; bakes and uploads the per-chunk grass top height maps. | [Settings](components/Settings.md), [TerrainBuffers](components/TerrainBuffers.md), [SoilLayers](components/SoilLayers.md), [ChunkC](components/ChunkC.md), [ChunkGPU](components/ChunkGPU.md), [ChunkReady](components/ChunkReady.md) | [RenderSettings](components/RenderSettings.md) |  |
 | [pass.model](systems/pass.model.md) | Pass | Draws every Transform + ModelRenderable entity with the glTF mesh of its ModelC entity; creates material descriptor sets and gives models to the rays in update. | [ModelRenderable](components/ModelRenderable.md), [Transform](components/Transform.md), [RenderSettings](components/RenderSettings.md) | [ModelC](components/ModelC.md), [RayMeshes](components/RayMeshes.md) |  |
@@ -154,6 +153,7 @@ Every system, component and source folder of the engine: how it works, what it r
 | [PlayerModels](systems/PlayerModels.md) | Host | Gives a box ModelRenderable to Hand and Prop entities that have none. | [Hand](components/Hand.md), [Prop](components/Prop.md) | [ModelManager](components/ModelManager.md), [ModelC](components/ModelC.md), [ModelRenderable](components/ModelRenderable.md) | player_deer, player_fps, player_horse, player_vr |
 | [SandboxWatch](systems/SandboxWatch.md) | Host | Orbits the desktop camera round a living animal of sandbox world 0, or tours from animal to animal of alternating species. | [Worlds](components/Worlds.md), [Sandbox](components/Sandbox.md), [SandboxAnimal](components/SandboxAnimal.md), [AnimalBot](components/AnimalBot.md) | [Camera](components/Camera.md) | sandbox_view |
 | [SphereView](systems/SphereView.md) | Host | Follow camera, velocity bars, rotation dots and a panel for one world's sphere roller. | [Worlds](components/Worlds.md), [SphereAgent](components/SphereAgent.md), [RigidBody](components/RigidBody.md), [PhysicsPose](components/PhysicsPose.md), [PhysicsWorld](components/PhysicsWorld.md), [AgentIO](components/AgentIO.md), [WorldStepperState](components/WorldStepperState.md), [PolicySources](components/PolicySources.md) | [Camera](components/Camera.md), [ModelManager](components/ModelManager.md), [ModelC](components/ModelC.md), [Transform](components/Transform.md), [ModelRenderable](components/ModelRenderable.md) | sphere_view, sphere_view_heuristic, vr_roller, wheel_view |
+| [Terrain](systems/Terrain.md) | Host | Meshes pending chunks with the marching cubes compute shader (nearest first, a few a frame), manages vertex buffer slots and indirect draws, reads back triangle counts, and destroys chunks marked ChunkDestroying. | [Context](components/Context.md), [RenderSettings](components/RenderSettings.md), [Camera](components/Camera.md), [ChunkC](components/ChunkC.md), [ChunkVolume](components/ChunkVolume.md), [ChunkDestroying](components/ChunkDestroying.md), [ChunkGenerating](components/ChunkGenerating.md) | [TerrainBuffers](components/TerrainBuffers.md), [ChunkMeshPending](components/ChunkMeshPending.md), [ChunkGPU](components/ChunkGPU.md), [ChunkReady](components/ChunkReady.md), [ChunkTriangles](components/ChunkTriangles.md) | animal_terrain_view, animals_gait, animals_test, base, forest, forest_herds (+16) |
 | [Time](systems/Time.md) | Host | Advances the legacy game calendar (Time) with a pause key and speed panel, and shows the frame time. |  | [Time](components/Time.md), [Input](components/Input.md) | animal_terrain_view, animals_gait, animals_test, base, forest, forest_herds (+13) |
 | [UI](systems/UI.md) | Host | Feeds ImGui from Input and starts the ImGui frame; hides clicks from the scene while ImGui wants the mouse. | [RunArgs](components/RunArgs.md) | [Input](components/Input.md) | animal_demo_view, animal_terrain_view, animal_view, animals_gait, animals_test, base (+25) |
 | [VRControl](systems/VRControl.md) | Host | VR stick locomotion and turning of the play area, trigger box throws, and kinematic box hands following the controllers. | [VRInput](components/VRInput.md), [TerrainGenerator](components/TerrainGenerator.md) | [VRHands](components/VRHands.md), [VRRig](components/VRRig.md), [ModelManager](components/ModelManager.md), [ModelC](components/ModelC.md), [Transform](components/Transform.md), [ModelRenderable](components/ModelRenderable.md), [RigidBody](components/RigidBody.md) | animals_gait, animals_test, base, forest, forest_herds, vegetation_test (+1) |
@@ -206,7 +206,7 @@ Every system, component and source folder of the engine: how it works, what it r
 | [Context](components/Context.md) | context | `src/renderer/context/context.h` | 3 | 1 |
 | [ControllersInput](components/ControllersInput.md) | component | `src/logic/player/generic_input.h` | 6 | 2 |
 | [DesktopView](components/DesktopView.md) | tag | `src/logic/player/player.h` | 4 | 1 |
-| [Executor](components/Executor.md) | component |  | 8 | 0 |
+| [Executor](components/Executor.md) | context | `src/view/game.cpp` | 8 | 0 |
 | [FixedStepClock](components/FixedStepClock.md) | context | `src/physics/physics_sys.h` | 0 | 2 |
 | [FixedSteps](components/FixedSteps.md) | context | `src/physics/physics_sys.h` | 1 | 6 |
 | [ForestField](components/ForestField.md) | context | `src/logic/vegetation/forest.h` | 2 | 1 |
@@ -312,15 +312,40 @@ Every system, component and source folder of the engine: how it works, what it r
 
 ## Folders
 
+- [src/logic/agents](folders/src-logic-agents.md)
 - [src/logic/animals](folders/src-logic-animals.md)
+- [src/logic/components](folders/src-logic-components.md)
+- [src/logic/grass](folders/src-logic-grass.md)
+- [src/logic/lighting](folders/src-logic-lighting.md)
 - [src/logic/player](folders/src-logic-player.md)
 - [src/logic/sandbox](folders/src-logic-sandbox.md)
+- [src/logic/settings](folders/src-logic-settings.md)
+- [src/logic/sky](folders/src-logic-sky.md)
+- [src/logic/systems](folders/src-logic-systems.md)
+- [src/logic/terrain](folders/src-logic-terrain.md)
+- [src/logic/vegetation](folders/src-logic-vegetation.md)
+- [src/logic](folders/src-logic.md)
 - [src/mlagents](folders/src-mlagents.md)
+- [src/onnx](folders/src-onnx.md)
+- [src/physics](folders/src-physics.md)
+- [src/renderer/classic_render](folders/src-renderer-classic_render.md)
+- [src/renderer/context](folders/src-renderer-context.md)
+- [src/renderer/lighting](folders/src-renderer-lighting.md)
+- [src/renderer/model](folders/src-renderer-model.md)
+- [src/renderer/passes](folders/src-renderer-passes.md)
+- [src/renderer/shaders/include](folders/src-renderer-shaders-include.md)
+- [src/renderer/shaders](folders/src-renderer-shaders.md)
+- [src/renderer/terrain](folders/src-renderer-terrain.md)
+- [src/renderer/util](folders/src-renderer-util.md)
+- [src/renderer/vr_render](folders/src-renderer-vr_render.md)
+- [src/renderer](folders/src-renderer.md)
+- [src/scene](folders/src-scene.md)
 - [src/train](folders/src-train.md)
 - [src/util](folders/src-util.md)
 - [src/view/components](folders/src-view-components.md)
 - [src/view/systems](folders/src-view-systems.md)
 - [src/view](folders/src-view.md)
+- [src (top level)](folders/src.md)
 
 ## Scenes and their systems
 

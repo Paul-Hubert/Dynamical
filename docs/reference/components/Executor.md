@@ -5,11 +5,15 @@
 | | |
 |---|---|
 | Kind | context |
-| Defined in | not found in src/ |
+| Defined in | `src/view/game.cpp` |
 | Read only by | 8 system(s) |
 | Written by | 0 system(s) |
 
-_Not described in docs/reference/data/ yet: only its accesses are known._
+The taskflow `tf::Executor` shared by the host (context variable): chunk generation, terrain collider meshing, species loading and the parallel recording of the two render targets run on its workers.
+
+## Lifecycle
+
+emplaced by the host (Game / ScenarioRunner) before the systems' init; lives as long as the registry.
 
 ## Systems that touch it
 

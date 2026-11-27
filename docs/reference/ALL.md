@@ -114,7 +114,6 @@ Every system, component and source folder of the engine: how it works, what it r
 
 | System | Scope | Summary | Reads | Writes | Scenes |
 |---|---|---|---|---|---|
-| [Terrain](#terrain) | Host | Meshes chunk densities with the marching cubes compute shader into per-slot GPU vertex buffers and indirect draws, reads triangle counts back for the ray tracing, and destroys chunks marked for destruction. | [Context](#context), [ChunkC](#chunkc), [ChunkVolume](#chunkvolume), [ChunkDestroying](#chunkdestroying), [ChunkGenerating](#chunkgenerating), [Camera](#camera), [RenderSettings](#rendersettings) | [TerrainBuffers](#terrainbuffers), [ChunkMeshPending](#chunkmeshpending), [ChunkGPU](#chunkgpu), [ChunkReady](#chunkready), [ChunkTriangles](#chunktriangles) | animal_terrain_view, animals_gait, animals_test, base, forest, forest_herds (+16) |
 | [pass.animals](#passanimals) | Pass | Draws every Transform + Animal + AnimalPose entity with the skinned meshes of the animal library (joint matrices in a storage buffer per frame); with ray tracing skins the nearest animals in compute for their shadows (RayAnimals). | [Transform](#transform), [Animal](#animal), [AnimalPose](#animalpose), [AnimalLibrary](#animallibrary), [Executor](#executor), [RenderSettings](#rendersettings), [Camera](#camera), [VRInput](#vrinput), [VRRig](#vrrig) | [AnimalStats](#animalstats), [RayAnimals](#rayanimals) |  |
 | [pass.grass](#passgrass) | Pass | Draws the chunks again as a shell at the top of the grass whose fragments look the view ray up in baked rays of ten plant kinds; bakes and uploads the per-chunk grass top height maps. | [Settings](#settings), [TerrainBuffers](#terrainbuffers), [SoilLayers](#soillayers), [ChunkC](#chunkc), [ChunkGPU](#chunkgpu), [ChunkReady](#chunkready) | [RenderSettings](#rendersettings) |  |
 | [pass.model](#passmodel) | Pass | Draws every Transform + ModelRenderable entity with the glTF mesh of its ModelC entity; creates material descriptor sets and gives models to the rays in update. | [ModelRenderable](#modelrenderable), [Transform](#transform), [RenderSettings](#rendersettings) | [ModelC](#modelc), [RayMeshes](#raymeshes) |  |
@@ -126,7 +125,7 @@ Every system, component and source folder of the engine: how it works, what it r
 | [renderer.frame](#rendererframe) | Pass | Owns the Vulkan context, the lighting stages and both targets; builds the passes a scene lists, waits the frame fence, runs the main-thread updates, submits transfer, compute and graphics, records the two targets in parallel. | [Graphics](#graphics), [RunArgs](#runargs), [Settings](#settings), [FrameClock](#frameclock), [Executor](#executor) | [Context](#context), [ModelManager](#modelmanager), [RenderSettings](#rendersettings), [ModelC](#modelc) |  |
 | [renderer.headset](#rendererheadset) | Pass | Headset target: polls OpenXR events, waits and begins the XR frame, syncs the controller actions into VRInput, fills one ViewUBO per eye from the views and the VRRig, records every eye, ends the frame. | [RenderSettings](#rendersettings) | [VRRig](#vrrig), [VRInput](#vrinput) |  |
 | [renderer.lights](#rendererlights) | Pass | Fills the LightsUBO of the frame (binding 3): the sun or moon, the sky colours, the open-sky probe light and the 8 point lights nearest a viewer. | [PointLight](#pointlight), [Transform](#transform), [Camera](#camera), [VRInput](#vrinput), [VRRig](#vrrig), [RenderSettings](#rendersettings) | [Sky](#sky) |  |
-| [renderer.model_manager](systems/renderer.model_manager.md) | Pass | Context variable that loads a glTF file (or a code-built mesh) once onto its own entity holding a ModelC, and hands the entity out by path. | [Context](#context) | [ModelC](#modelc) |  |
+| [renderer.model_manager](#renderermodel_manager) | Pass | Context variable that loads a glTF file (or a code-built mesh) once onto its own entity holding a ModelC, and hands the entity out by path. | [Context](#context) | [ModelC](#modelc) |  |
 | [renderer.plant_volumes](#rendererplant_volumes) | Pass | With ray tracing: bakes, a few slices a frame, three 3D textures (density, colour, normal) per plant species from its acceleration structure placed alone in the frame's scene; publishes them for far plants in the rays and on screen. | [RenderSettings](#rendersettings), [VegetationLibrary](#vegetationlibrary) | [PlantVolumeSet](#plantvolumeset), [RayPlantMeshes](#rayplantmeshes), [RayMeshes](#raymeshes), [RayBake](#raybake), [LightingStats](#lightingstats) |  |
 | [renderer.probes](#rendererprobes) | Pass | With ray tracing: gives each lit chunk with a surface a brick of 65^3 irradiance probes and spends a ray budget a frame tracing them (new bricks first, torches, then by schedule) in the compute commands. | [RenderSettings](#rendersettings), [Camera](#camera), [VRInput](#vrinput), [VRRig](#vrrig), [ChunkC](#chunkc), [ChunkVolume](#chunkvolume), [ChunkLit](#chunklit), [ChunkDestroying](#chunkdestroying), [VegetationLibrary](#vegetationlibrary), [Plant](#plant), [Transform](#transform), [PointLight](#pointlight) | [LightingStats](#lightingstats) |  |
 | [renderer.ray_scene](#rendererray_scene) | Pass | With ray tracing: builds a bottom level structure per chunk, per mesh the passes give, per shadow-casting animal (refitted), and the top level structure every frame in the compute commands, with the geometry table shaders read. | [RayAnimals](#rayanimals), [RayPlantMeshes](#rayplantmeshes), [TerrainBuffers](#terrainbuffers), [RenderSettings](#rendersettings), [Camera](#camera), [VRInput](#vrinput), [VRRig](#vrrig), [ChunkC](#chunkc), [ChunkGPU](#chunkgpu), [ChunkTriangles](#chunktriangles), [ChunkReady](#chunkready), [ChunkDestroying](#chunkdestroying), [Transform](#transform), [Plant](#plant), [ModelRenderable](#modelrenderable), [ModelC](#modelc), [RigidBody](#rigidbody) | [LightingStats](#lightingstats), [RayMeshes](#raymeshes), [RayBake](#raybake), [ChunkLit](#chunklit), [PlantRayTransforms](#plantraytransforms), [PlantInRays](#plantinrays) |  |
@@ -154,6 +153,7 @@ Every system, component and source folder of the engine: how it works, what it r
 | [PlayerModels](#playermodels) | Host | Gives a box ModelRenderable to Hand and Prop entities that have none. | [Hand](#hand), [Prop](#prop) | [ModelManager](#modelmanager), [ModelC](#modelc), [ModelRenderable](#modelrenderable) | player_deer, player_fps, player_horse, player_vr |
 | [SandboxWatch](#sandboxwatch) | Host | Orbits the desktop camera round a living animal of sandbox world 0, or tours from animal to animal of alternating species. | [Worlds](#worlds), [Sandbox](#sandbox), [SandboxAnimal](#sandboxanimal), [AnimalBot](#animalbot) | [Camera](#camera) | sandbox_view |
 | [SphereView](#sphereview) | Host | Follow camera, velocity bars, rotation dots and a panel for one world's sphere roller. | [Worlds](#worlds), [SphereAgent](#sphereagent), [RigidBody](#rigidbody), [PhysicsPose](#physicspose), [PhysicsWorld](#physicsworld), [AgentIO](#agentio), [WorldStepperState](#worldstepperstate), [PolicySources](#policysources) | [Camera](#camera), [ModelManager](#modelmanager), [ModelC](#modelc), [Transform](#transform), [ModelRenderable](#modelrenderable) | sphere_view, sphere_view_heuristic, vr_roller, wheel_view |
+| [Terrain](#terrain) | Host | Meshes pending chunks with the marching cubes compute shader (nearest first, a few a frame), manages vertex buffer slots and indirect draws, reads back triangle counts, and destroys chunks marked ChunkDestroying. | [Context](#context), [RenderSettings](#rendersettings), [Camera](#camera), [ChunkC](#chunkc), [ChunkVolume](#chunkvolume), [ChunkDestroying](#chunkdestroying), [ChunkGenerating](#chunkgenerating) | [TerrainBuffers](#terrainbuffers), [ChunkMeshPending](#chunkmeshpending), [ChunkGPU](#chunkgpu), [ChunkReady](#chunkready), [ChunkTriangles](#chunktriangles) | animal_terrain_view, animals_gait, animals_test, base, forest, forest_herds (+16) |
 | [Time](#time) | Host | Advances the legacy game calendar (Time) with a pause key and speed panel, and shows the frame time. |  | [Time](#time), [Input](#input) | animal_terrain_view, animals_gait, animals_test, base, forest, forest_herds (+13) |
 | [UI](#ui) | Host | Feeds ImGui from Input and starts the ImGui frame; hides clicks from the scene while ImGui wants the mouse. | [RunArgs](#runargs) | [Input](#input) | animal_demo_view, animal_terrain_view, animal_view, animals_gait, animals_test, base (+25) |
 | [VRControl](#vrcontrol) | Host | VR stick locomotion and turning of the play area, trigger box throws, and kinematic box hands following the controllers. | [VRInput](#vrinput), [TerrainGenerator](#terraingenerator) | [VRHands](#vrhands), [VRRig](#vrrig), [ModelManager](#modelmanager), [ModelC](#modelc), [Transform](#transform), [ModelRenderable](#modelrenderable), [RigidBody](#rigidbody) | animals_gait, animals_test, base, forest, forest_herds, vegetation_test (+1) |
@@ -206,7 +206,7 @@ Every system, component and source folder of the engine: how it works, what it r
 | [Context](#context) | context | `src/renderer/context/context.h` | 3 | 1 |
 | [ControllersInput](#controllersinput) | component | `src/logic/player/generic_input.h` | 6 | 2 |
 | [DesktopView](#desktopview) | tag | `src/logic/player/player.h` | 4 | 1 |
-| [Executor](#executor) | component |  | 8 | 0 |
+| [Executor](#executor) | context | `src/view/game.cpp` | 8 | 0 |
 | [FixedStepClock](#fixedstepclock) | context | `src/physics/physics_sys.h` | 0 | 2 |
 | [FixedSteps](#fixedsteps) | context | `src/physics/physics_sys.h` | 1 | 6 |
 | [ForestField](#forestfield) | context | `src/logic/vegetation/forest.h` | 2 | 1 |
@@ -312,15 +312,40 @@ Every system, component and source folder of the engine: how it works, what it r
 
 ## Folders
 
+- [src/logic/agents](#srclogicagents)
 - [src/logic/animals](#srclogicanimals)
+- [src/logic/components](#srclogiccomponents)
+- [src/logic/grass](#srclogicgrass)
+- [src/logic/lighting](#srclogiclighting)
 - [src/logic/player](#srclogicplayer)
 - [src/logic/sandbox](#srclogicsandbox)
+- [src/logic/settings](#srclogicsettings)
+- [src/logic/sky](#srclogicsky)
+- [src/logic/systems](#srclogicsystems)
+- [src/logic/terrain](#srclogicterrain)
+- [src/logic/vegetation](#srclogicvegetation)
+- [src/logic](#srclogic)
 - [src/mlagents](#srcmlagents)
+- [src/onnx](#srconnx)
+- [src/physics](#srcphysics)
+- [src/renderer/classic_render](#srcrendererclassic_render)
+- [src/renderer/context](#srcrenderercontext)
+- [src/renderer/lighting](#srcrendererlighting)
+- [src/renderer/model](#srcrenderermodel)
+- [src/renderer/passes](#srcrendererpasses)
+- [src/renderer/shaders/include](#srcrenderershadersinclude)
+- [src/renderer/shaders](#srcrenderershaders)
+- [src/renderer/terrain](#srcrendererterrain)
+- [src/renderer/util](#srcrendererutil)
+- [src/renderer/vr_render](#srcrenderervr_render)
+- [src/renderer](#srcrenderer)
+- [src/scene](#srcscene)
 - [src/train](#srctrain)
 - [src/util](#srcutil)
 - [src/view/components](#srcviewcomponents)
 - [src/view/systems](#srcviewsystems)
 - [src/view](#srcview)
+- [src (top level)](#src-top-level)
 
 ## Scenes and their systems
 
@@ -447,10 +472,10 @@ doc or no access entry, and access entries naming systems that are no longer reg
       "summary": "one sentence",
       "access": [
         { "name": "IKChain",  "kind": "component", "access": "R",  "ops": ["view"],            "notes": "chains to solve" },
-        { "name": "IKTarget", "kind": "component", "access": "RW", "ops": ["view", "destroy"], "notes": "consumed each tick" },
+        { "name": "IKTarget", "kind": "component", "access": "R",  "ops": ["view"],            "notes": "targets posted by other systems" },
         { "name": "Executor", "kind": "context",   "access": "R",  "ops": ["ctx"] }
       ],
-      "side_effects": ["destroys every IKTarget entity after solving"]
+      "side_effects": ["writes the solved joint angles back into RigPose"]
     }
   ],
   "components": [
@@ -468,6 +493,80 @@ doc or no access entry, and access entries naming systems that are no longer reg
 `access`: `R` only reads, `W` only writes (or creates / removes), `RW` both. `ops` from: `view`, `get`, `try_get`, `ctx`,
 `emplace`, `replace`, `patch`, `remove`, `create_entity`, `destroy_entity`, `observe` (signals / storage hooks), `dispatch`.
 Names are the C++ type without namespace. Render passes are entries with `"scope": "Pass"` and `"name": "pass.<name>"`.
+
+---
+
+# src/logic/agents
+
+The physical and kinematic agents of the training worlds (docs/physical-agents/, docs/action-agents.md): the HumanBot walker
+on a Jolt ragdoll (actions, observations, rewards, episodes, energy books), the kinematic walk (procedural gait, IK,
+ground fields, recorded routes), the agent interface the training host talks to (`AgentIO`), and two small fixtures (the
+sphere roller and the pursuit of chasers and runners). Every system here is a World system: it runs in a world's fixed
+lane, never in the host's frame loop. The animal agents (`src/logic/animals/`) and the sandbox (`src/logic/sandbox/`)
+reuse the ragdoll build, `AgentIO`, the ground fields and the IK.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `agent_io.h` | `AgentIO` (an agent as the host sees it: world context or component), `AgentSensor` (vector / buffer observations), `AgentStat`, `AgentsReset`, `agentIO()` |
+| `agent_env_params.h` | `AgentEnvParams`: the trainer's environment parameters as a world reads them at episode start |
+| `humanbot_assets.h`, `humanbot_assets.cpp` | the walker's files: `BodyDef` (segments, shapes, joints, limits, spawn pose; Unity to engine axes), `PoseTrack`, `AgentParams` (params JSON), loaders, `AssetError`, `fileSha256` |
+| `ragdoll.h`, `ragdoll.cpp` | `RagdollBuild`, `RagdollParts`, `buildRagdollParts` / `destroyRagdollParts` (one Jolt body per segment, swing-twist constraints with position-and-velocity motors, no self collision), `ragdollInertia`; shared with `AnimalBot` |
+| `humanbot.h`, `humanbot.cpp` | the HumanBot walker: `HumanBotSpawn`, `WorldShape`, `HumanBot` and its books, `observeV2`, `resetHumanBot`, `applySlope` declaration, `PoseTrackPlayer`; systems `AgentFactory`, `DriveTargets`, `Disturbances`, `BodySync`, `Task`, `Termination`, `Rewards`, `Observation`, `Episode`, `TrackActions` |
+| `humanbot_energy.cpp` | systems `Energy`, `DeVitaStepStat`, `EnergyFormulas` (registration); `applySlope` (tilts the `Ground` boxes) |
+| `humanbot_formulas.cpp` | `EnergyFormulasSys::tick`: Lagrangian, recursive Newton-Euler and drive work, verified against Jolt; `ContactRecorderHandle` |
+| `rig_pose.h`, `rig_pose.cpp` | `RigPose`, `SegmentPoses`, `JointLimit`, swing-twist decomposition, `RigModel` (forward kinematics without Jolt, joint frames, limits, centre of mass), `Rig`, `ensureRig` |
+| `ik.h`, `ik.cpp` | `fabrik()`, `solveChain()`, `IKChain`, `IKTarget`, `IKGoal`, `IKSolve`; systems `Fabrik`, `RigPoseApply` |
+| `gait.h`, `gait.cpp` | the procedural walk: `GaitCommand`, `GaitParams`, `Footprint`, `FootGeometry`, `FootState`, `HandGeometry`, `HandState`, `GaitState`, `BalanceState`, `GaitReport`, `footGeometry`, `handGeometry`, `fitFootprint`, `footPose`; systems `GaitBase`, `GaitFootIK`, `GaitHandIK`, `GaitBalance`, `GaitChecks` |
+| `ground_field.h`, `ground_field.cpp` | `GroundField` (density, below, top, height, version), `PlaneField`, `TerrainField` (marching cubes blocks, cached), `groundField()`; systems `GroundPlane`, `GroundTerrain` |
+| `walk_routes.h`, `walk_routes.cpp` | `WalkRoutes` (slope band), `RouteSlope`, `measureRoute`, `inBand`, `drawDirection`, `drawStart`, `GaitRoute`; system `GaitRoutes` |
+| `sphere_roller.h`, `sphere_roller.cpp` | `GoalFrame`, `SphereAgent`, `SphereObs`, `sphereReward`, `steerSphere`, `leanSpeed`, `sphereHeuristic`, `resetSphereEpisode`; systems `SphereControl`, `SphereTask`, `SphereObserve`, `TrainerActions`, `SphereHeuristic` |
+| `pursuit.h`, `pursuit.cpp` | `PursuitParams`, `PursuitDot`, `PursuitField`, `PursuitObs`, `pursuitHeuristic`; systems `Pursuit`, `PursuitObserve` |
+
+## Main types and entry points
+
+- **`AgentIO`**: the contract with the training host (`src/train/`). The world agent (HumanBot, sphere) is a context
+  variable created in preinit by `agentIO()`; component agents (pursuit, sandbox, animals) are entities with an `AgentIO`,
+  plus the `AgentsReset` flag. The host writes `action` / `discrete` / `reset_requested` between windows and reads
+  `observation`, `sensors`, `reward`, `done`, `truncated`, `recordable`, `stats` after the Observe phase.
+- **`HumanBot`** (world context): the walker. Fixed lane of training (`humanbot_world`):
+  `RigidBody`, `AgentFactory`, `TrainerActions@act`, `DriveTargets@act`, `Disturbances`, `PhysicsStep`, `BodySync`, `Energy`,
+  `EnergyFormulas`, `Task`, `Termination`, `DeVitaStepStat`, `Rewards@observe`, `Observation@observe`, `Episode@observe`.
+  Episodes: `resetHumanBot`; a kill parks the world (`Parked`) until the window ends; `Rewards` resets one window after
+  `Episode` reported done. 15 joints, 8 actions each (gains, twist and swing targets, target angular velocity),
+  2 x 138 observations.
+- **Kinematic walk** (`ik_world`): `GaitBase`, `GaitFootIK`, `GaitHandIK`, `GaitBalance`, `Fabrik`, `RigPoseApply`,
+  `PhysicsStep`, `BodySync`, `GaitChecks` on a `HumanBotSpawn` with `motion: kinematic`. All gait components sit on the rig
+  entity (the `HumanBotSpawn` one); `ensureRig` adds `Rig` and `RigPose`. IK is component driven: any system posts
+  `IKTarget`s for an `IKChain`; `Fabrik` solves them all; `solveChain` is also callable directly.
+- **Ground** (`std::shared_ptr<GroundField>` context): `GroundPlane` or `GroundTerrain` in preinit, else a level plane.
+- **Fixtures**: `SphereAgent` (one dynamic sphere, `sphere_world`), `PursuitDot` + `AgentIO` components (`pursuit_world`).
+- Registration: `registerHumanBot` (with `registerHumanBotEnergy`), `registerIK`, `registerGait`, `registerGroundField`,
+  `registerWalkRoutes`, `registerSphereRoller`, `registerPursuit`, called from `registerSimSystems`.
+
+## Systems
+
+- HumanBot walker: [AgentFactory](#agentfactory), [DriveTargets](#drivetargets),
+  [Disturbances](#disturbances), [BodySync](#bodysync), [Task](#task),
+  [Termination](#termination), [Rewards](#rewards), [Observation](#observation),
+  [Episode](#episode), [TrackActions](#trackactions)
+- Energy: [Energy](#energy), [DeVitaStepStat](#devitastepstat),
+  [EnergyFormulas](#energyformulas)
+- IK: [Fabrik](#fabrik), [RigPoseApply](#rigposeapply)
+- Gait: [GaitBase](#gaitbase), [GaitFootIK](#gaitfootik), [GaitHandIK](#gaithandik),
+  [GaitBalance](#gaitbalance), [GaitChecks](#gaitchecks), [GaitRoutes](#gaitroutes)
+- Ground: [GroundPlane](#groundplane), [GroundTerrain](#groundterrain)
+- Sphere roller: [SphereControl](#spherecontrol), [SphereTask](#spheretask),
+  [SphereObserve](#sphereobserve), [TrainerActions](#traineractions),
+  [SphereHeuristic](#sphereheuristic)
+- Pursuit: [Pursuit](#pursuit), [PursuitObserve](#pursuitobserve)
+
+## Tests
+
+`tests/unit/humanbot.cpp`, `humanbot_joints.cpp`, `humanbot_rig.cpp`, `ik_gait.cpp` (`IK.*`, `GAIT.*`), `terrain_walker.cpp`
+(`TW.*`), `sphere_roller.cpp` (`SR.*`), `pursuit.cpp` (`PURSUIT.*`); `tests/protocol/sphere_env.cpp`, `multi_env.cpp` (`MA.*`);
+`tests/onnx/agent_policy.cpp` (`AP.*`), `vr_roller.cpp`.
 
 ---
 
@@ -541,6 +640,90 @@ Part of `dynamical_sim`; drawing is `src/renderer/passes/animal_pass.*`.
 
 Tests: `ANIMAL.*`, `HERD.*` (`tests/unit/animals.cpp`), `AGAIT.*` (`tests/unit/animal_gait.cpp`), `AA.*`
 (`tests/unit/animal_agents.cpp`, skipped without the generated bodies), `MOUNT.*` (`tests/unit/mount.cpp`).
+
+---
+
+# src/logic/components
+
+Plain data structs shared by the simulation, the view and the renderer: entity components and context variables. No
+logic beyond small helpers (matrices, directions).
+
+## Files
+
+| File | What |
+|---|---|
+| `transform.h` | `Transform` (component): position, rotation, scale, `matrix()` |
+| `rigid_body.h` | `RigidBody`, `Ground`, `HeightField` (components, made into Jolt bodies by the `RigidBody` system) and `PhysicsStats` (context) |
+| `camera.h` | `Camera` (context): the desktop free camera, `forward()`, `right()`, view and Vulkan projection matrices |
+| `vr.h` | `VRRig` (context: the play area in the world), `VRPose`, `VRInput` (context: head and controllers in stage space) |
+| `render_settings.h` | `RenderSettings` (context): pass toggles, lighting tiers, textures, streaming, soil, relief, vegetation and grass parameters |
+| `frame_clock.h` | `FrameClock` (context): dt, time and frame number of the frame |
+| `lighting_stats.h` | `LightingStats` (context): state of the ray traced lighting, `settled()` |
+| `model_ref.h` | `ModelRef` (component): glTF path and tint, resolved by the viewer |
+| `point_light.h` | `PointLight` (component): colour, intensity, radius of a torch |
+
+## Main types and entry points
+
+`Transform`, `RigidBody`, `Ground`, `HeightField`, `PointLight` and `ModelRef` have JSON forms registered in
+`src/scene/system_registry.cpp`, usable in scene entities and prefabs. The context variables are emplaced by `Game`
+(`FrameClock`), the renderer (`RenderSettings`, `VRRig`, `VRInput`, `LightingStats`), `PlayerControl` (`Camera`) and
+the physics systems (`PhysicsStats`). Their component docs list who reads and writes them.
+
+## Systems defined here
+
+None.
+
+---
+
+# src/logic/grass
+
+The grass without blade geometry (docs/grass.md): the tiles of plants the rays are baked against, the baker, the
+fields that say how tall the grass is and which kinds grow where, and the packing of the baked rays into textures. CPU
+mirrors of the shaders for the tests and `tools/raycast`. No ECS types.
+
+## Files
+
+| File | What |
+|---|---|
+| `grass_model.h`, `grass_model.cpp` | `GrassKind` (meadow and nine plants), `GrassPart`, `GrassKindInfo`, `GrassModel` (a 1 x 1 tile of triangles with parts, colours, ids), `GrassModelParams`, `generateGrassTile`, `grassTileSites` (best-candidate plant ids), `writeGrassObj` |
+| `grass_bake.h`, `grass_bake.cpp` | `GrassTracer` (rays against the tile repeated to infinity), elevations and reach, `GrassBakeParams`, `GrassRaycast` (oblique and top rays: hit height, normal, id, colour), `grassBakeKey`, `bakeGrass`, `bakeGrassModel`, save / load, `rgbaMipChain`, normal and colour encodings, `lookupGrass` (CPU mirror of `grass.frag.glsl`) |
+| `grass_height.h`, `grass_height.cpp` | `GrassHeightParams`, `grassHeightKey`, `GrassHeightField` (octaves of Perlin noise: meadow height, baked per chunk), `sampleGrassHeightMap` |
+| `grass_species.h`, `grass_species.cpp` | `GrassSpeciesParams`, `bakeSpeciesNoise`, `GrassSpecies`, `grassSpeciesAt` (the kinds of a place, as `species()` in the shader), `GrassTopParams`, `grassTopKey`, `GrassTopField` (top of the plants per chunk) |
+| `grass_textures.h`, `grass_textures.cpp` | BC4 and BC1 encoders and decoders, `GrassTexture(s)`, `makeGrassTextures`, `makeGrassColour`, `compressedGrassRaycast` |
+
+## Main types and entry points
+
+`bakeGrass` / `loadGrassRaycast` (the `resources/grass_raycast_<kind>.bin` caches made by `GrassPass`), `GrassTopField`
+and `GrassHeightField` (baked by `GrassPass::update`), `grassSpeciesAt`, `lookupGrass`.
+
+## Systems defined here
+
+None.
+
+Tests: `GRASS.*` (`tests/unit/grass.cpp`, `tests/unit/grass_textures.cpp`).
+
+---
+
+# src/logic/lighting
+
+The part of the irradiance probes (docs/lighting.md) that needs no GPU, shared by the renderer's `ProbeVolume` and the
+tests; mirrored by `include/probes.glsl` and `probe_update.rt.comp.glsl`.
+
+## Files
+
+| File | What |
+|---|---|
+| `probes.h`, `probes.cpp` | `probes::` constants (65³ probes a chunk, 4 m apart, `index`, `Class`: Rock, Fill, Active, Open; `reach` 8 m), `PlantBounds`, `ProbeClasses` and `classifyProbes` (which probes of a chunk are traced or filled, from its densities and the plants), `ProbeLight` (L1 light per colour folded with the cosine), `fibonacciDirection`, `ProbeBricks` (bricks in pages of 8 found through a 16³ wrapping table) |
+
+## Main types and entry points
+
+`classifyProbes`, `ProbeLight`, `ProbeBricks`. No ECS types: nothing here is a component or context variable.
+
+## Systems defined here
+
+None.
+
+Tests: `LIGHT.5` to `LIGHT.7` (`tests/unit/lighting.cpp`).
 
 ---
 
@@ -653,6 +836,175 @@ Tests: `tests/unit/sandbox.cpp` (EXPR.1 to 3, LIFE.1 to 5, SANDBOX.1 to 10). Sce
 
 ---
 
+# src/logic/settings
+
+User settings of `dynamical` (the config file) and the graphics levels.
+
+## Files
+
+| File | What |
+|---|---|
+| `settings.h`, `settings.cpp` | `Settings` (context): window, VR mode, view distance, graphics level, grass kind, ground relief; `load` / `save` of `./config.7.json` with Cereal (JSON), `argument_override` from `key=value` arguments (`grass_kind`, `ground_relief` not saved) |
+| `graphics.h`, `graphics.cpp` | `GraphicsPreset` (one level: view distance, ray tracing, lighting per target, probe rays, far plants, textures, relief, grass layers / shadow / see through, LOD bias, normal maps, subsurface, streaming), `Graphics` (context: levels and the current one), `graphics_file`, `loadGraphicsPresets` (warnings and no level on a bad file), `findGraphicsPreset`, `applyGraphicsPreset` |
+
+## Main types and entry points
+
+`Game` emplaces `Settings` (load, save, then the arguments) and `Graphics` (from `resources/graphics.json`); the
+`Renderer` applies the level to `RenderSettings` before the command line's own keys. Headless runs have neither:
+`ChunkManager` falls back to `Settings::default_view_distance`.
+
+## Systems defined here
+
+None.
+
+Tests: `GRAPHICS.1` to `GRAPHICS.4` (`tests/unit/graphics.cpp`).
+
+---
+
+# src/logic/sky
+
+The time of day and what it lights: sun and moon positions, the one directional light, the sky colours and ambient
+light (mirrored by the shaders), and the systems that set the sky and carry a torch.
+
+## Files
+
+| File | What |
+|---|---|
+| `sky.h`, `sky.cpp` | `Sky` (context), `SkyLight`, `sky_light_scale`, `sunDirection`, `moonDirection` (a full moon), `skyLight` (sun through the air mass, moon at night, sky colours, ambient sky and ground from a hemisphere integral), `skyColor`, `skyRadiance`; `SkySys`, `TorchSys`, `registerSky` |
+
+## Main types and entry points
+
+`skyLight(reg.ctx().get<Sky>())` is what the renderer's `Lights` and `SkyPass` use each frame; the world has east along
++X and north along -Z. Without a `Sky` system the renderer emplaces a default `Sky` whose sun does not move.
+
+## Systems defined here
+
+[Sky](#sky), [Torch](#torch) (registered in `sky.cpp`).
+
+Tests: `LIGHT.1` to `LIGHT.4` (`tests/unit/lighting.cpp`).
+
+---
+
+# src/logic/systems
+
+The system base class and the set that runs systems, plus the chunk streaming systems and the box drop of the physics
+test scenes.
+
+## Files
+
+| File | What |
+|---|---|
+| `system.h` | `Phase` (Every, Act, Observe) and `System`: `preinit`, `init`, `tick(dt)` (pure), `finish`, `name()`, the registry reference |
+| `system_set.h`, `system_set.cpp` | `Parked` (world flag) and `SystemSet`: Pre, Post and Fixed lists with registry names and profiler zones; `preinit`, `init`, `pre_tick`, `post_tick`, `fixed_tick(h, act, observe)`, `fixed_observe_only`, `finish`, `names` |
+| `chunk_systems.h`, `chunk_systems.cpp` | `ChunkManagerSys` (chunk entities around the cameras) and `ChunkGeneratorSys` (densities on the taskflow executor) |
+| `box_drop.h`, `box_drop.cpp` | `BoxDropSys`: boxes and capsules dropped from the world RNG at init |
+
+## Main types and entry points
+
+- `System`: a system is built with the registry (and params, through its registry factory); `SystemSet` calls its
+  methods. `SystemSet` opens a Tracy zone named after the registry name around every call, so a system needs no zone
+  at the top of its tick.
+- Order within a list is the order of `add` (the scene's order). `fixed_tick` runs Every systems each tick, Act ones on
+  the first tick of the decision window, Observe ones on its last; with `Parked` set only Observe systems run. See
+  [src-scene](#srcscene) for how scenes fill the lists and worlds step them.
+
+## Systems defined here
+
+[ChunkManager](#chunkmanager), [ChunkGenerator](#chunkgenerator),
+[BoxDrop](#boxdrop) (registered in `src/scene/system_registry.cpp`).
+
+Tests: `T1.6` and the name test (`tests/unit/system_set.cpp`), `S2.*` (`tests/unit/test_boxes.cpp`).
+
+---
+
+# src/logic/terrain
+
+The marching cubes world on the CPU side: chunk layout and lifecycle tags, the density function, CPU meshing for
+physics, ground curvature, soil patches and the relief of the ground textures.
+
+## Files
+
+| File | What |
+|---|---|
+| `chunk.h` | `chunk::` constants (cubes of 4 m, 64 a side, 67³ samples with a border of one, `[x][z][y]` layout, `index`, `samplePosition`), `ChunkC`, `ChunkVolume`, `ChunkEmpty`, the tags `ChunkGenerating`, `ChunkGenerated`, `ChunkMeshPending`, `ChunkDestroying`, `IVec3Hash`, `ChunkMap` |
+| `terrain_generator.h`, `terrain_generator.cpp` | `TerrainGenerator`: FastNoise2 FBm heightfield (5 octaves) plus 3D overhang noise; `generate` (a chunk, false without a surface), `sample` (any box of samples, identical for chunks and colliders), `surfaceHeight(s)` |
+| `marching_cubes.h`, `marching_cubes.cpp` | `IndexedMesh`, `MarchingCubes`: the edge table of `resources/mclookup.bin`, meshing with shared vertices (for Jolt's internal edges), `vertexNormal` (area weighted, as the GPU shader) |
+| `ground_curve.h` | `groundCurve`: second derivatives of the ground height (xx, xz, zz) from second differences of the density, mirrored by `marchingcubes.comp.glsl` |
+| `soil.h`, `soil.cpp` | `SoilParams`, `soil::` constants, `SoilField` (mud, stones, sand patches from Perlin fractals, `distance`, `sample`, `threshold`, `bake` of a chunk's 67² RGBA map), `soilKey`, `sampleSoilMap` |
+| `ground_relief.h`, `ground_relief.cpp` | `GroundReliefParams`, `groundReliefModel` (a texture's height map as a tile of triangles), `groundReliefKey`, `bakeGroundRelief` (grass rays baked on it) |
+
+## Main types and entry points
+
+- Chunk lifecycle: `ChunkManager` creates `ChunkC`; `ChunkGenerator` adds `ChunkGenerating`, then `ChunkGenerated` +
+  `ChunkVolume` + `ChunkMeshPending` or `ChunkEmpty`; `TerrainSys` (renderer) meshes and removes `ChunkMeshPending`;
+  `ChunkManager` tags `ChunkDestroying`; `TerrainSys` destroys the entity.
+- `std::shared_ptr<TerrainGenerator>` is the context variable for densities and heights (host: `ChunkGenerator`,
+  worlds: `WorldTerrain`).
+- `SoilField` is used by the renderer's `SoilMaps` (docs/ground.md); the relief by `TerrainPass` (docs/ground-relief.md).
+
+## Systems defined here
+
+None (the chunk systems are in [src-logic-systems](#srclogicsystems):
+[ChunkManager](#chunkmanager), [ChunkGenerator](#chunkgenerator)).
+
+Tests: `TERRAIN.*` (`tests/unit/terrain_normals.cpp`), `SOIL.*` (`tests/unit/soil.cpp`), `RELIEF.*`
+(`tests/unit/ground_relief.cpp`).
+
+---
+
+# src/logic/vegetation
+
+The SpeedTree vegetation library as the simulation sees it (species, sizes, levels of detail), the forests that put
+plants on the chunks, and the test scattering and lineup of the `vegetation_test` scene.
+
+## Files
+
+| File | What |
+|---|---|
+| `vegetation.h`, `vegetation.cpp` | `Plant` (component), `VegetationLod`, `VegetationMaterial`, `VegetationSpeciesDef`, `VegetationVertex` (28 bytes), `VegetationLibrary` (context: `library.json` index, `loadSpecies`, `loadGeometry`), `vegetationDirectory`, `vegetationLibrary(reg)`, `VegetationPreload`, `VegetationStats` (contexts) |
+| `forest.h`, `forest.cpp` | `ForestParams`, `ForestField` (cover and stand on an 8 m lattice from patch noise and land slope), `ForestLayer`, `ForestDefinition` (parse of `*.forest.json`), `ForestCandidate`, `forestCandidates`, `ChunkForest` (component), `ForestSys`, `registerForest` |
+| `vegetation_scatter.h`, `vegetation_scatter.cpp` | `ChunkPlants` (component), `VegetationScatterSys`, `VegetationLineupSys`, species selection shared by both, `registerVegetation` |
+
+## Main types and entry points
+
+- `vegetationLibrary(reg)` loads `resources/vegetation` (or the source tree's) into the context on first use.
+- Plants are `Transform` + `Plant` entities; `VegetationPass` (renderer) draws them. Plants of a chunk are listed in
+  `ChunkForest` / `ChunkPlants` on the chunk entity and destroyed by an `on_destroy` hook with it.
+- `forestCandidates` depends only on the field, the layer and the cell: the same plants whatever chunk asks.
+
+## Systems defined here
+
+[Forest](#forest), [VegetationScatter](#vegetationscatter),
+[VegetationLineup](#vegetationlineup).
+
+Tests: `VEG.1`, `VEG.2` (`tests/unit/vegetation.cpp`), `FOREST.1` to `FOREST.3` (`tests/unit/forest.cpp`).
+
+---
+
+# src/logic
+
+The simulation library's game logic (`dynamical_sim`): no file sits at this level, everything is in subfolders.
+
+## Subfolders
+
+| Folder | What |
+|---|---|
+| `systems/` | `System`, `SystemSet` (pre, post and fixed lanes with phases), the chunk streaming systems, `BoxDrop` ([doc](#srclogicsystems)) |
+| `components/` | plain data shared by everything: `Transform`, `RigidBody`, `Ground`, `HeightField`, `Camera`, `VRRig`, `VRInput`, `RenderSettings`, `FrameClock`, `LightingStats`, `ModelRef`, `PointLight` ([doc](#srclogiccomponents)) |
+| `terrain/` | chunks, the density function, CPU marching cubes, ground curvature, soil patches, ground relief ([doc](#srclogicterrain)) |
+| `sky/` | time of day, sun and moon, the `Sky` and `Torch` systems ([doc](#srclogicsky)) |
+| `lighting/` | the CPU part of the irradiance probes ([doc](#srclogiclighting)) |
+| `vegetation/` | the vegetation library, forests, test scattering ([doc](#srclogicvegetation)) |
+| `grass/` | grass tiles, the baked rays, height and species fields, texture packing ([doc](#srclogicgrass)) |
+| `settings/` | `Settings` (config file) and graphics levels ([doc](#srclogicsettings)) |
+| `agents/`, `animals/`, `player/`, `sandbox/` | documented by their own groups |
+
+## Systems defined here
+
+None at this level; see the subfolders.
+
+---
+
 # src/mlagents
 
 The engine side of the ML-Agents protocol (communication version 1.5.0, package 4.0.0), as Unity's `RpcCommunicator`
@@ -703,6 +1055,522 @@ None.
 
 Tests: `tests/protocol/side_channels.cpp` (P3.2: decodes blobs captured from Python and re-encodes them byte for byte;
 truncated payloads refused), and through `src/train` the protocol tests with the `MockTrainer`.
+
+---
+
+# src/onnx
+
+Inference of exported ML-Agents policies with ONNX Runtime on the CPU (library `dynamical_onnx`, built with
+`DYNAMICAL_ONNX`): the single-agent runner, the any-layout agent policy, and the systems that run them in worlds or load
+them in the viewer.
+
+## Files
+
+| File | What |
+|---|---|
+| `policy_runner.h`, `policy_runner.cpp` | `PolicyRunner` (one `obs_0` input, continuous outputs, layout validated at load, recurrent models refused), `PolicyError`, `PolicyHandle` (world context), `makePolicyHandle` declaration |
+| `agent_policy.h`, `agent_policy.cpp` | `AgentPolicy` (inputs `obs_<i>` and `action_masks`, continuous and discrete outputs, sizes learnt from one run on zeros, checked against the agent at each run), a process-wide session cache per file, `findBehaviorModel`, `AgentPoliciesSys`, `registerAgentPolicies`, `makePolicyHandle` |
+| `policy_systems.h`, `policy_systems.cpp` | `PolicySys` (world), `PolicySource`, `PolicySources` (host context), `ModelWatcherSys` (host, `latest:` specs with glob and polling), `registerPolicySystems` |
+
+## Main types and entry points
+
+- `PolicyHandle` in a world's context is what `Policy@act` runs; `makePolicyHandle(onnx, io)` picks `PolicyRunner` or
+  `AgentPolicy` from the agent's layout.
+- `Policies@act` runs a policy per behaviour for worlds whose agents are `AgentIO` components.
+- `registerPolicySystems()` is called by `main.cpp`, `train_main.cpp` (mode=eval) and the tests when ONNX is linked.
+
+## Systems defined here
+
+[Policies](#policies), [Policy](#policy), [ModelWatcher](#modelwatcher).
+
+Tests: `SR.13` to `SR.16` (`tests/onnx/policy_runner.cpp`), `SR.18` to `SR.20` (`tests/onnx/vr_roller.cpp`), `AP.1` to
+`AP.3` (`tests/onnx/agent_policy.cpp`).
+
+---
+
+# src/physics
+
+Jolt 5.5 integration: the process-wide runtime, a `PhysicsWorld` per registry, the systems that create bodies from
+components and step them (host at a fixed 60 Hz with interpolation, worlds one fixed tick at a time), the marching
+cubes terrain colliders and the wave height field.
+
+## Files
+
+| File | What |
+|---|---|
+| `jolt_runtime.h`, `jolt_runtime.cpp` | `JoltRuntime`: Jolt's allocator (counting live allocations), trace and assert hooks, factory and type registration; one per main, outliving every `PhysicsWorld` |
+| `physics_world.h`, `physics_world.cpp` | `PhysicsLayers` (static, moving, agent, sensor, animal and their collision table), broad phase layers and filters, `Combine`, `PhysicsConfig`, `PhysicsWorld` (Jolt system, job system, temp allocator; `step`, `groundBelow`, `castStatic`, `sphereContact`), `physicsWorld(reg)`, glm / Jolt conversions |
+| `physics_sys.h`, `physics_sys.cpp` | `PhysicsPose`, `FixedStepClock`, `FixedSteps`, `TerrainNeeds`; the systems `RigidBodySys`, `TerrainCollidersSys`, `WorldTerrainSys`, `PhysicsSys`, `PhysicsStepSys` |
+| `terrain_colliders.h`, `terrain_colliders.cpp` | `Bounds`, `TerrainUsers`, `TerrainColliders`: static mesh colliders in cells of 16³ cubes, built where bodies are (in sorted order) or prefetched where they head, from the chunk volumes or straight from `TerrainGenerator::sample`, evicted after 5 s idle |
+| `height_field.h`, `height_field.cpp` | `drawWaves` (log-uniform wavelengths, equal steepest slopes), `sampleHeights` (row-major samples for `HeightFieldShapeSettings`), `HeightField::height` |
+
+## Main types and entry points
+
+- `PhysicsWorld` (context variable of every registry with physics). In a world it comes from the template's `physics`
+  block; on the host the first physics system emplaces it with the default config (a thread pool of cores / 2 - 1).
+- Layers: agents collide with static and moving bodies and sensors but not with each other; animals collide with
+  each other (sandbox); static and sensor layers only query moving bodies.
+- Component bodies: `RigidBody`, `Ground`, `HeightField` (`src/logic/components/rigid_body.h`), created by the
+  `RigidBody` system; body user data = entity + 1.
+- Host hooks: `FixedSteps` (before / after each Jolt step), `TerrainNeeds` (boxes that need terrain).
+
+## Systems defined here
+
+[RigidBody](#rigidbody), [TerrainColliders](#terraincolliders),
+[Physics](#physics), [PhysicsStep](#physicsstep), [WorldTerrain](#worldterrain)
+(registered in `src/scene/system_registry.cpp`).
+
+Tests: `T2.1`, `T2.2`, layer test (`tests/unit/jolt_runtime.cpp`), `S2.1` to `S2.4` (`tests/unit/test_boxes.cpp`,
+`tests/unit/friction_combine.cpp`).
+
+---
+
+# src/renderer/classic_render
+
+The desktop window render target: swapchain image per frame, render pass and framebuffers, a command buffer, view UBO
+and view set per frame slot, captures and optional pass timings.
+
+## Files
+
+| File | What |
+|---|---|
+| `classic_render.h`, `classic_render.cpp` | `ClassicRender`: `prepare` (acquire unless the window is hidden), `updateView` (ViewUBO from `Camera`), `record` (scene passes, sun visibility with ray tracing, overlays, profiler zones, timestamps), `present`, `requestCapture` / `readCapture` |
+| `renderpass.h`, `renderpass.cpp` | `ClRenderpass`: the render pass of the swapchain images (colour + scene depth), one framebuffer and depth image per swapchain image |
+
+## Main types and entry points
+
+- `ClassicRender::getRenderpass()` (scene passes; `SunVisibility::scenePass()` with ray tracing), `getFinalRenderpass()` (overlays).
+- `getCommandBuffer`, `getAcquireSemaphore`, `getPresentSemaphore`: used by `Renderer::render` for the shared submit.
+
+## Docs
+
+[renderer.desktop](#rendererdesktop)
+
+---
+
+# src/renderer/context
+
+The graphics context: OpenXR first (it picks the Vulkan extensions and the GPU), the SDL window, the Vulkan instance,
+the device (with VMA and the ray tracing features where available), the GPU profiler, the transfer and compute
+command streams and the swapchain. `Context` aggregates them, emplaces itself as `Context*` in the registry context,
+creates the view set layout and writes the shared bindings of the view sets.
+
+## Files
+
+| File | What |
+|---|---|
+| `context.h`, `context.cpp` | `Context`: members in construction order, view set layout (bindings 0-3, 4-12 with ray tracing, partially bound arrays), `sceneAttachments`, `sceneDepthFormat` (D32S8 when sampled, else D32), `viewPoolSizes`, `writeViewSet` (tree shade every frame, soil and lights once, TLAS, geometry table, ray textures, probe pages, plant volumes as they grow), `rayInputUsage` |
+| `vr_context.h`, `vr_context.cpp` | `VRContext`: OpenXR instance, system, session, reference space, per-eye swapchains; `vr_mode=0` or no runtime / headset disables it (logged) |
+| `windu.h`, `windu.cpp` | `Windu`: SDL2 window (size, fullscreen from `Settings`, hidden with `RunArgs::window_hidden`) and its Vulkan surface |
+| `instance.h`, `instance.cpp` | `Instance`: Vulkan instance with the extensions SDL and OpenXR need, validation layers in debug, present support query |
+| `device.h`, `device.cpp` | `Device`: physical device choice (the one OpenXR asks for, else by score), logical device, the one graphics queue `g_i`, VMA allocator, subgroup check (warning), `RayContext::detect` with `RunArgs::ray_tracing`, calibrated timestamps for the profiler, sampler anisotropy flag |
+| `ray_context.h`, `ray_context.cpp` | `RayContext`: acceleration structures and ray queries (Vulkan 1.2, buffer device address, descriptor indexing) where the GPU has them; `enabled()`, `scratch_alignment` |
+| `gpu_profile.h`, `gpu_profile.cpp` | `GpuProfile`: Tracy Vulkan context, `DY_GPU_ZONE` / `DY_GPU_ZONE_DYNAMIC`, `beginFrame`, `collect`; nothing without `profile=true` |
+| `transfer.h`, `transfer.cpp` | `Transfer`: staging uploads recorded into the current upload's command buffer (`createBuffer`, `createImage`, `createImageMips`, `updateImage`); `flush` submits it with a fence, `check` frees the staging buffers of uploads whose fence signalled; `isEmpty` |
+| `compute.h`, `compute.cpp` | `Compute`: a ring of compute command buffers with fences, the current one always begun; `getCommandBuffer` marks it non-empty, `flush` submits it when not empty, moves to the next one and waits its fence; `ringIndex`, `ringSize` |
+| `swapchain.h`, `swapchain.cpp` | `Swapchain`: surface format (B8G8R8A8 sRGB), present mode (FIFO, mailbox / immediate with a headset or `gpu_times`), extent, images, `acquire`, `present`, `findSupportedFormat` |
+| `num_frames.h` | `NUM_FRAMES` = 3 frames in flight |
+| `loader.inl` | `INST_LOAD` / `DEV_LOAD` macros to load extension functions |
+
+## Main types and entry points
+
+- `Context` (registry context variable `Context*`), `ctx.device.ray.enabled()`, `ctx.transfer`, `ctx.compute`,
+  `ctx.gpu_profile`, `ctx.frame_index`.
+
+## Components and context variables defined here
+
+- `Context` (context, as `Context*`).
+
+## Docs
+
+[renderer.frame](#rendererframe) (the Context is built by the Renderer).
+
+---
+
+# src/renderer/lighting
+
+The GPU side of the lighting (docs/lighting.md): the lights of the frame for every target, and, only where the device
+has ray queries, the scene the rays see, the sun's visibility per pixel, the irradiance probes and the baked volumes of
+the plants. The CPU models they mirror are in `src/logic/sky/` and `src/logic/lighting/`.
+
+## Files
+
+| File | What |
+|---|---|
+| `lights.h`, `lights.cpp` | `LightsUBO` (binding 3), `Lights` (sun / moon, sky, open-sky probe light, 8 nearest point lights), `lightingView` |
+| `ray_meshes.h` | shared types and context variables of the rays: `RayMesh`, `RayBox`, `RayMeshes`, `RayBake`, `RayPlantMeshes`, `PlantVolumeSet`, `RayAnimals`, `PlantInRays`, `PlantRayTransforms` |
+| `ray_scene.h`, `ray_scene.cpp` | `RayScene`: bottom level structures per chunk, mesh, animal, the unit box; geometry table; top level structure every frame; `Accel`, `ChunkLit` |
+| `sun_visibility.h`, `sun_visibility.cpp` | `SunVisibility`: per target the scene render pass (colour, sun, depth), sun rays, temporal resolve, composite |
+| `probe_volume.h`, `probe_volume.cpp` | `ProbeVolume`: bricks of 65³ probes per lit chunk in pages, ray budget a frame, schedule, torches |
+| `plant_volumes.h`, `plant_volumes.cpp` | `PlantVolumes`: per species density, colour and normal 3D textures baked against its structure, a few slices a frame |
+
+## Main types and entry points
+
+- `Lights::update(frame, time)`; `RayScene::update()`; `ProbeVolume::update(time)`, `viewSet()`;
+  `PlantVolumes::prepare()`, `update(view_set)`; `SunVisibility::beginFrame/beginScene/endScene/trace/composite`.
+
+## Components and context variables defined here
+
+`ChunkLit` (tag), `RayMeshes`, `RayBake`, `RayPlantMeshes`, `PlantVolumeSet`, `RayAnimals` (context), `PlantInRays`
+(tag), `PlantRayTransforms` (component).
+
+## Docs
+
+[renderer.lights](#rendererlights), [renderer.ray_scene](#rendererray_scene),
+[renderer.sun_visibility](#renderersun_visibility), [renderer.probes](#rendererprobes),
+[renderer.plant_volumes](#rendererplant_volumes)
+
+---
+
+# src/renderer/model
+
+glTF 2.0 models: loaded once, flattened into one vertex and one index buffer with the node transforms baked in, held
+by a `ModelC` on an entity of their own; instances are entities with `Transform` + `ModelRenderable`.
+
+## Files
+
+| File | What |
+|---|---|
+| `model.h` | `ModelVertex` (position, normal, uv), `ModelC` (buffers, parts, materials, bounds, `ray_mesh`) |
+| `model_manager.h`, `model_manager.cpp` | `ModelManager` context variable: `load(path)`, `get(path)`, `add(key, MeshData)` |
+| `gltf_loader.h`, `gltf_loader.cpp` | `loadGLTF(reg, path)`: tinygltf, triangles, POSITION / NORMAL / TEXCOORD_0, base colour factor and texture, node transforms; throws on malformed files |
+
+## Components and context variables defined here
+
+`ModelC` (component), `ModelManager` (context).
+
+## Docs
+
+[renderer.model_manager](#renderermodel_manager), [pass.model](#passmodel)
+
+---
+
+# src/renderer/passes
+
+The scene passes (`ScenePass`). The `Renderer` always creates `SkyPass` first, then the passes the scene's
+`renderer.passes` lists, in that order (usually terrain, grass, vegetation, animals, model, ui). Each builds one
+pipeline per target; `update()` runs on the main thread before recording, `record()` runs concurrently for the desktop
+and the headset and only reads the registry through a `const entt::registry&`.
+
+## Files
+
+| File | What |
+|---|---|
+| `sky_pass.h`, `sky_pass.cpp` | `SkyPass` (`Sky`): fullscreen sky, sun and moon discs, stars |
+| `terrain_pass.h`, `terrain_pass.cpp` | `TerrainPass` (`Terrain`): chunks with soil layers, rock, relief; ground textures and relief bakes; `terrainVertexBindings/Attributes` |
+| `grass_pass.h`, `grass_pass.cpp` | `GrassPass` (`Grass`): baked grass rays of ten kinds, species noise, per-chunk grass top height maps, the shell drawn up to three times with the stencil |
+| `vegetation_pass.h`, `vegetation_pass.cpp` | `VegetationPass` (`Vegetation`): SpeedTree species loaded on first use, LOD and culling per target, far plants from baked volumes, species meshes for the rays |
+| `animal_pass.h`, `animal_pass.cpp` | `AnimalPass` (`Animals`): skinned animals, joint buffer per frame, compute skinning of shadow casters (`RayAnimals`) |
+| `model_pass.h`, `model_pass.cpp` | `ModelPass` (`Model`): glTF instances, material sets, models for the rays |
+| `ui_pass.h`, `ui_pass.cpp` | `UIPass` (`UI`): Dear ImGui draw data, desktop overlay |
+
+## Docs
+
+[pass.sky](#passsky), [pass.terrain](#passterrain), [pass.grass](#passgrass),
+[pass.vegetation](#passvegetation), [pass.animals](#passanimals),
+[pass.model](#passmodel), [pass.ui](#passui)
+
+---
+
+# src/renderer/shaders/include
+
+GLSL included by the scene and lighting shaders; not compiled on their own. They declare set 0 (the view set of
+`Context::view_layout`) and the functions every scene shader shares.
+
+## Files
+
+| File | What |
+|---|---|
+| `view.glsl` | set 0 binding 0 `View` (`ViewUBO`) and binding 3 `Lights` (`LightsUBO`); `skyColor`, `skyRadiance` (mirror `logic/sky/sky.h`), `fogAmount`; the light that casts shadows |
+| `scene.glsl` | what every scene fragment shader shares: the view and lights, the shade of the plants, the point lights; `writeLit` (without ray tracing the lit colour into the target's image; with `RAY_TRACING` colour and sun apart for `SunVisibility`, alpha = lift of the sun ray), `liftAlpha`, `terminatorLift`, `writeUnlit`; with ray tracing includes the rays of the torches and the probes |
+| `tree_shade.glsl` | binding 1: `treeShade(position, above)` from the crown map of `TreeShade` with a noise for flecks of sun (`shadeHash`, `shadeNoise`); shadow offset no lower than `TreeShade::min_height` |
+| `rays.glsl` | `RAY_TRACING` only (needs `GL_EXT_ray_query`, `GL_EXT_buffer_reference`, `GL_EXT_scalar_block_layout`, `GL_EXT_nonuniform_qualifier`): binding 4 TLAS, binding 5 geometry table (`RayGeometry` = `RayScene::GeometryEntry`), binding 6 leaf textures, bindings 10-12 plant volumes (density, colour, normal), masks (`RayScene::Mask`), `rayLeaf` (alpha test of a hit), `rayBox`, `volumeTexels` (far plants' volumes), `traceShadow` |
+| `probes.glsl` | `RAY_TRACING` only, after `view.glsl`: bindings 7-9, `probeAt` (brick of a position through the wrapping table), `probeLight()` (ambient light and the sun's shadow beyond the traced range) |
+
+## Docs
+
+[renderer.lights](#rendererlights), [renderer.tree_shade](#renderertree_shade),
+[renderer.ray_scene](#rendererray_scene), [renderer.probes](#rendererprobes),
+[renderer.sun_visibility](#renderersun_visibility).
+
+---
+
+# src/renderer/shaders
+
+GLSL shaders, compiled by the CMake build with `glslangValidator --target-env vulkan1.1` to
+`resources/shaders/<file>.spv` in the build directory. Scene fragment shaders include `include/scene.glsl`, end with
+`writeLit(unlit, sunlit, shade, position, alpha)` and are compiled twice: `<name>.frag.glsl.spv` and, with
+`-DRAY_TRACING`, `<name>.frag.glsl.rt.spv` (picked by `sceneFragmentShader()`). Files named `*.rt.*.glsl` only exist
+with ray tracing. `include/*.glsl` are not compiled on their own ([include](#srcrenderershadersinclude)).
+Several shaders are mirrored on the CPU for tests (noted below).
+
+## Files
+
+| File | Used by | What |
+|---|---|---|
+| `sky.vert.glsl`, `sky.frag.glsl` | `SkyPass` | one triangle at the far plane; sky colour (`skyColor`), sun and moon discs drawn slightly larger, stars at night |
+| `terrain.vert.glsl` | `TerrainPass` | decodes the octahedral normal, passes position, normal, curve |
+| `terrain.frag.glsl` | `TerrainPass` | the ground: earth, soil layers from the chunk's soil map read a few metres off (`soilWarp`), the higher texture wins, rock on the two vertical planes of steep faces, scree, relief looked up in baked rays (`reliefAt`, `reliefRays`, `soilLayer`), `slopeGrass`; darker and pushed under the grass |
+| `grass.vert.glsl` | `GrassPass` | the shell at the top of the plants: height map per chunk (`GrassTopField`), lowered towards soil patches (soil map alpha) and on slopes (`slopeTall`), `v_cover` |
+| `grass.frag.glsl` | `GrassPass` | looks the view ray up in the oblique (2D array, layer per azimuth of each elevation) and top rays of each species layer (`species()`, `hitPlant`, `obliqueRays`, `azimuthLayers`), closest hit, baked colour, blade shadows, slope cut, see-through on crests; mirrored by `lookupGrass` and `grassSpeciesAt` on the CPU |
+| `grass_back.frag.glsl` | `GrassPass` | back faces of the shell: no colour, marks the stencil where they are in front of the ground |
+| `vegetation.vert.glsl`, `vegetation.frag.glsl` | `VegetationPass` | SpeedTree geometry without wind; alpha test, normal map, baked occlusion, subsurface, two-sided leaves, tree shade |
+| `vegetation_volume.vert.glsl`, `vegetation_volume.rt.frag.glsl` | `VegetationPass` (ray tracing) | a far plant's box (12 triangles, no vertex buffer); the view ray marched through the species' density volume, stops at a per-pixel threshold, lit as a leaf through its own crown |
+| `animal.vert.glsl`, `animal.frag.glsl` | `AnimalPass` | skinning with four joints a vertex from the frame's joint buffer (set 2); lit as the vegetation |
+| `animal_skin.rt.comp.glsl` | `AnimalPass` (ray tracing) | the same skinning, an invocation a vertex, into the buffer the animals' structures are built from (buffer device addresses) |
+| `model.vert.glsl`, `model.frag.glsl` | `ModelPass` | glTF meshes: base colour texture times the material colour |
+| `uirender.vert.glsl`, `uirender.frag.glsl` | `UIPass` | ImGui vertices (scale and translate push constants), font atlas |
+| `marchingcubes.comp.glsl` | `TerrainSys` | one invocation per cube, triangles appended to the slot's vertex buffer through the indirect command's `vertexCount` (subgroup ops), `vertexNormal` (area weighted, the four cubes around an edge), `groundCurve`; mode 1 clamps overflows; mirrored by `MarchingCubes` and `ground_curve.h` |
+| `fullscreen.vert.glsl` | `SunVisibility` | one triangle over the screen |
+| `sun_visibility.rt.frag.glsl` | `SunVisibility` | rays from the point under the pixel (from the depth, lifted by `liftAlpha`) to points of the sun's or moon's disc within the traced range |
+| `sun_resolve.frag.glsl` | `SunVisibility` | temporal blend of the visibility: reprojects from the depth and the previous view, rejects disocclusion, clamps to the neighbourhood |
+| `composite.frag.glsl` | `SunVisibility` | colour + sun x visibility (smoothed over same-surface neighbours) into the target's image |
+| `probe_update.rt.comp.glsl` | `ProbeVolume` | probes of a brick in modes first, trace, gather, fill, open: rays all around, sky on a miss, hit colour times the light there (shadow ray to the sun, torches), L1 per colour + sun and sky seen |
+| `plant_bake.rt.comp.glsl` | `PlantVolumes` | an invocation a texel: short rays with the leaves' alpha test against the species placed alone (Bake mask): density, mean colour, normal, sky seen |
+
+## Docs
+
+Passes and stages that load them: [pass.sky](#passsky), [pass.terrain](#passterrain),
+[pass.grass](#passgrass), [pass.vegetation](#passvegetation),
+[pass.animals](#passanimals), [pass.model](#passmodel), [pass.ui](#passui),
+[Terrain](#terrain), [renderer.sun_visibility](#renderersun_visibility),
+[renderer.probes](#rendererprobes), [renderer.plant_volumes](#rendererplant_volumes).
+
+---
+
+# src/renderer/terrain
+
+The GPU side of the terrain: the marching cubes system that meshes the chunks on the GPU, the per-chunk layers of the
+2D array images (soil maps, grass heights), and the soil maps themselves.
+
+## Files
+
+| File | What |
+|---|---|
+| `terrain_sys.h`, `terrain_sys.cpp` | `TerrainSys` (registered `Terrain`), `TerrainVertex` (32 bytes: position, octahedral normal, curve), `ChunkGPU`, `ChunkReady`, `ChunkTriangles`, `TerrainBuffers` |
+| `chunk_layers.h` | `ChunkLayers`: which layer of a 2D array holds a chunk's map; given when the chunk gets its mesh, re-baked by key (bounded per frame), recycled `NUM_FRAMES + 1` frames later |
+| `soil_maps.h`, `soil_maps.cpp` | `SoilMaps` (bakes `SoilField` maps into a 67² RGBA8 array, binding 2), `SoilLayers` context variable |
+
+## Main types and entry points
+
+- `TerrainSys::init`, `tick`; constants `max_per_frame` 8, `max_slots` 2048, `max_triangles` 32768.
+- `ChunkLayers::update(reg, slots, key, max_rebakes, bake)`, `layer(slot, entity)`.
+- `SoilMaps::update()`, `SoilLayers::layer(slot, entity)`.
+
+## Components and context variables defined here
+
+`ChunkGPU` (component), `ChunkReady` (tag), `ChunkTriangles` (component), `TerrainBuffers` (context), `SoilLayers` (context).
+
+## Docs
+
+[Terrain](#terrain), [renderer.soil_maps](#renderersoil_maps)
+
+---
+
+# src/renderer/util
+
+Vulkan and OpenXR helpers shared by the renderer. Nothing here touches the registry.
+
+## Files
+
+| File | What |
+|---|---|
+| `vk.h` | includes Vulkan-Hpp with the dynamic dispatch loader |
+| `vk_util.h`, `vk_util.cpp` | `checkLayers`, `checkExtensions`, the debug messenger callback, `vkCheckResult` |
+| `vmapp.h`, `vmapp.cpp` | `VmaBuffer`, `VmaImage`: move-only RAII wrappers of VMA allocations; `make_buffer`, `make_image` |
+| `vma.cpp` | the `VMA_IMPLEMENTATION` translation unit |
+| `pipeline.h`, `pipeline.cpp` | `GraphicsPipelineDesc` (one subpass, dynamic viewport and scissor, blending, culling, depth, stencil, specialization), `createGraphicsPipeline`, `loadShader`, `sceneFragmentShader` (`<name>.frag.glsl.spv`, or `<name>.frag.glsl.rt.spv` with ray tracing) |
+| `texture.h`, `texture.cpp` | `loadTextureArray`, `makeSolidTexture`, `TexturePixels`, `decodeTextureMips` (CPU mips, sRGB in linear space, alpha coverage kept; worker-safe), `uploadTexture`, `uploadTextureArray` |
+| `xr.h`, `xr_util.cpp` | `xrCheckResult` (logs, returns success), `checkXrLayers`, `checkXrExtensions`, `splitExtensionString` |
+
+## Main types and entry points
+
+`createGraphicsPipeline`, `sceneFragmentShader`, `decodeTextureMips`, `VmaBuffer`, `VmaImage`.
+
+---
+
+# src/renderer/vr_render
+
+The headset render target over OpenXR, alongside the desktop: session events, frame loop, controller actions, one
+swapchain, view UBO and view set per eye.
+
+## Files
+
+| File | What |
+|---|---|
+| `vr_render.h`, `vr_render.cpp` | `VRRender`: emplaces `VRRig`; `pollEvents` (session state into `VRInput`), `prepare` (`xrWaitFrame`, `xrBeginFrame`, action sync), `acquire`, `updateView` (eye poses, FOV projection, `VRRig` transform), `record` per eye (with `SunVisibility` under ray tracing), `endFrame` |
+| `vr_input.h`, `vr_input.cpp` | `VRActions`: emplaces `VRInput`; action set `gameplay` (hand pose, trigger, grip, thumbstick, primary, thumbstick click) for Touch, Index and simple controllers; `sync` writes head and hands |
+| `renderpass.h`, `renderpass.cpp` | `VRRenderpass`: render pass of the eye swapchains, a framebuffer and depth image per eye and swapchain image |
+
+## Notes
+
+`VRInput` and `VRRig` are defined in `src/logic/components/vr.h`; this folder creates and writes them.
+
+## Docs
+
+[renderer.headset](#rendererheadset)
+
+---
+
+# src/renderer
+
+The Vulkan renderer. It is not made of registered systems but of a `Renderer` that the `Game` drives
+(`prepare()` before the systems tick, `render()` after), scene passes that draw what the registry holds, and per-frame
+stages (lights, tree shade, soil maps, ray tracing) that read the registry on the main thread. Two render targets are
+recorded in parallel every frame: the desktop window (`classic_render/`) and the OpenXR headset (`vr_render/`).
+The one registered system defined here is `Terrain` (`terrain/terrain_sys.*`, registered in `src/view/register_view.cpp`).
+
+Conventions: world Y up, -Z forward; Vulkan clip space; `ViewUBO` at set 0 binding 0, tree shade 1, soil maps 2,
+lights 3, and with ray tracing the TLAS 4, geometry table 5, ray textures 6, probe index 7, probe pages 8-9, plant
+volumes 10-12 (`Context::writeViewSet`). `update()` of a pass runs on the main thread, `record()` concurrently for both
+targets and only reads (`const entt::registry&`).
+
+## Files
+
+| File | What |
+|---|---|
+| `renderer.h`, `renderer.cpp` | `Renderer`: owns `Context`, lighting stages, targets and passes; frame fence, update order, transfer → compute → graphics submissions, parallel recording, captures |
+| `scene_pass.h` | `ScenePass` interface (`name`, `supports`, `overlay`, `createPipeline`, `update`, `record`), `RenderTarget`, `RenderView`, `PassZones` (profiler zone names) |
+| `view_ubo.h` | `ViewUBO`: view projection, position + time, tree shade, inverse, previous view projection and position, lighting tier |
+| `tree_shade.h`, `tree_shade.cpp` | `TreeShade`: crown shadows of the plants on a 2048 m wrapping map, followed through `Plant` signals; `treeShadeView` |
+
+## Subfolders
+
+| Folder | What |
+|---|---|
+| [`classic_render/`](#srcrendererclassic_render) | desktop window target |
+| [`context/`](#srcrenderercontext) | Vulkan / OpenXR / SDL context, device, queues, transfer, compute, swapchain, profiler |
+| [`lighting/`](#srcrendererlighting) | lights UBO, ray scene, sun visibility, probes, plant volumes |
+| [`model/`](#srcrenderermodel) | glTF models: `ModelC`, `ModelManager`, loader |
+| [`passes/`](#srcrendererpasses) | the scene passes |
+| [`shaders/`](#srcrenderershaders) | GLSL shaders compiled to SPIR-V by the build ([`include/`](#srcrenderershadersinclude)) |
+| [`terrain/`](#srcrendererterrain) | marching cubes system, chunk layers, soil maps |
+| [`util/`](#srcrendererutil) | Vulkan helpers: pipelines, textures, VMA wrappers, OpenXR helpers |
+| [`vr_render/`](#srcrenderervr_render) | headset target and OpenXR actions |
+
+## Main types and entry points
+
+- `Renderer` (`Renderer(reg, RendererDef)`, `preinit`, `init`, `prepare`, `render`, `finish`, `requestCapture`, `takeCapture`).
+- `ScenePass` and its implementations in `passes/`.
+- `TreeShade::update`, `treeShadeView(reg)`.
+
+## Docs
+
+- Frame: [renderer.frame](#rendererframe), targets [renderer.desktop](#rendererdesktop),
+  [renderer.headset](#rendererheadset)
+- Stages: [renderer.lights](#rendererlights), [renderer.tree_shade](#renderertree_shade),
+  [renderer.soil_maps](#renderersoil_maps), [renderer.ray_scene](#rendererray_scene),
+  [renderer.sun_visibility](#renderersun_visibility), [renderer.probes](#rendererprobes),
+  [renderer.plant_volumes](#rendererplant_volumes), [renderer.model_manager](#renderermodel_manager)
+- Passes: [pass.sky](#passsky), [pass.terrain](#passterrain), [pass.grass](#passgrass),
+  [pass.vegetation](#passvegetation), [pass.animals](#passanimals), [pass.model](#passmodel),
+  [pass.ui](#passui)
+- System: [Terrain](#terrain)
+
+---
+
+# src/scene
+
+Scenes as data: the JSON scene loader (includes, variables, templates, prefabs), the registries of systems and
+components that scenes name, the worlds (independent simulations with their own registry and Jolt physics), the
+headless runner that steps them, the process arguments and the behaviour probe. Part of `dynamical_sim` (no Vulkan,
+SDL or ImGui).
+
+## Files
+
+| File | What |
+|---|---|
+| `scene_def.h` | `SceneDef`, `WorldDef`, `SystemEntry`, `EntityDef`, `RendererDef`, `SceneError`, `SceneLoadOptions`, `scene_passes`; declarations of `loadScene`, `loadPrefab`, `writeResolved` |
+| `scene_loader.cpp` | the loader: include tree, typed variables and `var.<name>=` overrides, `${...}` and `<file>#<key>` substitution, validation with JSON pointers, merge of host lists, templates and worlds, the resolved dump |
+| `system_registry.h` | `SystemScope` (Host, World, Both), `SystemInfo` (factory, scope, needs_renderer), `registerSystem`, `findSystem`, `systemInfo<T>()`, `registerSimSystems` |
+| `system_registry.cpp` | the library's systems (`ChunkManager`, `ChunkGenerator`, `RigidBody`, `TerrainColliders`, `Physics`, `PhysicsStep`, `WorldTerrain`, `BoxDrop`), the JSON forms of `Transform`, `RigidBody`, `Ground`, `HeightField`, `PointLight`, `ModelRef`, then every `register*()` of the other folders |
+| `component_registry.h` | `ComponentInfo` (emplace from JSON, save to JSON), `registerComponent`, `findComponent`, `ComponentError`, `JsonFields` (typed optional fields, unknown keys refused), `toJson` |
+| `component_registry.cpp` | their implementation |
+| `world.h` | `World`, `Worlds`, the world context variables `WorldClock`, `WorldRng`, `WorldInfo`; `worldSeed`, `physicsConfig`, `worldClock` |
+| `world.cpp` | world construction (physics, clock, RNG, info, `Parked`, fixed systems), init (template entities), tick (decision window phases), state hash, parallel stepping |
+| `scenario_runner.h`, `scenario_runner.cpp` | `ScenarioRunner`: loads a scene and steps its worlds headless (tests, `dynamical_train`), `restart` with a new base seed |
+| `run_args.h`, `run_args.cpp` | `RunArgs` (scene, vars, mode, threads, ticks, seed, profile, capture, probe and renderer keys) and `parseRunArgs` |
+| `probe.h`, `probe.cpp` | `Probe`: every `probe_every` frames, a CSV row of position and rotation per entity holding `RigidBody` (or `Transform`), ordered by entity id |
+
+## How a scene declares its systems
+
+A scene file (`resources/scenes/<name>.scene.json`, format_version 1) may hold `include`, `variables`, `renderer`,
+`host`, `templates` and `worlds`. Included files (`resources/scenes/common/*.json`) come first, the scene last.
+
+- **Host lists**: `host.pre` and `host.post` are arrays of systems run once per frame on the host registry of
+  `dynamical`, before and after the frame's simulation half (`Game`: `renderer->prepare()`, `pre_tick(dt)`,
+  `post_tick(dt)`, `renderer->render()`). Lists of all files are concatenated in include order and deduplicated by name
+  keeping the **last** occurrence (a scene listing a system of `common/desktop.json` again moves it). A host entry may
+  not use a World-scope system nor carry a phase.
+- **World templates**: `templates.<name>` has `physics` (the `PhysicsConfig`: `threads`, `max_bodies`,
+  `max_body_pairs`, `max_contacts`, `temp_bytes`, `gravity`, `substeps`, `allow_sleeping`, `friction_combine`,
+  `restitution_combine` (geometric, max, min), `velocity_steps`, `position_steps`, `speculative_distance`,
+  `penetration_slop`), `clock` (`physics_hz`, 60, and `control_hz`, which must divide it; `decision_period =
+  physics_hz / control_hz`), `fixed` (the world's fixed lane, in order) and `entities` (components by registered name,
+  optionally from a `prefab` of `resources/prefabs/`, deep merged). A fixed entry may not use a Host-scope system.
+- **Worlds**: `worlds` entries name a `template`, a `count` (default 1), and optionally `systems.replace`
+  (`{ "<name[@phase]>": <system> }`) and `systems.remove` (names) applied to the template's lane, and `variables` /
+  `variable_files` that resolve the template again with other values (a template of its own, `<template>@<entry>`).
+- A system entry is `"Name"`, `"Name@act"`, `"Name@observe"` or `{ "name": ..., "params": { ... } }`. Params go to
+  the factory registered with the name (most systems parse them in their constructor with `params.value(key,
+  default)`). A system that `needs_renderer` is refused by `dynamical_train` (`allow_renderer` false), which also refuses
+  any `renderer` block; a rendered scene must include `common/desktop.json`.
+- **Variables**: `variables.<name> = { type: int|float|bool|string, default, description }`; `var.<name>=<value>`
+  on the command line overrides them (last wins). A string that is exactly `${name}` takes the variable's typed value;
+  `${name}` inside a string is replaced by its text. `"<file>.json#<key>"` is a value read from a file under
+  `resources/` (a top-level key or a JSON pointer).
+- Validation builds every component of every entity in a scratch registry, so errors surface at load time as
+  `SceneError(file, JSON pointer, message)`. `SceneDef::resolved` is the merged, substituted scene, loadable itself
+  (`writeResolved`: `scene.resolved.json` next to the trainer's log).
+
+## How SystemSet runs them
+
+`SystemSet` (`src/logic/systems/system_set.h`) holds three lists: Pre, Post, Fixed. `add(list, system, phase, name)`
+keeps the registry name (zones in the profiler are named after it; `preinit <name>`, `init <name>`, `finish <name>`).
+
+- `preinit()`, `init()`, `finish()` call every system of the three lists in order (Pre, Post, Fixed). Systems emplace
+  their context variables in preinit so that every init can find them.
+- `pre_tick(dt)` / `post_tick(dt)` run the host lists once a frame with the frame's dt.
+- `fixed_tick(h, act_tick, observe_tick)`: Every systems run each tick, `Act` systems only on the first tick of a
+  decision window, `Observe` systems only on its last. While the world's `Parked` flag is set, only `Observe` systems
+  run (a killed agent waits for the end of its window). `fixed_observe_only()` runs the Observe systems alone with h 0
+  (a trainer RESET: fresh observations without stepping).
+
+## How worlds are stepped
+
+- `World(index, seed, def)` makes its own `entt::registry` with the context variables `PhysicsWorld` (from `physics`),
+  `WorldClock` (from `clock`), `WorldRng(seed)`, `WorldInfo`, `Parked`, and adds the template's fixed systems through
+  their factories. `seed = worldSeed(base_seed, index)` (splitmix64), index counting across all world entries.
+- `World::preinit()` → the systems' preinit; `World::init()` creates the template's entities (components emplaced
+  through the component registry) and then runs the systems' init; `World::tick()` computes `k = tick %
+  decision_period`, calls `fixed_tick(dt, k == 0, k == period - 1)` and increments `WorldClock::tick`;
+  `World::hash()` hashes every `RigidBody` pose (determinism tests).
+- `Worlds::step(ticks, executor)` advances every world `ticks` fixed ticks: sequentially without an executor or with
+  fewer than two worlds, else one taskflow task per world, waited for.
+- In `dynamical`, `Game::start` emplaces `Worlds` in the host context, creates them with `RunArgs::seed`, preinits them
+  after the host set and inits them after the host's init; the host system `WorldStepper` accumulates frame time and
+  calls `Worlds::step` with the ticks owed (at most a few a frame), and `WorldView` draws them.
+- `ScenarioRunner` (tests, `dynamical_train`) loads the scene, creates, preinits and inits the worlds in its
+  constructor, `step(ticks, executor)` steps them (a Tracy frame per call), `restart(seed)` finishes and rebuilds them,
+  and the destructor finishes them. The renderer and host blocks are ignored. `TrainHost` steps one decision window
+  (`decision_period` ticks) per exchange with the trainer.
+
+## Main types and entry points
+
+`loadScene`, `loadPrefab`, `writeResolved`; `registerSystem` / `findSystem`, `registerComponent` / `findComponent`,
+`JsonFields`; `World`, `Worlds`, `WorldClock`, `WorldRng`, `WorldInfo`, `worldSeed`; `ScenarioRunner`; `RunArgs`,
+`parseRunArgs`; `Probe`.
+
+## Systems registered here
+
+Defined in other folders, registered in `system_registry.cpp`: [ChunkManager](#chunkmanager),
+[ChunkGenerator](#chunkgenerator), [RigidBody](#rigidbody),
+[TerrainColliders](#terraincolliders), [Physics](#physics),
+[PhysicsStep](#physicsstep), [WorldTerrain](#worldterrain), [BoxDrop](#boxdrop).
+
+Tests: `T1.3`, `T1.4`, `T1.5` and the loader tests (`tests/unit/scene_loader.cpp`), `T1.6` (`tests/unit/system_set.cpp`),
+the world tests (`tests/unit/world.cpp`), `RunArgs` tests (`tests/unit/run_args.cpp`), `T2.4`
+(`tests/unit/base_scene.cpp`), golden probe `tests/golden/base_probe.csv`.
 
 ---
 
@@ -1003,6 +1871,29 @@ Tools that drive it: `tools/visual_test.py` (goldens), `tools/forest_video.py`, 
 [ControllersInput](#controllersinput), [PlayerModels](#playermodels).
 Registered here but defined elsewhere: the systems of [src/view/systems](#srcviewsystems) and
 [Terrain](#terrain) (`src/renderer/terrain/terrain_sys.cpp`).
+
+---
+
+# src (top level)
+
+The two executables' entry points. Everything else is in the subfolders (`scene`, `physics`, `logic`, `onnx`,
+`renderer`, `view`, `train`, `util`).
+
+## Files
+
+| File | What |
+|---|---|
+| `main.cpp` | `dynamical`: starts Tracy when `profile=true`, moves to the nearest parent folder of the executable holding `resources/` when started elsewhere (`find_resources`), makes the `JoltRuntime`, registers the library's systems (`registerSimSystems`), the view systems (`registerViewSystems`) and, with `DYNAMICAL_ONNX`, the policy systems; then `Game(argc, argv).start()` |
+| `train_main.cpp` | `dynamical_train` (TrainingEnv.exe), headless: installs the stop handler, parses the trainer's arguments and the run arguments (unknown keys are errors), opens the log file, starts Tracy when asked, makes the `JoltRuntime`, registers the library's systems (and the policy systems for `mode=eval`), loads the scene from `resources/` next to the executable with `allow_renderer` false (default scene `walker_train`, `null` for `mode=null`) in a `ScenarioRunner`, writes `scene.resolved.json` next to the log, and runs `TrainHost` |
+
+## Main types and entry points
+
+`main` of each executable. `dynamical` never runs without a scene that has a `renderer` block; `dynamical_train` never
+changes the working directory and never touches `config.7.json`.
+
+## Systems defined here
+
+None.
 
 ---
 
@@ -8437,6 +9328,54 @@ stores, and the point lights nearest to a viewer. Also provides `lightingView()`
 
 ---
 
+# renderer.model_manager
+
+| | |
+|---|---|
+| Class | `dy::ModelManager` (`src/renderer/model/model_manager.h`, `model_manager.cpp`), `dy::loadGLTF` (`src/renderer/model/gltf_loader.*`) |
+| Registered | not a system: a context variable emplaced by the `Renderer` constructor — scope Pass |
+| Params | none |
+| Runs | on demand, on the main thread, whenever a system calls `load`, `get` or `add` (usually in their init) |
+
+## Purpose
+
+Loads each glTF file (or code-built mesh) once and hands out the entity that holds its `ModelC`. Instances are other
+entities with a `Transform` and a `ModelRenderable` pointing at that entity, drawn by `pass.model`.
+
+## Behaviour
+
+- `load(path)`: returns the cached entity; otherwise creates an entity and emplaces `ModelC` from `loadGLTF(reg, path)`;
+  on an exception logs `Could not load model <path> : <what>` and returns `entt::null` (the created entity stays empty).
+- `loadGLTF`: `.glb` binary or `.gltf` text through tinygltf (warnings logged, failure throws); triangle primitives
+  only; POSITION, NORMAL, TEXCOORD_0 and indices; node transforms of the default scene baked into the vertices; base
+  colour factor and texture (each image uploaded once); bounds; vertex and index buffers through the transfer queue with
+  `Context::rayInputUsage()`. No skins, morph targets, sparse accessors.
+- `add(key, MeshData)`: a mesh built in code (WorldView's capsules), cached under `key`, one white material, one part.
+- `get(path)`: the cached entity or `entt::null`.
+
+## Components and context variables
+
+| Name | Kind | Access | How |
+|---|---|---|---|
+| `ModelC` | component | W | create entity, emplace |
+| `Context` | context | R | get (`Context*`) |
+
+## Side effects
+
+- Reads model files; GPU uploads; logs.
+
+## Interactions
+
+- `Renderer::finish` clears `ModelC` and erases `ModelManager` before the device is destroyed.
+- `pass.model` creates material sets and ray meshes for each `ModelC`.
+
+## Tests and scenes
+
+Scenes with models: `base` (`ModelLineup`, `BoxRing`), `test_boxes_view`; captures `base.capture.json`,
+`worlds_boxes.capture.json`.
+
+---
+
 # renderer.plant_volumes
 
 | | |
@@ -10142,7 +11081,7 @@ emplaced by PlayerControl (preinit) in dynamical, or by makeFPSPlayer when absen
 | [ChunkManager](#chunkmanager) | Host | **R** | `ctx` | position, a load centre when present |
 | [DebugMenu](#debugmenu) | Host | **R** | `ctx` |  |
 | [Herds](#herds) | Host | **R** | `ctx` | the viewer, unless centre is given |
-| [Terrain](#terrain) | Host | **R** | `ctx` | position: nearest pending chunks first; order of meshing |
+| [Terrain](#terrain) | Host | **R** | `ctx` | order of meshing |
 | [Torch](#torch) | Host | **R** | `ctx` | find: position, forward(), right() |
 | [pass.animals](#passanimals) | Pass | **R** | `ctx` | update: desktop eye |
 | [pass.vegetation](#passvegetation) | Pass | **R** | `ctx` | update: desktop eye position, fov, forward for LOD and culling |
@@ -10204,13 +11143,10 @@ emplaced by PlayerControl (preinit) in dynamical, or by makeFPSPlayer when absen
   - up to five host marker entities, destroyed in finish
   - ImGui window Sphere roller; collapses Dynamical, Worlds, Frame time on first use
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [Torch](#torch)
   - creates the torch entity in init, destroys it in finish
 - [WalkerView](#walkerview)
@@ -10317,7 +11253,7 @@ emplaced by ChunkManager on a new entity; the entity is tagged ChunkDestroying o
 | [ChunkGenerator](#chunkgenerator) | Host | **R** | `view`, `get` | pos and centre of candidate chunks |
 | [DebugMenu](#debugmenu) | Host | **R** | `view` | count |
 | [Forest](#forest) | Host | **R** | `view`, `get` | origin of the chunk |
-| [Terrain](#terrain) | Host | **R** | `get`, `view` | chunk position: distance sort, push constant origin |
+| [Terrain](#terrain) | Host | **R** | `view`, `get` |  |
 | [VegetationScatter](#vegetationscatter) | Host | **R** | `view`, `get` | chunk position |
 | [pass.grass](#passgrass) | Pass | **R** | `view`, `get` | update: chunk position for the height bake; record: origin |
 | [pass.terrain](#passterrain) | Pass | **R** | `view` | record: origin pushed per draw |
@@ -10347,13 +11283,10 @@ emplaced by ChunkManager on a new entity; the entity is tagged ChunkDestroying o
   - reads resources/<definition> (default forest/tautavel.forest.json) in init; logs the number of stands, layers and species, warnings for species missing from the library, an error on a bad file
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkForest when the chunk is destroyed
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [VegetationScatter](#vegetationscatter)
   - logs the species it scatters at init, warnings for unknown species ids
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkPlants
@@ -10407,7 +11340,7 @@ emplaced by ChunkManager (and removed from ChunkMap at the same time); the rende
 | [CameraWalk](#camerawalk) | Host | **R** | `view` | terrainReady / unplanted (exclude) |
 | [ChunkGenerator](#chunkgenerator) | Host | **R** | `view` | excluded from the candidates |
 | [Forest](#forest) | Host | **R** | `view` | excluded |
-| [Terrain](#terrain) | Host | **R** | `view` | chunks to destroy, and excluded from meshing; those entities are destroyed here |
+| [Terrain](#terrain) | Host | **R** | `view` | those entities are destroyed here |
 | [VegetationScatter](#vegetationscatter) | Host | **R** | `view` | excluded |
 | [renderer.probes](#rendererprobes) | Pass | **R** | `view`, `all_of` | bricks of dying chunks are released |
 | [renderer.ray_scene](#rendererray_scene) | Pass | **R** | `view` | excluded |
@@ -10430,13 +11363,10 @@ emplaced by ChunkManager (and removed from ChunkMap at the same time); the rende
   - reads resources/<definition> (default forest/tautavel.forest.json) in init; logs the number of stands, layers and species, warnings for species missing from the library, an error on a bad file
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkForest when the chunk is destroyed
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [VegetationScatter](#vegetationscatter)
   - logs the species it scatters at init, warnings for unknown species ids
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkPlants
@@ -10560,7 +11490,7 @@ emplaced or replaced by Terrain when the chunk's march is recorded; the old slot
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](#terrain) | Host | **RW** | `emplace`, `replace`, `try_get` | mesh slot; old slot queued for freeing when re-meshed or destroyed; storage cleared in the destructor; slot; storage cleared in the destructor |
+| [Terrain](#terrain) | Host | **RW** | `try_get`, `emplace`, `replace` | slot; storage cleared in the destructor |
 | [pass.grass](#passgrass) | Pass | **R** | `view` | update (ChunkLayers::update) and record: slot |
 | [pass.terrain](#passterrain) | Pass | **R** | `view` | record: slot of the mesh |
 | [renderer.ray_scene](#rendererray_scene) | Pass | **R** | `view` | slot must match ChunkTriangles::slot |
@@ -10569,13 +11499,10 @@ emplaced or replaced by Terrain when the chunk's march is recorded; the old slot
 ## Side effects of those systems
 
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.grass](#passgrass)
   - reads resources/grass_raycast_<kind>.bin for the ten GrassKind values, bakes (bakeGrass) and writes the stale or missing ones (log info, warning when unwritable)
   - uploads eight 2D array images of baked rays (heights, normals, ids, colours; BC4/BC5/BC1 where filterable), a species noise texture, a tiled noise texture and a 65^2 x up-to-2048-layer height array
@@ -10659,7 +11586,7 @@ emplaced by ChunkGenerator when the job starts, removed when it is collected; Te
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
 | [ChunkGenerator](#chunkgenerator) | Host | **RW** | `view`, `emplace`, `remove` | excluded from the candidates; emplaced when a job starts, removed when it is collected |
-| [Terrain](#terrain) | Host | **R** | `view` | excluded: a chunk still filled by a worker is not destroyed yet; exclude: not destroyed while a worker fills it |
+| [Terrain](#terrain) | Host | **R** | `view` | exclude: not destroyed while a worker fills it |
 
 ## Side effects of those systems
 
@@ -10668,13 +11595,10 @@ emplaced by ChunkGenerator when the job starts, removed when it is collected; Te
   - in fixed-clock runs (RunArgs::deterministic) blocks the main thread until every job of the frame is done
   - finish() spins until running jobs are done
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 
 ---
 
@@ -10779,7 +11703,7 @@ emplaced by ChunkGenerator next to ChunkVolume; removed by the renderer's Terrai
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](#terrain) | Host | **RW** | `remove`, `view` | chunks waiting for a mesh; removed once their march is recorded |
+| [Terrain](#terrain) | Host | **RW** | `view`, `remove` |  |
 | [ChunkGenerator](#chunkgenerator) | Host | **W** | `emplace` | next to ChunkVolume: the renderer's TerrainSys meshes it |
 | [CameraWalk](#camerawalk) | Host | **R** | `view` | terrainReady |
 
@@ -10795,13 +11719,10 @@ emplaced by ChunkGenerator next to ChunkVolume; removed by the renderer's Terrai
   - in fixed-clock runs (RunArgs::deterministic) blocks the main thread until every job of the frame is done
   - finish() spins until running jobs are done
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 
 ---
 
@@ -10859,7 +11780,7 @@ emplaced by Terrain with ChunkGPU; never removed while the chunk lives (a re-mes
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](#terrain) | Host | **W** | `emplace`, `replace` | set when the march is recorded; storage cleared in the destructor; storage cleared in the destructor |
+| [Terrain](#terrain) | Host | **W** | `emplace`, `replace` | storage cleared in the destructor |
 | [DebugMenu](#debugmenu) | Host | **R** | `view` | count |
 | [pass.grass](#passgrass) | Pass | **R** | `view` | update and record: drawable chunks |
 | [pass.terrain](#passterrain) | Pass | **R** | `view` | record: only chunks whose mesh is computed |
@@ -10873,13 +11794,10 @@ emplaced by Terrain with ChunkGPU; never removed while the chunk lives (a re-mes
   - destroys every PointLight entity on No torches
   - ImGui window Dynamical
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.grass](#passgrass)
   - reads resources/grass_raycast_<kind>.bin for the ten GrassKind values, bakes (bakeGrass) and writes the stale or missing ones (log info, warning when unwritable)
   - uploads eight 2D array images of baked rays (heights, normals, ids, colours; BC4/BC5/BC1 where filterable), a species noise texture, a tiled noise texture and a 65^2 x up-to-2048-layer height array
@@ -10928,19 +11846,16 @@ removed by Terrain when the chunk is meshed again; emplaced NUM_FRAMES frames af
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](#terrain) | Host | **W** | `emplace`, `remove`, `replace` | removed on re-mesh; emplaced NUM_FRAMES frames later from the read-back indirect command (ray tracing only); triangle count read back NUM_FRAMES later (ray tracing) |
+| [Terrain](#terrain) | Host | **W** | `emplace`, `replace`, `remove` | triangle count read back NUM_FRAMES later (ray tracing) |
 | [renderer.ray_scene](#rendererray_scene) | Pass | **R** | `view`, `get`, `all_of`, `observe` | triangle count; on_destroy hook releases the chunk's structure; storage created |
 
 ## Side effects of those systems
 
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [renderer.ray_scene](#rendererray_scene)
   - records structure builds, refits and the top level build into the compute command buffer of the frame (GPU zones 'Ray scene', 'Build top structure')
   - allocates GPU buffers for structures, a shared scratch buffer (32 MB first), the geometry table and per-ring instance buffers; retires replaced ones after NUM_FRAMES + 1 frames
@@ -10976,7 +11891,7 @@ emplaced by ChunkGenerator when a job finds a surface; read by the renderer, Ter
 | [ChunkGenerator](#chunkgenerator) | Host | **W** | `emplace` | the 67^3 samples of a chunk crossing the surface |
 | [CameraWalk](#camerawalk) | Host | **R** | `view` | chunks not yet planted |
 | [Forest](#forest) | Host | **R** | `view`, `get` | densities: the surface height of each column |
-| [Terrain](#terrain) | Host | **R** | `get`, `view` | 67^3 densities copied into the staging ring; densities copied to staging |
+| [Terrain](#terrain) | Host | **R** | `view`, `get` | densities copied to staging |
 | [TerrainColliders](#terraincolliders) | Host | **R** | `try_get` | samples of the cell copied from the loaded chunk |
 | [VegetationScatter](#vegetationscatter) | Host | **R** | `view`, `get` | densities: surface and slope |
 | [renderer.probes](#rendererprobes) | Pass | **R** | `view`, `get`, `all_of` | densities classify the probes |
@@ -10996,13 +11911,10 @@ emplaced by ChunkGenerator when a job finds a surface; read by the renderer, Ter
   - reads resources/<definition> (default forest/tautavel.forest.json) in init; logs the number of stands, layers and species, warnings for species missing from the library, an error on a bad file
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkForest when the chunk is destroyed
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [TerrainColliders](#terraincolliders)
   - meshes 17^3 density samples per cell on the CPU (MarchingCubes, reads resources/mclookup.bin at preinit) and creates static MeshShape bodies (friction 0.8, static layer) in sorted cell order
   - prefetch jobs run on the taskflow executor in the background (not in fixed-clock runs)
@@ -11088,8 +12000,8 @@ emplaced as Context* by the Context constructor (member of Renderer); valid whil
 |---|---|---|---|---|
 | [renderer.frame](#rendererframe) | Pass | **W** | `ctx`, `emplace` | Context* emplaced by the Context constructor |
 | [Input](#input) | Host | **R** | `ctx` | Context*: the SDL window |
-| [Terrain](#terrain) | Host | **R** | `ctx` | Context* of the renderer: device, compute ring, GPU profiler; Context*: device, compute ring |
-| [renderer.model_manager](../systems/renderer.model_manager.md) | Pass | **R** | `ctx` | transfer queue for the buffers and textures (also in loadGLTF) |
+| [Terrain](#terrain) | Host | **R** | `ctx` | Context*: device, compute ring |
+| [renderer.model_manager](#renderermodel_manager) | Pass | **R** | `ctx` | transfer queue for the buffers and textures (also in loadGLTF) |
 
 ## Side effects of those systems
 
@@ -11097,20 +12009,17 @@ emplaced as Context* by the Context constructor (member of Renderer); valid whil
   - drains the SDL event queue every frame
   - Escape or window close sets Input::on[EXIT], which ends Game::start's loop
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [renderer.frame](#rendererframe)
   - creates the Vulkan instance, device, SDL window, swapchain and OpenXR session (Context)
   - per frame: waits the fence of the frame slot, submits transfer -> compute -> graphics chained by semaphores, one graphics submit for both targets, presents the window and ends the OpenXR frame
   - init(): flushes startup uploads and waits for the device to be idle
   - logs an error for an unknown pass name
   - takeCapture waits the frame fence and reads the desktop image back
-- [renderer.model_manager](../systems/renderer.model_manager.md)
+- [renderer.model_manager](#renderermodel_manager)
   - reads .gltf / .glb files through tinygltf and their images
   - uploads vertex, index buffers and textures through the transfer queue
   - logs an error and returns entt::null when a file cannot be loaded, warnings of tinygltf
@@ -11232,11 +12141,15 @@ emplaced by makeFPSPlayer
 | | |
 |---|---|
 | Kind | context |
-| Defined in | not found in src/ |
+| Defined in | `src/view/game.cpp` |
 | Read only by | 8 system(s) |
 | Written by | 0 system(s) |
 
-_Not described in docs/reference/data/ yet: only its accesses are known._
+The taskflow `tf::Executor` shared by the host (context variable): chunk generation, terrain collider meshing, species loading and the parallel recording of the two render targets run on its workers.
+
+## Lifecycle
+
+emplaced by the host (Game / ScenarioRunner) before the systems' init; lives as long as the registry.
 
 ## Systems that touch it
 
@@ -13042,7 +13955,7 @@ created by ModelManager::load / add on a new entity; storage cleared in Renderer
 | [VRControl](#vrcontrol) | Host | **W** | `emplace`, `create_entity` | via ModelManager::load |
 | [WorldView](#worldview) | Host | **W** | `emplace`, `create_entity` | via ModelManager::load / add |
 | [renderer.frame](#rendererframe) | Pass | **W** | `remove` | finish(): storage cleared before the device goes |
-| [renderer.model_manager](../systems/renderer.model_manager.md) | Pass | **W** | `create_entity`, `emplace` | one entity per file or key |
+| [renderer.model_manager](#renderermodel_manager) | Pass | **W** | `create_entity`, `emplace` | one entity per file or key |
 | [renderer.ray_scene](#rendererray_scene) | Pass | **R** | `try_get` | ray_mesh of the model |
 
 ## Side effects of those systems
@@ -13086,7 +13999,7 @@ created by ModelManager::load / add on a new entity; storage cleared in Renderer
   - init(): flushes startup uploads and waits for the device to be idle
   - logs an error for an unknown pass name
   - takeCapture waits the frame fence and reads the desktop image back
-- [renderer.model_manager](../systems/renderer.model_manager.md)
+- [renderer.model_manager](#renderermodel_manager)
   - reads .gltf / .glb files through tinygltf and their images
   - uploads vertex, index buffers and textures through the transfer queue
   - logs an error and returns entt::null when a file cannot be loaded, warnings of tinygltf
@@ -14780,7 +15693,7 @@ emplaced by the Renderer (src/renderer/renderer.cpp) at construction; the graphi
 | [pass.grass](#passgrass) | Pass | **RW** | `ctx` | constructor writes grass_pass = true and reads textures.grass_anisotropy; update reads grass_params (species, patch_amount, height_map); record reads grass, grass_params |
 | [renderer.frame](#rendererframe) | Pass | **W** | `ctx`, `emplace` | emplaced with code defaults, the graphics preset applied, then lighting, probe_rays, far_plants of RunArgs |
 | [CameraWalk](#camerawalk) | Host | **R** | `ctx` | soil, soil_params |
-| [Terrain](#terrain) | Host | **R** | `ctx` | streaming.chunk_meshes: chunks meshed a frame (1..8); streaming.chunk_meshes |
+| [Terrain](#terrain) | Host | **R** | `ctx` | streaming.chunk_meshes |
 | [pass.animals](#passanimals) | Pass | **R** | `ctx` | textures.animal_anisotropy, animals, vegetation_params (lod_bias, force_lod, cull, normal_maps), lighting[target].traced_range and .animals |
 | [pass.model](#passmodel) | Pass | **R** | `ctx` | record: models |
 | [pass.terrain](#passterrain) | Pass | **R** | `ctx` | constructor: textures.ground_anisotropy; record: terrain, grass, grass_pass, grass_params.height, scree, relief |
@@ -14806,13 +15719,10 @@ emplaced by the Renderer (src/renderer/renderer.cpp) at construction; the graphi
   - destroys every PointLight entity on No torches
   - ImGui window Dynamical
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.animals](#passanimals)
   - loads species on the taskflow executor (up to 6 jobs), uploads buffers and textures on the main thread
   - writes up to 65536 joint matrices a frame into a host-visible storage buffer (set 2)
@@ -15912,7 +16822,7 @@ emplaced by Terrain in init; a buffer appended per new slot; erased in TerrainSy
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](#terrain) | Host | **RW** | `ctx`, `emplace` | emplaced in init (indirect buffer, stride); vertex buffer of each new slot appended; erased in the destructor; emplaced in init, vertex buffers appended per slot, erased in the destructor |
+| [Terrain](#terrain) | Host | **RW** | `ctx` | emplaced in init, vertex buffers appended per slot, erased in the destructor |
 | [pass.grass](#passgrass) | Pass | **R** | `ctx` | update: slot count; record: vertex and indirect buffers |
 | [pass.terrain](#passterrain) | Pass | **R** | `ctx` | record: vertex buffer per slot and indirect buffer; nothing drawn without it |
 | [renderer.ray_scene](#rendererray_scene) | Pass | **R** | `ctx` | vertex buffer of each slot |
@@ -15921,13 +16831,10 @@ emplaced by Terrain in init; a buffer appended per new slot; erased in TerrainSy
 ## Side effects of those systems
 
 - [Terrain](#terrain)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.grass](#passgrass)
   - reads resources/grass_raycast_<kind>.bin for the ten GrassKind values, bakes (bakeGrass) and writes the stale or missing ones (log info, warning when unwritable)
   - uploads eight 2D array images of baked rays (heights, normals, ids, colours; BC4/BC5/BC1 where filterable), a species noise texture, a tiled noise texture and a 65^2 x up-to-2048-layer height array

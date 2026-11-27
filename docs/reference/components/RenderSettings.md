@@ -43,7 +43,7 @@ emplaced by the Renderer (src/renderer/renderer.cpp) at construction; the graphi
 | [pass.grass](../systems/pass.grass.md) | Pass | **RW** | `ctx` | constructor writes grass_pass = true and reads textures.grass_anisotropy; update reads grass_params (species, patch_amount, height_map); record reads grass, grass_params |
 | [renderer.frame](../systems/renderer.frame.md) | Pass | **W** | `ctx`, `emplace` | emplaced with code defaults, the graphics preset applied, then lighting, probe_rays, far_plants of RunArgs |
 | [CameraWalk](../systems/CameraWalk.md) | Host | **R** | `ctx` | soil, soil_params |
-| [Terrain](../systems/Terrain.md) | Host | **R** | `ctx` | streaming.chunk_meshes: chunks meshed a frame (1..8); streaming.chunk_meshes |
+| [Terrain](../systems/Terrain.md) | Host | **R** | `ctx` | streaming.chunk_meshes |
 | [pass.animals](../systems/pass.animals.md) | Pass | **R** | `ctx` | textures.animal_anisotropy, animals, vegetation_params (lod_bias, force_lod, cull, normal_maps), lighting[target].traced_range and .animals |
 | [pass.model](../systems/pass.model.md) | Pass | **R** | `ctx` | record: models |
 | [pass.terrain](../systems/pass.terrain.md) | Pass | **R** | `ctx` | constructor: textures.ground_anisotropy; record: terrain, grass, grass_pass, grass_params.height, scree, relief |
@@ -69,13 +69,10 @@ emplaced by the Renderer (src/renderer/renderer.cpp) at construction; the graphi
   - destroys every PointLight entity on No torches
   - ImGui window Dynamical
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.animals](../systems/pass.animals.md)
   - loads species on the taskflow executor (up to 6 jobs), uploads buffers and textures on the main thread
   - writes up to 65536 joint matrices a frame into a host-visible storage buffer (set 2)

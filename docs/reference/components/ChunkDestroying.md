@@ -23,7 +23,7 @@ emplaced by ChunkManager (and removed from ChunkMap at the same time); the rende
 | [CameraWalk](../systems/CameraWalk.md) | Host | **R** | `view` | terrainReady / unplanted (exclude) |
 | [ChunkGenerator](../systems/ChunkGenerator.md) | Host | **R** | `view` | excluded from the candidates |
 | [Forest](../systems/Forest.md) | Host | **R** | `view` | excluded |
-| [Terrain](../systems/Terrain.md) | Host | **R** | `view` | chunks to destroy, and excluded from meshing; those entities are destroyed here |
+| [Terrain](../systems/Terrain.md) | Host | **R** | `view` | those entities are destroyed here |
 | [VegetationScatter](../systems/VegetationScatter.md) | Host | **R** | `view` | excluded |
 | [renderer.probes](../systems/renderer.probes.md) | Pass | **R** | `view`, `all_of` | bricks of dying chunks are released |
 | [renderer.ray_scene](../systems/renderer.ray_scene.md) | Pass | **R** | `view` | excluded |
@@ -46,13 +46,10 @@ emplaced by ChunkManager (and removed from ChunkMap at the same time); the rende
   - reads resources/<definition> (default forest/tautavel.forest.json) in init; logs the number of stands, layers and species, warnings for species missing from the library, an error on a bad file
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkForest when the chunk is destroyed
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [VegetationScatter](../systems/VegetationScatter.md)
   - logs the species it scatters at init, warnings for unknown species ids
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkPlants

@@ -19,7 +19,7 @@ emplaced by Terrain with ChunkGPU; never removed while the chunk lives (a re-mes
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](../systems/Terrain.md) | Host | **W** | `emplace`, `replace` | set when the march is recorded; storage cleared in the destructor; storage cleared in the destructor |
+| [Terrain](../systems/Terrain.md) | Host | **W** | `emplace`, `replace` | storage cleared in the destructor |
 | [DebugMenu](../systems/DebugMenu.md) | Host | **R** | `view` | count |
 | [pass.grass](../systems/pass.grass.md) | Pass | **R** | `view` | update and record: drawable chunks |
 | [pass.terrain](../systems/pass.terrain.md) | Pass | **R** | `view` | record: only chunks whose mesh is computed |
@@ -33,13 +33,10 @@ emplaced by Terrain with ChunkGPU; never removed while the chunk lives (a re-mes
   - destroys every PointLight entity on No torches
   - ImGui window Dynamical
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.grass](../systems/pass.grass.md)
   - reads resources/grass_raycast_<kind>.bin for the ten GrassKind values, bakes (bakeGrass) and writes the stale or missing ones (log info, warning when unwritable)
   - uploads eight 2D array images of baked rays (heights, normals, ids, colours; BC4/BC5/BC1 where filterable), a species noise texture, a tiled noise texture and a 65^2 x up-to-2048-layer height array

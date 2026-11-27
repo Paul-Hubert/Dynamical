@@ -35,7 +35,7 @@ emplaced as Context* by the Context constructor (member of Renderer); valid whil
 |---|---|---|---|---|
 | [renderer.frame](../systems/renderer.frame.md) | Pass | **W** | `ctx`, `emplace` | Context* emplaced by the Context constructor |
 | [Input](../systems/Input.md) | Host | **R** | `ctx` | Context*: the SDL window |
-| [Terrain](../systems/Terrain.md) | Host | **R** | `ctx` | Context* of the renderer: device, compute ring, GPU profiler; Context*: device, compute ring |
+| [Terrain](../systems/Terrain.md) | Host | **R** | `ctx` | Context*: device, compute ring |
 | [renderer.model_manager](../systems/renderer.model_manager.md) | Pass | **R** | `ctx` | transfer queue for the buffers and textures (also in loadGLTF) |
 
 ## Side effects of those systems
@@ -44,13 +44,10 @@ emplaced as Context* by the Context constructor (member of Renderer); valid whil
   - drains the SDL event queue every frame
   - Escape or window close sets Input::on[EXIT], which ends Game::start's loop
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [renderer.frame](../systems/renderer.frame.md)
   - creates the Vulkan instance, device, SDL window, swapchain and OpenXR session (Context)
   - per frame: waits the fence of the frame slot, submits transfer -> compute -> graphics chained by semaphores, one graphics submit for both targets, presents the window and ends the OpenXR frame

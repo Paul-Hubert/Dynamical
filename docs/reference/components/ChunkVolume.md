@@ -28,7 +28,7 @@ emplaced by ChunkGenerator when a job finds a surface; read by the renderer, Ter
 | [ChunkGenerator](../systems/ChunkGenerator.md) | Host | **W** | `emplace` | the 67^3 samples of a chunk crossing the surface |
 | [CameraWalk](../systems/CameraWalk.md) | Host | **R** | `view` | chunks not yet planted |
 | [Forest](../systems/Forest.md) | Host | **R** | `view`, `get` | densities: the surface height of each column |
-| [Terrain](../systems/Terrain.md) | Host | **R** | `get`, `view` | 67^3 densities copied into the staging ring; densities copied to staging |
+| [Terrain](../systems/Terrain.md) | Host | **R** | `view`, `get` | densities copied to staging |
 | [TerrainColliders](../systems/TerrainColliders.md) | Host | **R** | `try_get` | samples of the cell copied from the loaded chunk |
 | [VegetationScatter](../systems/VegetationScatter.md) | Host | **R** | `view`, `get` | densities: surface and slope |
 | [renderer.probes](../systems/renderer.probes.md) | Pass | **R** | `view`, `get`, `all_of` | densities classify the probes |
@@ -48,13 +48,10 @@ emplaced by ChunkGenerator when a job finds a surface; read by the renderer, Ter
   - reads resources/<definition> (default forest/tautavel.forest.json) in init; logs the number of stands, layers and species, warnings for species missing from the library, an error on a bad file
   - creates plant entities on chunks; destroys them from the on_destroy hook of ChunkForest when the chunk is destroyed
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [TerrainColliders](../systems/TerrainColliders.md)
   - meshes 17^3 density samples per cell on the CPU (MarchingCubes, reads resources/mclookup.bin at preinit) and creates static MeshShape bodies (friction 0.8, static layer) in sorted cell order
   - prefetch jobs run on the taskflow executor in the background (not in fixed-clock runs)

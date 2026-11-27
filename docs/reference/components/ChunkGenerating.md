@@ -20,7 +20,7 @@ emplaced by ChunkGenerator when the job starts, removed when it is collected; Te
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
 | [ChunkGenerator](../systems/ChunkGenerator.md) | Host | **RW** | `view`, `emplace`, `remove` | excluded from the candidates; emplaced when a job starts, removed when it is collected |
-| [Terrain](../systems/Terrain.md) | Host | **R** | `view` | excluded: a chunk still filled by a worker is not destroyed yet; exclude: not destroyed while a worker fills it |
+| [Terrain](../systems/Terrain.md) | Host | **R** | `view` | exclude: not destroyed while a worker fills it |
 
 ## Side effects of those systems
 
@@ -29,11 +29,8 @@ emplaced by ChunkGenerator when the job starts, removed when it is collected; Te
   - in fixed-clock runs (RunArgs::deterministic) blocks the main thread until every job of the frame is done
   - finish() spins until running jobs are done
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 

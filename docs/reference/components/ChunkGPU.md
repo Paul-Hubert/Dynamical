@@ -25,7 +25,7 @@ emplaced or replaced by Terrain when the chunk's march is recorded; the old slot
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](../systems/Terrain.md) | Host | **RW** | `emplace`, `replace`, `try_get` | mesh slot; old slot queued for freeing when re-meshed or destroyed; storage cleared in the destructor; slot; storage cleared in the destructor |
+| [Terrain](../systems/Terrain.md) | Host | **RW** | `try_get`, `emplace`, `replace` | slot; storage cleared in the destructor |
 | [pass.grass](../systems/pass.grass.md) | Pass | **R** | `view` | update (ChunkLayers::update) and record: slot |
 | [pass.terrain](../systems/pass.terrain.md) | Pass | **R** | `view` | record: slot of the mesh |
 | [renderer.ray_scene](../systems/renderer.ray_scene.md) | Pass | **R** | `view` | slot must match ChunkTriangles::slot |
@@ -34,13 +34,10 @@ emplaced or replaced by Terrain when the chunk's march is recorded; the old slot
 ## Side effects of those systems
 
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.grass](../systems/pass.grass.md)
   - reads resources/grass_raycast_<kind>.bin for the ten GrassKind values, bakes (bakeGrass) and writes the stale or missing ones (log info, warning when unwritable)
   - uploads eight 2D array images of baked rays (heights, normals, ids, colours; BC4/BC5/BC1 where filterable), a species noise texture, a tiled noise texture and a 65^2 x up-to-2048-layer height array

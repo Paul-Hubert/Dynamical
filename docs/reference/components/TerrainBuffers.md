@@ -27,7 +27,7 @@ emplaced by Terrain in init; a buffer appended per new slot; erased in TerrainSy
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](../systems/Terrain.md) | Host | **RW** | `ctx`, `emplace` | emplaced in init (indirect buffer, stride); vertex buffer of each new slot appended; erased in the destructor; emplaced in init, vertex buffers appended per slot, erased in the destructor |
+| [Terrain](../systems/Terrain.md) | Host | **RW** | `ctx` | emplaced in init, vertex buffers appended per slot, erased in the destructor |
 | [pass.grass](../systems/pass.grass.md) | Pass | **R** | `ctx` | update: slot count; record: vertex and indirect buffers |
 | [pass.terrain](../systems/pass.terrain.md) | Pass | **R** | `ctx` | record: vertex buffer per slot and indirect buffer; nothing drawn without it |
 | [renderer.ray_scene](../systems/renderer.ray_scene.md) | Pass | **R** | `ctx` | vertex buffer of each slot |
@@ -36,13 +36,10 @@ emplaced by Terrain in init; a buffer appended per new slot; erased in TerrainSy
 ## Side effects of those systems
 
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [pass.grass](../systems/pass.grass.md)
   - reads resources/grass_raycast_<kind>.bin for the ten GrassKind values, bakes (bakeGrass) and writes the stale or missing ones (log info, warning when unwritable)
   - uploads eight 2D array images of baked rays (heights, normals, ids, colours; BC4/BC5/BC1 where filterable), a species noise texture, a tiled noise texture and a 65^2 x up-to-2048-layer height array

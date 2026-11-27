@@ -653,18 +653,18 @@ Task,World,WorldRng,context,RW,ctx,"target and speed draws, route directions"
 Termination,World,HumanBot,context,RW,ctx,"dying, dying_ticks, killed, truncated, legs"
 Termination,World,Parked,context,W,ctx,set on a kill
 Termination,World,WorldClock,context,R,ctx,dt for the episode length
-Terrain,Host,Camera,context,R,ctx,position: nearest pending chunks first; order of meshing
-Terrain,Host,ChunkC,component,R,get view,"chunk position: distance sort, push constant origin"
-Terrain,Host,ChunkDestroying,tag,R,view,"chunks to destroy, and excluded from meshing; those entities are destroyed here"
-Terrain,Host,ChunkGPU,component,RW,emplace replace try_get,mesh slot; old slot queued for freeing when re-meshed or destroyed; storage cleared in the destructor; slot; storage cleared in the destructor
-Terrain,Host,ChunkGenerating,tag,R,view,excluded: a chunk still filled by a worker is not destroyed yet; exclude: not destroyed while a worker fills it
-Terrain,Host,ChunkMeshPending,tag,RW,remove view,chunks waiting for a mesh; removed once their march is recorded
-Terrain,Host,ChunkReady,tag,W,emplace replace,set when the march is recorded; storage cleared in the destructor; storage cleared in the destructor
-Terrain,Host,ChunkTriangles,component,W,emplace remove replace,removed on re-mesh; emplaced NUM_FRAMES frames later from the read-back indirect command (ray tracing only); triangle count read back NUM_FRAMES later (ray tracing)
-Terrain,Host,ChunkVolume,component,R,get view,67^3 densities copied into the staging ring; densities copied to staging
-Terrain,Host,Context,context,R,ctx,"Context* of the renderer: device, compute ring, GPU profiler; Context*: device, compute ring"
-Terrain,Host,RenderSettings,context,R,ctx,streaming.chunk_meshes: chunks meshed a frame (1..8); streaming.chunk_meshes
-Terrain,Host,TerrainBuffers,context,RW,ctx emplace,"emplaced in init (indirect buffer, stride); vertex buffer of each new slot appended; erased in the destructor; emplaced in init, vertex buffers appended per slot, erased in the destructor"
+Terrain,Host,Camera,context,R,ctx,order of meshing
+Terrain,Host,ChunkC,component,R,view get,
+Terrain,Host,ChunkDestroying,tag,R,view,those entities are destroyed here
+Terrain,Host,ChunkGPU,component,RW,try_get emplace replace,slot; storage cleared in the destructor
+Terrain,Host,ChunkGenerating,tag,R,view,exclude: not destroyed while a worker fills it
+Terrain,Host,ChunkMeshPending,tag,RW,view remove,
+Terrain,Host,ChunkReady,tag,W,emplace replace,storage cleared in the destructor
+Terrain,Host,ChunkTriangles,component,W,emplace replace remove,triangle count read back NUM_FRAMES later (ray tracing)
+Terrain,Host,ChunkVolume,component,R,view get,densities copied to staging
+Terrain,Host,Context,context,R,ctx,"Context*: device, compute ring"
+Terrain,Host,RenderSettings,context,R,ctx,streaming.chunk_meshes
+Terrain,Host,TerrainBuffers,context,RW,ctx,"emplaced in init, vertex buffers appended per slot, erased in the destructor"
 TerrainColliders,Host,ChunkEmpty,component,R,get,all_of: the cell is empty without meshing
 TerrainColliders,Host,ChunkMap,context,R,ctx,find: the chunk holding a cell
 TerrainColliders,Host,ChunkVolume,component,R,try_get,samples of the cell copied from the loaded chunk

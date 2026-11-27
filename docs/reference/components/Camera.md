@@ -49,7 +49,7 @@ emplaced by PlayerControl (preinit) in dynamical, or by makeFPSPlayer when absen
 | [ChunkManager](../systems/ChunkManager.md) | Host | **R** | `ctx` | position, a load centre when present |
 | [DebugMenu](../systems/DebugMenu.md) | Host | **R** | `ctx` |  |
 | [Herds](../systems/Herds.md) | Host | **R** | `ctx` | the viewer, unless centre is given |
-| [Terrain](../systems/Terrain.md) | Host | **R** | `ctx` | position: nearest pending chunks first; order of meshing |
+| [Terrain](../systems/Terrain.md) | Host | **R** | `ctx` | order of meshing |
 | [Torch](../systems/Torch.md) | Host | **R** | `ctx` | find: position, forward(), right() |
 | [pass.animals](../systems/pass.animals.md) | Pass | **R** | `ctx` | update: desktop eye |
 | [pass.vegetation](../systems/pass.vegetation.md) | Pass | **R** | `ctx` | update: desktop eye position, fov, forward for LOD and culling |
@@ -111,13 +111,10 @@ emplaced by PlayerControl (preinit) in dynamical, or by makeFPSPlayer when absen
   - up to five host marker entities, destroyed in finish
   - ImGui window Sphere roller; collapses Dynamical, Worlds, Frame time on first use
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [Torch](../systems/Torch.md)
   - creates the torch entity in init, destroys it in finish
 - [WalkerView](../systems/WalkerView.md)

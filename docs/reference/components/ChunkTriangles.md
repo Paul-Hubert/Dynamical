@@ -26,19 +26,16 @@ removed by Terrain when the chunk is meshed again; emplaced NUM_FRAMES frames af
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](../systems/Terrain.md) | Host | **W** | `emplace`, `remove`, `replace` | removed on re-mesh; emplaced NUM_FRAMES frames later from the read-back indirect command (ray tracing only); triangle count read back NUM_FRAMES later (ray tracing) |
+| [Terrain](../systems/Terrain.md) | Host | **W** | `emplace`, `replace`, `remove` | triangle count read back NUM_FRAMES later (ray tracing) |
 | [renderer.ray_scene](../systems/renderer.ray_scene.md) | Pass | **R** | `view`, `get`, `all_of`, `observe` | triangle count; on_destroy hook releases the chunk's structure; storage created |
 
 ## Side effects of those systems
 
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 - [renderer.ray_scene](../systems/renderer.ray_scene.md)
   - records structure builds, refits and the top level build into the compute command buffer of the frame (GPU zones 'Ray scene', 'Build top structure')
   - allocates GPU buffers for structures, a shared scratch buffer (32 MB first), the geometry table and per-ring instance buffers; retires replaced ones after NUM_FRAMES + 1 frames

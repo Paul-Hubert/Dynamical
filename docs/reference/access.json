@@ -8815,7 +8815,7 @@
    "class": "dy::TerrainSys",
    "file": "src/renderer/terrain/terrain_sys.cpp",
    "scope": "Host",
-   "summary": "Meshes chunk densities with the marching cubes compute shader into per-slot GPU vertex buffers and indirect draws, reads triangle counts back for the ray tracing, and destroys chunks marked for destruction.",
+   "summary": "Meshes pending chunks with the marching cubes compute shader (nearest first, a few a frame), manages vertex buffer slots and indirect draws, reads back triangle counts, and destroys chunks marked ChunkDestroying.",
    "access": [
     {
      "name": "Context",
@@ -8824,7 +8824,7 @@
      "ops": [
       "ctx"
      ],
-     "notes": "Context* of the renderer: device, compute ring, GPU profiler; Context*: device, compute ring",
+     "notes": "Context*: device, compute ring",
      "system": "Terrain"
     },
     {
@@ -8832,10 +8832,29 @@
      "kind": "context",
      "access": "RW",
      "ops": [
-      "ctx",
-      "emplace"
+      "ctx"
      ],
-     "notes": "emplaced in init (indirect buffer, stride); vertex buffer of each new slot appended; erased in the destructor; emplaced in init, vertex buffers appended per slot, erased in the destructor",
+     "notes": "emplaced in init, vertex buffers appended per slot, erased in the destructor",
+     "system": "Terrain"
+    },
+    {
+     "name": "RenderSettings",
+     "kind": "context",
+     "access": "R",
+     "ops": [
+      "ctx"
+     ],
+     "notes": "streaming.chunk_meshes",
+     "system": "Terrain"
+    },
+    {
+     "name": "Camera",
+     "kind": "context",
+     "access": "R",
+     "ops": [
+      "ctx"
+     ],
+     "notes": "order of meshing",
      "system": "Terrain"
     },
     {
@@ -8843,10 +8862,9 @@
      "kind": "component",
      "access": "R",
      "ops": [
-      "get",
-      "view"
+      "view",
+      "get"
      ],
-     "notes": "chunk position: distance sort, push constant origin",
      "system": "Terrain"
     },
     {
@@ -8854,10 +8872,10 @@
      "kind": "component",
      "access": "R",
      "ops": [
-      "get",
-      "view"
+      "view",
+      "get"
      ],
-     "notes": "67^3 densities copied into the staging ring; densities copied to staging",
+     "notes": "densities copied to staging",
      "system": "Terrain"
     },
     {
@@ -8865,10 +8883,9 @@
      "kind": "tag",
      "access": "RW",
      "ops": [
-      "remove",
-      "view"
+      "view",
+      "remove"
      ],
-     "notes": "chunks waiting for a mesh; removed once their march is recorded",
      "system": "Terrain"
     },
     {
@@ -8878,7 +8895,7 @@
      "ops": [
       "view"
      ],
-     "notes": "chunks to destroy, and excluded from meshing; those entities are destroyed here",
+     "notes": "those entities are destroyed here",
      "system": "Terrain"
     },
     {
@@ -8888,7 +8905,7 @@
      "ops": [
       "view"
      ],
-     "notes": "excluded: a chunk still filled by a worker is not destroyed yet; exclude: not destroyed while a worker fills it",
+     "notes": "exclude: not destroyed while a worker fills it",
      "system": "Terrain"
     },
     {
@@ -8896,11 +8913,11 @@
      "kind": "component",
      "access": "RW",
      "ops": [
+      "try_get",
       "emplace",
-      "replace",
-      "try_get"
+      "replace"
      ],
-     "notes": "mesh slot; old slot queued for freeing when re-meshed or destroyed; storage cleared in the destructor; slot; storage cleared in the destructor",
+     "notes": "slot; storage cleared in the destructor",
      "system": "Terrain"
     },
     {
@@ -8911,7 +8928,7 @@
       "emplace",
       "replace"
      ],
-     "notes": "set when the march is recorded; storage cleared in the destructor; storage cleared in the destructor",
+     "notes": "storage cleared in the destructor",
      "system": "Terrain"
     },
     {
@@ -8920,43 +8937,20 @@
      "access": "W",
      "ops": [
       "emplace",
-      "remove",
-      "replace"
+      "replace",
+      "remove"
      ],
-     "notes": "removed on re-mesh; emplaced NUM_FRAMES frames later from the read-back indirect command (ray tracing only); triangle count read back NUM_FRAMES later (ray tracing)",
-     "system": "Terrain"
-    },
-    {
-     "name": "Camera",
-     "kind": "context",
-     "access": "R",
-     "ops": [
-      "ctx"
-     ],
-     "notes": "position: nearest pending chunks first; order of meshing",
-     "system": "Terrain"
-    },
-    {
-     "name": "RenderSettings",
-     "kind": "context",
-     "access": "R",
-     "ops": [
-      "ctx"
-     ],
-     "notes": "streaming.chunk_meshes: chunks meshed a frame (1..8); streaming.chunk_meshes",
+     "notes": "triangle count read back NUM_FRAMES later (ray tracing)",
      "system": "Terrain"
     }
    ],
    "side_effects": [
-    "destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)",
-    "records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')",
-    "allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand",
-    "reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)",
-    "loads resources/shaders/marchingcubes.comp.glsl.spv",
-    "logs a warning when the 2048 slots run out",
-    "destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages"
+    "destroys chunk entities marked ChunkDestroying (not ChunkGenerating)",
+    "GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer",
+    "reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init",
+    "logs a warning when out of the 2048 slots"
    ],
-   "group": "renderer",
+   "group": "view",
    "scenes": [
     "animal_terrain_view",
     "animals_gait",
@@ -13558,7 +13552,15 @@
    ]
   },
   {
-   "name": "Executor"
+   "name": "Executor",
+   "kind": "context",
+   "file": "src/view/game.cpp",
+   "summary": "The taskflow `tf::Executor` shared by the host (context variable): chunk generation, terrain collider meshing, species loading and the parallel recording of the two render targets run on its workers.",
+   "fields": [],
+   "lifecycle": "emplaced by the host (Game / ScenarioRunner) before the systems' init; lives as long as the registry.",
+   "groups": [
+    "core"
+   ]
   },
   {
    "name": "FixedStepClock",

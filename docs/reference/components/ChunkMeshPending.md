@@ -19,7 +19,7 @@ emplaced by ChunkGenerator next to ChunkVolume; removed by the renderer's Terrai
 
 | System | Scope | Access | Operations | How |
 |---|---|---|---|---|
-| [Terrain](../systems/Terrain.md) | Host | **RW** | `remove`, `view` | chunks waiting for a mesh; removed once their march is recorded |
+| [Terrain](../systems/Terrain.md) | Host | **RW** | `view`, `remove` |  |
 | [ChunkGenerator](../systems/ChunkGenerator.md) | Host | **W** | `emplace` | next to ChunkVolume: the renderer's TerrainSys meshes it |
 | [CameraWalk](../systems/CameraWalk.md) | Host | **R** | `view` | terrainReady |
 
@@ -35,11 +35,8 @@ emplaced by ChunkGenerator next to ChunkVolume; removed by the renderer's Terrai
   - in fixed-clock runs (RunArgs::deterministic) blocks the main thread until every job of the frame is done
   - finish() spins until running jobs are done
 - [Terrain](../systems/Terrain.md)
-  - destroys every ChunkDestroying entity that is not ChunkGenerating (reg.destroy)
-  - records marching cubes dispatches, indirect-command resets and (with ray tracing) a copy of the indirect commands to a read-back buffer into the compute command buffer of the frame (GPU zone 'Marching cubes')
-  - allocates up to 2048 GPU vertex buffers of 32768 triangles each, one per slot, on demand
-  - reads resources/mclookup.bin in init (throws if missing or not 4096 bytes)
-  - loads resources/shaders/marchingcubes.comp.glsl.spv
-  - logs a warning when the 2048 slots run out
-  - destructor waits for the device to be idle and clears ChunkGPU, ChunkReady, ChunkTriangles storages
+  - destroys chunk entities marked ChunkDestroying (not ChunkGenerating)
+  - GPU buffers, descriptor sets and a compute pipeline; records marching cubes dispatches into the frame's compute command buffer
+  - reads resources/mclookup.bin and resources/shaders/marchingcubes.comp.glsl.spv at init
+  - logs a warning when out of the 2048 slots
 
