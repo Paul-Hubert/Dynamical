@@ -55,10 +55,10 @@ doc or no access entry, and access entries naming systems that are no longer reg
       "summary": "one sentence",
       "access": [
         { "name": "IKChain",  "kind": "component", "access": "R",  "ops": ["view"],            "notes": "chains to solve" },
-        { "name": "IKTarget", "kind": "component", "access": "RW", "ops": ["view", "destroy"], "notes": "consumed each tick" },
+        { "name": "IKTarget", "kind": "component", "access": "R",  "ops": ["view"],            "notes": "targets posted by other systems" },
         { "name": "Executor", "kind": "context",   "access": "R",  "ops": ["ctx"] }
       ],
-      "side_effects": ["destroys every IKTarget entity after solving"]
+      "side_effects": ["writes the solved joint angles back into RigPose"]
     }
   ],
   "components": [
