@@ -71,6 +71,18 @@ def find_definition(name):
     return None
 
 
+def norm(name):
+    """Context*, std::shared_ptr<T> and T are the same page."""
+    name = (name or "").strip().rstrip("*").strip()
+    m = re.fullmatch(r"(?:std::)?(?:shared_ptr|unique_ptr)<(.+)>", name)
+    return m.group(1).strip() if m else name
+
+
+EXTERNAL = {
+    "tf::Executor": {"kind": "context", "file": None, "summary": "The Taskflow executor of the process (library type): chunk generation, species loading, parallel command recording."},
+}
+
+
 def build(areas):
     problems = []
     defs = {}             # name -> component record
@@ -80,11 +92,11 @@ def build(areas):
 
     for area in areas:
         for comp in area.get("components", []):
-            name = comp.get("name")
+            name = norm(comp.get("name"))
             if not name:
                 problems.append(f"{area['_file']}: a component without a name")
                 continue
-            comp = dict(comp, _area=area["area"])
+            comp = dict(comp, name=name, _area=area["area"])
             if name in defs:
                 old = defs[name]
                 # Keep the richer record, note the other
@@ -106,7 +118,7 @@ def build(areas):
                     for entry in item.get(key, []) or []:
                         if isinstance(entry, str):
                             entry = {"name": entry, "access": ["read"]}
-                        cname = entry.get("name")
+                        cname = norm(entry.get("name"))
                         if not cname:
                             continue
                         for word in as_list(entry.get("access")):
@@ -120,6 +132,9 @@ def build(areas):
             kinds = {is_ctx for _, _, is_ctx in touch[name]}
             defs[name] = {"name": name, "kind": "context" if kinds == {True} else "component",
                           "file": find_definition(name), "_area": None, "summary": ""}
+            defs[name].update(EXTERNAL.get(name, {}))
+            if name in EXTERNAL:
+                defs[name]["_area"] = "external"
     return defs, touch, systems, consumers, problems
 
 
@@ -149,10 +164,10 @@ def component_page(name, comp, touchers):
     d = REF / "components"
     out = [GENERATED, "", f"# {name}", ""]
     kind = comp.get("kind", "component")
-    meta = [f"{kind}", f"defined in {src_link(comp.get('file'), d)}"]
+    meta = [f"{kind}", f"defined in {src_link(comp.get('file'), d)}" if comp.get("_area") != "external" else "defined in a library"]
     if comp.get("scene_name"):
         meta.append(f"scenes declare it as `{comp['scene_name']}`")
-    if comp.get("_area"):
+    if comp.get("_area") and comp["_area"] != "external":
         meta.append(f"data `_data/{comp['_area']}.json`")
     out.append(" · ".join(meta))
     out.append("")
@@ -225,6 +240,7 @@ def first_line(path):
         for line in path.read_text(encoding="utf-8").splitlines()[1:]:
             line = line.strip()
             if line and not line.startswith(("#", "|", "`", "<!--", "[", ">", "-", "*", "!")):
+                line = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", line)
                 return line.split(". ")[0].rstrip(".")[:160]
     except OSError:
         pass

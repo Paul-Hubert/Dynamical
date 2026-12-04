@@ -18,7 +18,7 @@ None: these are plain types owned by the renderer's `ProbeVolume` (`src/renderer
 
 ## How it fits
 
-- Inputs come from [src/logic/terrain](../terrain/README.md) (chunk densities) and [src/logic/vegetation](../vegetation/README.md) (plant bounds); the sky light of a ray that misses comes from [src/logic/sky](../sky/README.md).
+- Inputs come from [src/logic/terrain](../terrain/README.md) (chunk densities) and [src/logic/vegetation](../vegetation/README.md) (plant bounds); the light of a ray that misses comes from the sky of [src/logic/sky](../sky/README.md), mirrored in the shaders.
 - `RenderSettings::probe_rays_per_frame` and `rays_per_probe` ([RenderSettings](../../../../components/RenderSettings.md)) set the budget.
 
 ## Design docs

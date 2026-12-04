@@ -22,7 +22,7 @@ The time of the day and what lights the world because of it: the sun and the moo
 
 ## How it fits
 
-- The renderer's `Lights` (`src/renderer/lighting/lights.cpp`) calls `skyLight()` on the `Sky` every frame (and emplaces a default `Sky` when no Sky system ran), picks the nearest `PointLight`s, and fills the view and lights uniforms; `SkyPass` draws the sky first. The probes (`src/logic/lighting`, `src/renderer/lighting`) use `skyRadiance` for rays that miss.
+- The renderer's `Lights` (`src/renderer/lighting/lights.cpp`) calls `skyLight()` on the `Sky` every frame (and emplaces a default `Sky` when no Sky system ran), picks the nearest `PointLight`s, and fills the view and lights uniforms; `SkyPass` draws the sky first. `Lights` also uses `skyRadiance`, what a ray that misses everything brings back (the shaders' copy serves the traced rays and the probes).
 - World axes: east +X, north -Z (CLAUDE.md conventions).
 
 ## Design docs

@@ -8,8 +8,149 @@ Per component and context variable, which systems and other code create, write, 
 
 | Name | Created | Written | Read | Other |
 |---|---|---|---|---|
+| [Animal](components/Animal.md) | AnimalAgentView, AnimalLineup, AnimalWalkers, Herds, MountSpawn | AnimalAnimation (RW), AnimalGait (RW), AnimalLineup (RW), Herds (RW), SteeredWalk (RW) | AnimalPass, AnimalWalkers, Mountables | Herds (D) |
+| [AnimalBotProxy](components/AnimalBotProxy.md) | AnimalBotSteer |  | Mountables, SteeredWalk | AnimalBotSteer (D) |
+| [AnimalGait](components/AnimalGait.md) | AnimalWalkers, Herds, MountSpawn | AnimalGait (RW) | Herds, SteeredWalk | Herds (D) |
+| [AnimalPose](components/AnimalPose.md) | AnimalAgentView, AnimalAnimation, AnimalBotSteer | AnimalAgentView, AnimalAnimation, AnimalBotSteer, AnimalGait (RW) | AnimalPass, Mountables, Mounting, RiderSeat | AnimalBotSteer (D), Herds (D) |
+| [AnimalShow](components/AnimalShow.md) | AnimalLineup | AnimalLineup (RW) |  |  |
+| [AnimalSkin](components/AnimalSkin.md) | AnimalAgentView |  | Mountables |  |
+| [AnimalSpawn](components/AnimalSpawn.md) |  |  | AnimalFactory |  |
+| [AnimalSteer](components/AnimalSteer.md) | Mounting | MountSteering | AnimalBotSteer, Herds, SteeredWalk | Mounting (X) |
+| [AnimalWalker](components/AnimalWalker.md) | AnimalWalkers | AnimalWalkers (RW) |  |  |
+| [BalanceState](components/BalanceState.md) | GaitBalance | GaitBalance (RW) | GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitView | GaitRoutes (X) |
+| [BodyDrive](components/BodyDrive.md) | Hold, PlayerSpawn | BodyDrives (RW), Hold (RW), VRHands |  | BodyDrives (O), Hold (X) |
+| [ChunkC](components/ChunkC.md) | ChunkManager |  | CameraWalk, Capture, ChunkGenerator, ChunkManager, DebugMenu, Forest, GrassPass, ProbeVolume, RayScene, SoilMaps, Terrain, TerrainPass, VegetationScatter |  |
+| [ChunkDestroying](components/ChunkDestroying.md) | ChunkManager |  | CameraWalk, Capture, ChunkGenerator, Forest, ProbeVolume, RayScene, Terrain, VegetationScatter | Terrain (D) |
+| [ChunkEmpty](components/ChunkEmpty.md) | ChunkGenerator |  | TerrainColliders |  |
+| [ChunkForest](components/ChunkForest.md) | Forest |  | CameraWalk | Forest (O) |
+| [ChunkGenerated](components/ChunkGenerated.md) | ChunkGenerator |  | CameraWalk, Capture, ChunkGenerator, DebugMenu |  |
+| [ChunkGenerating](components/ChunkGenerating.md) | ChunkGenerator |  | Terrain | ChunkGenerator (X) |
+| [ChunkGPU](components/ChunkGPU.md) | Terrain | Terrain | GrassPass, RayScene, SoilMaps, Terrain, TerrainPass | Terrain (X) |
+| [ChunkLit](components/ChunkLit.md) | RayScene |  | ProbeVolume, RayScene | RayScene (X) |
+| [ChunkMeshPending](components/ChunkMeshPending.md) | ChunkGenerator |  | CameraWalk, Capture, Terrain | Terrain (X) |
+| [ChunkPlants](components/ChunkPlants.md) | VegetationScatter |  |  | VegetationScatter (O) |
+| [ChunkReady](components/ChunkReady.md) | Terrain |  | DebugMenu, GrassPass, RayScene, SoilMaps, TerrainPass | Terrain (X) |
+| [ChunkTriangles](components/ChunkTriangles.md) | Terrain |  | RayScene | RayScene (O), Terrain (X) |
+| [ChunkVolume](components/ChunkVolume.md) | ChunkGenerator |  | CameraWalk, Forest, ProbeVolume, Terrain, TerrainColliders, VegetationScatter |  |
+| [ControllersInput](components/ControllersInput.md) | PlayerSpawn | ControllersInput | Hold, LookTurn, Mounting, MountSteering, PlayerLegs, VRBody |  |
+| [DesktopView](components/DesktopView.md) | PlayerSpawn |  | ControllersInput, MouseKeyboardInput, PlayerControl, PlayerViewpoint |  |
+| [GaitCommand](components/GaitCommand.md) | GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitRoutes | GaitRoutes (RW), GaitView (RW) | GaitBase, GaitFootIK |  |
+| [GaitParams](components/GaitParams.md) | GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK | GaitView (RW) | GaitBalance, GaitBase, GaitFootIK, GaitHandIK |  |
+| [GaitReport](components/GaitReport.md) | GaitChecks | GaitChecks (RW), GaitRoutes (RW) | GaitView |  |
+| [GaitRoute](components/GaitRoute.md) | GaitRoutes | GaitRoutes (RW) |  |  |
+| [GaitState](components/GaitState.md) | GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitRoutes | GaitBalance (RW), GaitBase (RW), GaitFootIK (RW), GaitHandIK (RW) | GaitChecks, GaitRoutes, GaitView |  |
+| [Grabbed](components/Grabbed.md) | Grab | Grab (RW) | Hold | Grab (X) |
+| [Grabber](components/Grabber.md) | PlayerSpawn | Grab (RW) |  |  |
+| [Ground](components/Ground.md) | PlayerSpawn | RigidBody (RW) | AgentFactory, Rewards, WorldView | RigidBody (O) |
+| [Hand](components/Hand.md) | PlayerSpawn | VRHands (RW) | Grab, PlayerModels |  |
+| [HeightField](components/HeightField.md) |  | RigidBody (RW) |  | RigidBody (O) |
+| [Held](components/Held.md) | Hold |  | Grab | Hold (X) |
+| [HerdAnimal](components/HerdAnimal.md) | Herds | Herds (RW) | SteeredWalk | Herds (D), Herds (X) |
+| [Holder](components/Holder.md) | PlayerSpawn | Hold (RW) |  |  |
+| [HumanBotSpawn](components/HumanBotSpawn.md) |  |  | AgentFactory, Fabrik, GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitRoutes |  |
+| [IKChain](components/IKChain.md) | GaitFootIK, GaitHandIK | Fabrik (RW), GaitFootIK (RW), GaitHandIK (RW) | GaitBalance, GaitChecks | GaitRoutes (D) |
+| [IKTarget](components/IKTarget.md) | GaitFootIK, GaitHandIK | GaitFootIK, GaitHandIK (RW) | Fabrik, GaitBalance, GaitView | GaitRoutes (D) |
+| [LookTurn](components/LookTurn.md) | PlayerSpawn |  | LookTurn |  |
+| [ModelC](components/ModelC.md) | ModelManager | ModelPass (RW) | ModelLineup, RayScene | Renderer (X) |
+| [ModelRef](components/ModelRef.md) | AgentFactory, AnimalFactory, BoxDrop, Sandbox, SandboxObserve |  | WorldView | Sandbox (D), SandboxObserve (D) |
+| [ModelRenderable](components/ModelRenderable.md) | AnimalAgentView, BoxRing, BoxThrower, DebugMenu, GaitView, ModelLineup, PlayerModels, SphereView, VRControl, WorldView | GaitView, SphereView | ModelPass, RayScene |  |
+| [Mountable](components/Mountable.md) | Mountables | Mountables (RW), Mounting (RW) | MountSteering, RiderSeat | Mountables (O) |
+| [MountCollider](components/MountCollider.md) | Mountables |  | Mounting | Mountables (D) |
+| [MouseKeyboardInput](components/MouseKeyboardInput.md) | PlayerSpawn | MouseKeyboardInput | Hold, LookTurn, Mounting, MountSteering, PlayerLegs, VRBody |  |
+| [PhysicsPose](components/PhysicsPose.md) | AnimalSync, BodySync, RigidBody, SandboxLife | AnimalSync (RW), BodySync (RW), Physics (RW), PhysicsStep (RW), SandboxLife (RW), SphereControl, SphereObserve, VRBody (RW), VRHands | DesktopRoller, SphereView, VRRoller, WorldView |  |
+| [Plant](components/Plant.md) | Forest, VegetationLineup, VegetationScatter |  | CameraWalk, Herds, HerdWatch, ProbeVolume, RayScene, TreeShade, VegetationPass | Forest (D), TreeShade (O), VegetationScatter (D) |
+| [PlantInRays](components/PlantInRays.md) | RayScene |  | RayScene | RayScene (X) |
+| [PlantRayTransforms](components/PlantRayTransforms.md) | RayScene | RayScene (RW) |  | RayScene (X) |
+| [PlayerLegs](components/PlayerLegs.md) | PlayerSpawn | Mounting (RW), PlayerLegs (RW), VRBody | Grab, Hold, VRHands |  |
+| [PlayerView](components/PlayerView.md) | PlayerSpawn | LookTurn (RW), VRBody | Hold, MountSteering, PlayerLegs, PlayerViewpoint |  |
+| [PointLight](components/PointLight.md) | DebugMenu, Torch |  | DebugMenu, Lights, ProbeVolume | DebugMenu (D), Torch (D) |
+| [PoseTrackPlayer](components/PoseTrackPlayer.md) |  | TrackActions (RW) |  |  |
+| [Prop](components/Prop.md) | PlayerSpawn |  | PlayerModels |  |
+| [PursuitDot](components/PursuitDot.md) | Pursuit, PursuitObserve | Pursuit (RW), PursuitObserve (RW) |  | Pursuit (D), PursuitObserve (D) |
+| [Rider](components/Rider.md) | PlayerSpawn | Mounting (RW), RiderSeat (RW) | Mountables, MountSteering |  |
+| [Rig](components/Rig.md) | Fabrik, GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitRoutes | GaitFootIK (RW) | Fabrik, GaitBalance, GaitBase, GaitChecks, GaitHandIK, RigPoseApply |  |
+| [RigidBody](components/RigidBody.md) | BoxDrop, BoxRing, BoxThrower, DebugMenu, ModelLineup, Mountables, PlayerSpawn, VRControl | RigidBody (RW) | BodyDrives, DesktopRoller, Grab, Hold, Mounting, Physics, PhysicsStep, PlayerLegs, Probe, RayScene, RiderSeat, SphereControl, SphereObserve, SphereTask, SphereView, TerrainColliders, VRBody, VRHands, VRRoller, World, WorldTerrain, WorldView | BodyDrives (O), Grab (O), Mountables (D), RigidBody (O), RigidBody (X) |
+| [RigPose](components/RigPose.md) | Fabrik, GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitRoutes | Fabrik (RW), GaitBalance (RW), GaitBase (RW), RigPoseApply (RW) | GaitFootIK, GaitHandIK |  |
+| [SandboxAnimal](components/SandboxAnimal.md) | Sandbox, SandboxObserve | Sandbox (RW), SandboxLife (RW), SandboxObserve (RW) | SandboxHeuristic, SandboxWatch, TrainHost | Sandbox (D), SandboxObserve (D) |
+| [SandboxMind](components/SandboxMind.md) | Sandbox, SandboxObserve | SandboxObserve (RW) | Sandbox, SandboxHeuristic | Sandbox (D), SandboxObserve (D) |
+| [SandboxShape](components/SandboxShape.md) | Sandbox, SandboxObserve |  | Sandbox, SandboxLife | Sandbox (D), SandboxObserve (D) |
+| [ScriptedInput](components/ScriptedInput.md) |  |  | Hold, LookTurn, Mounting, MountSteering, PlayerLegs, VRBody |  |
+| [SphereAgent](components/SphereAgent.md) |  | DesktopRoller (RW), SphereControl (RW), SphereObserve (RW), SphereTask (RW), VRRoller (RW) | SphereView |  |
+| [SteeredWalk](components/SteeredWalk.md) | SteeredWalk | SteeredWalk (RW) | Herds | SteeredWalk (X) |
+| [ThirdPerson](components/ThirdPerson.md) | PlayerSpawn |  | PlayerViewpoint |  |
+| [Transform](components/Transform.md) | AgentFactory, AnimalAgentView, AnimalBotSteer, AnimalFactory, AnimalLineup, AnimalWalkers, BoxDrop, BoxRing, BoxThrower, DebugMenu, Forest, GaitView, Herds, ModelLineup, Mountables, MountSpawn, PlayerSpawn, Sandbox, SandboxObserve, SphereView, Torch, VegetationLineup, VegetationScatter, VRControl, WorldView | AnimalAgentView, AnimalBotSteer, AnimalSync, AnimalWalkers (RW), BodySync, BoxRing (RW), GaitView, Herds (RW), Mountables, Physics, PhysicsStep, SandboxLife, SphereControl, SphereObserve, SphereView, SteeredWalk (RW), Torch, VRBody (RW), VRControl, WorldView | AnimalGait, AnimalPass, CameraWalk, DesktopRoller, HerdWatch, Lights, ModelPass, Mountables, Mounting, MountSteering, Physics, PhysicsStep, PlayerLegs, PlayerViewpoint, Probe, ProbeVolume, RayScene, RiderSeat, RigidBody, SphereObserve, SphereTask, TreeShade, VegetationPass, VRHands, VRRoller, WorldView | AnimalBotSteer (D), Herds (D), Physics (D), Sandbox (D), SandboxObserve (D), Torch (D) |
+| [Ungrabbable](components/Ungrabbable.md) | Mountables |  | Grab, Hold |  |
+| [VRBody](components/VRBody.md) | PlayerSpawn | VRBody (RW) | Grab, PlayerViewpoint, VRHands, VRPlayerInput |  |
+| [VRPlayerInput](components/VRPlayerInput.md) | PlayerSpawn | VRPlayerInput | Hold, LookTurn, Mounting, MountSteering, PlayerLegs, VRBody |  |
+| [VRTracking](components/VRTracking.md) | PlayerSpawn | VRPlayerInput | PlayerViewpoint, VRBody, VRHands |  |
+| [WalkRoutes](components/WalkRoutes.md) |  |  | AgentFactory, AnimalFactory, GaitRoutes |  |
+| [WorldShape](components/WorldShape.md) | AgentFactory, AnimalFactory, Sandbox, SandboxObserve |  | AnimalSync, BodySync, SandboxLife, WorldView | Sandbox (D), SandboxObserve (D) |
+| [WorldViewLink](components/WorldViewLink.md) | WorldView |  |  | WorldView (D) |
 
 ## Context variables
 
 | Name | Created | Written | Read | Other |
 |---|---|---|---|---|
+| [AgentEnvParams](components/AgentEnvParams.md) | TrainHost | TrainHost | AgentFactory, AnimalFactory, AnimalRewards, Rewards, Sandbox |  |
+| [AgentIO](components/AgentIO.md) | AgentFactory, AnimalDrive, AnimalEpisode, AnimalFactory, AnimalObservation, AnimalRewards, Pursuit, PursuitObserve, Sandbox, SandboxObserve, SphereControl | AgentFactory (RW), AnimalEpisode, AnimalFactory (RW), AnimalObservation (RW), AnimalRewards (RW), Episode, GaitRoutes, Observation, Policies (RW), Policy (RW), Pursuit (RW), PursuitObserve (RW), Rewards (RW), Sandbox (RW), SandboxHeuristic (RW), SandboxObserve (RW), SphereControl (RW), SphereHeuristic (RW), SphereObserve (RW), TrainHost (RW), WorldsEnvironment (RW) | AnimalAgentView, AnimalDrive, DriveTargets, ModelWatcher, Sandbox, SphereView, WalkerView | Pursuit (D), PursuitObserve (D), Sandbox (D), Sandbox (X), SandboxObserve (D) |
+| [AgentsReset](components/AgentsReset.md) | Pursuit, Sandbox | PursuitObserve (RW), SandboxObserve (RW), WorldsEnvironment (RW) |  |  |
+| [AnimalBot](components/AnimalBot.md) | AnimalFactory, Sandbox, SandboxObserve | AnimalAgentView (RW), AnimalBotSteer (RW), AnimalDrive (RW), AnimalEpisode (RW), AnimalFactory (RW), AnimalGaitPlayer (RW), AnimalObservation (RW), AnimalRewards (RW), AnimalSync (RW), AnimalTask (RW), AnimalTermination (RW), Sandbox (RW), SandboxLife (RW), SandboxObserve (RW), TrainHost (RW) | AnimalChecks, AnimalSoftGround, SandboxWatch, TrainHost | Sandbox (D), SandboxObserve (D) |
+| [AnimalDemoChecks](components/AnimalDemoChecks.md) | AnimalChecks | AnimalChecks (RW), TrainHost (RW) |  |  |
+| [AnimalLibrary](components/AnimalLibrary.md) | AnimalAgentView, AnimalAnimation, AnimalBotSteer, AnimalGait, AnimalLineup, AnimalPass, AnimalWalkers, Herds, Mountables, MountSpawn | AnimalAnimation (RW), AnimalBotSteer (RW), AnimalGait (RW), AnimalLineup (RW), AnimalWalkers (RW), Herds (RW), SteeredWalk (RW) | AnimalAgentView, AnimalPass, Mountables, MountSpawn |  |
+| [AnimalStats](components/AnimalStats.md) | AnimalPass | AnimalPass | CameraWalk, Capture, DebugMenu |  |
+| [AnimalWalkState](components/AnimalWalkState.md) | AnimalGaitPlayer | AnimalGaitPlayer (RW) | AnimalChecks, TrainHost |  |
+| [Camera](components/Camera.md) | PlayerControl, PlayerViewpoint | AnimalAgentView, AnimalLineup, AnimalWalkers (RW), CameraWalk, Capture (RW), DesktopRoller (RW), FixedCamera, GaitView, HerdWatch (RW), PlayerControl, PlayerControl (RW), PlayerViewpoint, SandboxWatch, SphereView, WalkerView | AnimalPass, BoxThrower, CameraWalk, ChunkGenerator, ChunkManager, ClassicRender, DebugMenu, Herds, Lights, ProbeVolume, RayScene, SphereView, Terrain, Torch, VegetationPass |  |
+| [CameraWalk](components/CameraWalk.md) | CameraWalk | CameraWalk |  |  |
+| [ChunkMap](components/ChunkMap.md) | ChunkManager | ChunkManager (RW) | TerrainColliders, WorldTerrain |  |
+| [ContactRecorderHandle](components/ContactRecorderHandle.md) | EnergyFormulas | EnergyFormulas (RW) |  |  |
+| [Context](components/Context.md) | Context |  | Input, ModelManager, Terrain |  |
+| [FixedStepClock](components/FixedStepClock.md) | Physics, TerrainColliders | Physics (RW) | TerrainColliders |  |
+| [FixedSteps](components/FixedSteps.md) |  | BodyDrives (RW), Grab (RW), Hold (RW), PlayerLegs (RW), RiderSeat (RW), VRHands (RW) | Physics |  |
+| [ForestField](components/ForestField.md) | Forest |  | CameraWalk, Herds |  |
+| [FrameClock](components/FrameClock.md) | Game | Game (RW) | AnimalAgentView, Renderer |  |
+| [GaitModels](components/GaitModels.md) | AnimalGait | AnimalGait (RW) |  |  |
+| [GaitStyleOverride](components/GaitStyleOverride.md) | DebugMenu | DebugMenu (RW) | AnimalGait |  |
+| [Graphics](components/Graphics.md) | Game | DebugMenu (RW), Game | Renderer |  |
+| [GroundField](components/GroundField.md) | GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitRoutes, GaitView, GroundPlane, GroundTerrain | GaitView (RW), GroundPlane, GroundTerrain | AgentFactory, AnimalFactory, AnimalGait, AnimalLineup, AnimalWalkers, GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, GaitRoutes, Herds, HerdWatch, MountSpawn, SteeredWalk, WalkerView |  |
+| [HerdStats](components/HerdStats.md) | Herds | Herds | CameraWalk, DebugMenu, HerdWatch |  |
+| [HerdSys](components/HerdSys.md) | Herds |  | CameraWalk, HerdWatch |  |
+| [HumanBot](components/HumanBot.md) | AgentFactory | AgentFactory (RW), BodySync (RW), DeVitaStepStat (RW), DriveTargets (RW), Energy (RW), EnergyFormulas (RW), Episode (RW), GaitRoutes (RW), Observation (RW), Rewards (RW), Task (RW), Termination (RW) | Disturbances, Fabrik, GaitBalance, GaitBase, GaitChecks, GaitFootIK, GaitHandIK, RigPoseApply, TrackActions, TrainHost, WalkerView |  |
+| [Input](components/Input.md) | Input | CameraWalk (RW), DebugMenu (RW), Game (RW), Input (RW), MouseKeyboardInput (RW), PlayerControl (RW), Time (RW), UI (RW) | BoxThrower, ClassicRender, DesktopRoller |  |
+| [LightingStats](components/LightingStats.md) | RayScene | PlantVolumes (RW), ProbeVolume (RW), RayScene (RW) | CameraWalk, Capture, DebugMenu |  |
+| [ModelManager](components/ModelManager.md) | Renderer | AnimalAgentView (RW), BoxRing (RW), BoxThrower (RW), GaitView (RW), ModelLineup (RW), PlayerModels (RW), SphereView (RW), VRControl (RW), WorldView (RW) |  | Renderer (X) |
+| [Parked](components/Parked.md) | World | AgentFactory, AnimalEpisode, AnimalFactory, AnimalRewards, AnimalTermination, Episode, Rewards, SphereControl, SphereObserve, SphereTask, Termination | World |  |
+| [PhysicsStats](components/PhysicsStats.md) | Physics, RigidBody, TerrainColliders | Physics, TerrainColliders | DebugMenu |  |
+| [PhysicsWorld](components/PhysicsWorld.md) | Physics, PhysicsStep, RigidBody, TerrainColliders, World, WorldTerrain | AgentFactory (RW), AnimalFactory (RW), AnimalGaitPlayer (RW), AnimalRewards (RW), AnimalSoftGround (RW), Disturbances (RW), EnergyFormulas (RW), Physics (RW), PhysicsStep (RW), Rewards (RW), RigidBody (RW), RigPoseApply (RW), Sandbox (RW), SandboxObserve (RW), SphereControl (RW), SphereObserve (RW), TerrainColliders (RW), TrackActions (RW), WorldTerrain (RW) | AnimalSync, BodyDrives, BodySync, Energy, Grab, Hold, Mounting, PlayerLegs, RiderSeat, SandboxLife, SphereTask, SphereView, VRBody, VRHands, World |  |
+| [PlantVolumeSet](components/PlantVolumeSet.md) | PlantVolumes | PlantVolumes (RW) | VegetationPass | PlantVolumes (X) |
+| [PlayerCollision](components/PlayerCollision.md) | PlayerLegs | PlayerLegs (RW) | Grab, Hold, Mounting, VRHands |  |
+| [PolicyHandle](components/PolicyHandle.md) | ModelWatcher, TrainHost | ModelWatcher, Policy (RW), TrainHost |  |  |
+| [PolicySources](components/PolicySources.md) | ModelWatcher | ModelWatcher | SphereView |  |
+| [PursuitField](components/PursuitField.md) | Pursuit | Pursuit (RW), PursuitObserve (RW) |  |  |
+| [RayAnimals](components/RayAnimals.md) | AnimalPass | AnimalPass | RayScene | AnimalPass (X) |
+| [RayBake](components/RayBake.md) | RayScene | PlantVolumes (RW), RayScene (RW) |  | RayScene (X) |
+| [RayMeshes](components/RayMeshes.md) | RayScene | ModelPass (RW), PlantVolumes (RW), VegetationPass (RW) | RayScene, VegetationPass | RayScene (X) |
+| [RayPlantMeshes](components/RayPlantMeshes.md) | VegetationPass | PlantVolumes (RW), VegetationPass (RW) | RayScene |  |
+| [RenderSettings](components/RenderSettings.md) | Renderer | DebugMenu (RW), GrassPass (RW), Renderer (RW) | AnimalPass, CameraWalk, ClassicRender, Lights, ModelPass, PlantVolumes, ProbeVolume, RayScene, SoilMaps, Terrain, TerrainPass, TreeShade, VegetationPass, VRRender |  |
+| [RunArgs](components/RunArgs.md) | Game | Game (RW) | ChunkGenerator, ClassicRender, Context, ControllersInput, Forest, ModelWatcher, Physics, Renderer, Sky, TerrainColliders, UI |  |
+| [Sandbox](components/Sandbox.md) | Sandbox | Sandbox (RW), SandboxLife (RW), SandboxObserve (RW) | SandboxHeuristic, SandboxWatch, TrainHost |  |
+| [Settings](components/Settings.md) | Game | DebugMenu (RW), Game (RW) | ChunkManager, Context, GrassPass, TerrainPass |  |
+| [Sky](components/Sky.md) | Lights, Sky | DebugMenu (RW), Sky, Sky (RW) | Lights, TreeShade |  |
+| [SoilLayers](components/SoilLayers.md) | SoilMaps | SoilMaps (RW) | GrassPass, TerrainPass | SoilMaps (X) |
+| [TerrainBuffers](components/TerrainBuffers.md) | Terrain | Terrain (RW) | GrassPass, RayScene, SoilMaps, TerrainPass | Terrain (X) |
+| [TerrainColliders](components/TerrainColliders.md) | WorldTerrain | SphereControl (RW), SphereObserve (RW) | AgentFactory, AnimalFactory, Sandbox |  |
+| [TerrainGenerator](components/TerrainGenerator.md) | ChunkGenerator, GroundTerrain, WorldTerrain |  | AnimalGait, AnimalLineup, AnimalWalkers, BoxRing, CameraWalk, Capture, Forest, GroundTerrain, Herds, HerdWatch, ModelLineup, MountSpawn, PlayerControl, PlayerSpawn, SteeredWalk, TerrainColliders, VegetationLineup, VRControl |  |
+| [TerrainNeeds](components/TerrainNeeds.md) | PlayerLegs | PlayerLegs (RW), TerrainColliders (RW) |  |  |
+| [TerrainUsers](components/TerrainUsers.md) | AgentFactory, AnimalFactory | AgentFactory | WorldTerrain |  |
+| [tf::Executor](components/tf_Executor.md) | Game |  | AnimalAnimation, AnimalPass, ChunkGenerator, Renderer, TerrainColliders, TerrainPass, VegetationPass, WorldTerrain |  |
+| [Time](components/Time.md) | Time | Time (RW) |  |  |
+| [VegetationLibrary](components/VegetationLibrary.md) | Forest, VegetationLineup, VegetationPass, VegetationScatter |  | CameraWalk, Forest, Herds, HerdWatch, PlantVolumes, ProbeVolume, TreeShade, VegetationLineup, VegetationPass, VegetationScatter |  |
+| [VegetationPreload](components/VegetationPreload.md) | Forest |  | VegetationPass |  |
+| [VegetationStats](components/VegetationStats.md) | VegetationPass | VegetationPass | CameraWalk, Capture, DebugMenu |  |
+| [VRHands](components/VRHands.md) | VRControl | VRControl (RW) |  |  |
+| [VRInput](components/VRInput.md) | VRActions | VRActions (RW), VRRender (RW) | AnimalPass, ChunkManager, DebugMenu, Lights, ProbeVolume, RayScene, VegetationPass, VRControl, VRPlayerInput, VRRoller |  |
+| [VRRig](components/VRRig.md) | VRRender | PlayerControl, PlayerViewpoint, VRControl (RW), VRRoller (RW) | AnimalPass, ChunkManager, DebugMenu, Lights, ProbeVolume, RayScene, VegetationPass, VRRender |  |
+| [WorldClock](components/WorldClock.md) | World | World (RW) | AnimalChecks, AnimalGaitPlayer, AnimalRewards, AnimalTermination, GaitRoutes, Pursuit, Rewards, Sandbox, SandboxLife, SandboxObserve, SphereControl, SphereObserve, Task, Termination, TrackActions, TrainHost, WorldsEnvironment, WorldStepper, WorldTerrain |  |
+| [WorldInfo](components/WorldInfo.md) | World |  | Sandbox, SandboxObserve, SphereControl, SphereObserve |  |
+| [WorldRng](components/WorldRng.md) | World | AgentFactory (RW), AnimalFactory (RW), AnimalGaitPlayer (RW), AnimalRewards (RW), AnimalTask (RW), BoxDrop (RW), Disturbances (RW), GaitRoutes (RW), Pursuit (RW), PursuitObserve (RW), Rewards (RW), RigidBody (RW), Sandbox (RW), SandboxObserve (RW), SphereControl (RW), SphereObserve (RW), SphereTask (RW), Task (RW) |  |  |
+| [Worlds](components/Worlds.md) | Game | Game (RW), WorldStepper (RW) | AnimalAgentView, AnimalBotSteer, DesktopRoller, GaitView, ModelWatcher, SandboxWatch, SphereView, VRRoller, WalkerView, WorldView |  |
+| [WorldStepperState](components/WorldStepperState.md) | WorldStepper | WorldStepper (RW) | DesktopRoller, SphereView, VRRoller, WorldView |  |
