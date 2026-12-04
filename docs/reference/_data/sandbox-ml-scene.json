@@ -1,0 +1,478 @@
+{
+  "area": "sandbox-ml-scene",
+  "folders": ["src/logic/sandbox", "src/onnx", "src/train", "src/mlagents", "src/scene"],
+  "systems": [
+    {
+      "name": "Sandbox",
+      "class": "SandboxSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "header": "src/logic/sandbox/sandbox.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": ["life", "rewards", "puppet", "heuristic", "draw", "arena", "species", "only"],
+      "summary": "Owns the sandbox world: loads the rules of life and the species, builds the arena, spawns and removes the animals and their two agents, and on the first tick of each decision window turns the minds' and walkers' actions into walk commands, orders and joint drives.",
+      "components": [
+        { "name": "SandboxAnimal", "access": ["create", "readwrite", "destroy"], "when": "init,tick,finish", "note": "one per animal; created by spawnSandboxAnimal (start population, births, edge arrivals), read for death/restand/pregnancy, destroyed with the animal when its carcass is eaten or rotten, and in finish" },
+        { "name": "AnimalBot", "access": ["create", "readwrite", "destroy"], "when": "init,tick,finish", "note": "the ragdoll and walker state on the animal's entity: built, stood up, regrown to a new body, given its command, head and mode (mindOrders) and its drives (driveAnimalBot); limp and zero drive once dead" },
+        { "name": "AgentIO", "access": ["create", "read", "readwrite", "remove", "destroy"], "when": "init,tick,finish", "note": "walker agent on the animal entity (not in puppet mode) and mind agent on its own entity; minds' action/discrete read by mindOrders, walkers' action read for the drives; with heuristic=true unanswered minds are answered here (action, discrete written, requested and stats cleared); the walker's is removed and the mind's entity destroyed after a death was reported; done/truncated/action reset when an animal is stood up" },
+        { "name": "SandboxMind", "access": ["create", "read", "destroy"], "when": "init,tick,finish", "note": "the mind entity of each animal (animal link, decision phase)" },
+        { "name": "SandboxShape", "access": ["create", "read", "destroy"], "when": "init,tick,finish", "note": "draw=true only: one entity per collision shape of each animal; rebuilt when an animal grows, destroyed with the animal" },
+        { "name": "Transform", "access": ["create", "destroy"], "when": "init,tick,finish", "note": "draw=true only: on the shape entities and on the grass tiles made in init" },
+        { "name": "WorldShape", "access": ["create", "destroy"], "when": "init,tick,finish", "note": "draw=true only: capsule/sphere/box of each body segment, and the flat grass tiles" },
+        { "name": "ModelRef", "access": ["create", "destroy"], "when": "init,tick,finish", "note": "draw=true only: colour of each shape (brown deer, grey predators, darker males, lighter head) and of the grass tiles" }
+      ],
+      "context": [
+        { "name": "Sandbox", "access": ["create", "readwrite"], "when": "preinit,init,tick,finish", "note": "created in preinit from the life params and the scene's overrides; grass field built in init; species counters, group map and next_group updated as animals come and go" },
+        { "name": "AgentsReset", "access": ["create"], "when": "preinit", "note": "emplaced when absent: tells the training host this world has component agents before any exists" },
+        { "name": "AgentEnvParams", "access": ["read"], "when": "preinit,init,tick", "note": "lifeScale, walkerShare, rewardScale at every window (applyEnv); the walker's own parameters at each spawn (applyAnimalEnvParams). Absent outside training: the file values hold" },
+        { "name": "WorldClock", "access": ["read"], "when": "tick", "note": "first tick of a window: tick % decision_period == 0" },
+        { "name": "WorldRng", "access": ["readwrite"], "when": "init,tick", "note": "places, headings, sex, ages, energies, mind phases, the side a young is born on" },
+        { "name": "WorldInfo", "access": ["read"], "when": "init", "note": "the world seed for the grass field" },
+        { "name": "PhysicsWorld", "access": ["readwrite"], "when": "init,tick,finish", "note": "contact listener set and cleared, four static wall bodies, ragdoll bodies built and destroyed, puppets placed with SetPositionAndRotation" },
+        { "name": "TerrainColliders", "access": ["read"], "when": "init,tick", "note": "only tested for presence (std::shared_ptr<TerrainColliders>) by buildAnimalRagdoll to choose cast motion" }
+      ],
+      "side_effects": [
+        "Reads resources/<life> (default agents/params/life.params.json) and hashes it (SHA-256); throws std::runtime_error when it is missing or a species named in params.species / params.only is not in it",
+        "Reads resources/agents/params/animal.params.json (walker params) and resources/animals/bodies/<id>.body.json for every species; derives smaller bodies for the young (scaleAnimalBody) and arms a species with a weapon segment (armAnimalBody)",
+        "Reads resources/<rewards>/<id>.rewards.json for every species (missing file: no shaped terms) and hashes it",
+        "Installs a Jolt ContactListener on the world's PhysicsSystem that records, under a mutex, the estimated contact impulse between bodies of two different animal groups (read by SandboxLife)",
+        "Creates four static box walls (2 m thick, 6 m high, friction 0.3) just outside the arena; removes them in finish",
+        "Creates and destroys Jolt ragdoll bodies and constraints for every spawn, growth stage change and removal",
+        "Randomness from WorldRng only (deterministic per world seed)",
+        "Logs one debug line per species after init (count, bodies, muzzle height, reward terms and round)"
+      ],
+      "doc": "systems/Sandbox.md"
+    },
+    {
+      "name": "SandboxLife",
+      "class": "SandboxLifeSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "header": "src/logic/sandbox/sandbox.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Every tick after PhysicsStep: reads the ragdolls back, then applies the rules of life (falls, energy use, feeding on grass or carcasses, healing, gestation, growth, wounds from head contacts in Attack mode, mating, deaths) and regrows the grass once a second.",
+      "components": [
+        { "name": "SandboxAnimal", "access": ["readwrite"], "when": "tick", "note": "ages, timers, energy, health, feeding, window counters, mating, pregnancy, death and cause, carcass meat and rot, attacker" },
+        { "name": "AnimalBot", "access": ["readwrite"], "when": "tick", "note": "syncAnimalBot reads the segment states from Jolt into it; a fall sets killed, fall_cause, fall_segment; mode and positions read" },
+        { "name": "SandboxShape", "access": ["read"], "when": "tick", "note": "draw=true: which animal a shape follows" },
+        { "name": "WorldShape", "access": ["read"], "when": "tick", "note": "draw=true: segment index and local offset of the shape" },
+        { "name": "Transform", "access": ["write"], "when": "tick", "note": "draw=true: shape pose from its segment" },
+        { "name": "PhysicsPose", "access": ["create", "readwrite"], "when": "tick", "note": "draw=true: previous and current pose of each shape, for interpolation in the viewer" }
+      ],
+      "context": [
+        { "name": "Sandbox", "access": ["readwrite"], "when": "tick", "note": "seconds, grass eaten and regrown, species counters (falls, deaths, kills, work, moved, ticks, alive, lives, lifetime), contacts and blows" },
+        { "name": "WorldClock", "access": ["read"], "when": "tick", "note": "dt and the tick count for the once-a-second grass growth" },
+        { "name": "PhysicsWorld", "access": ["read"], "when": "tick", "note": "body states for syncAnimalBot; the contact listener installed by Sandbox, drained of its events" }
+      ],
+      "side_effects": [
+        "Drains the contact events recorded by the Sandbox system's Jolt ContactListener (mutex-guarded); without walkers (puppet) wounds come from a muzzle held on another trunk instead",
+        "No entity is created or destroyed here: a death only marks the animal; SandboxObserve reports it and Sandbox removes the agents later"
+      ],
+      "doc": "systems/SandboxLife.md"
+    },
+    {
+      "name": "SandboxObserve",
+      "class": "SandboxObserveSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "header": "src/logic/sandbox/sandbox.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Observe phase (last tick of a decision window): honours a trainer RESET, then for every animal writes the walker's reward, end flags, stacked observation and order sensor, and for minds that are due (or whose animal died) the reward from the objective and the reward file, the stats, the mind observation and the interest buffer; both ask for a decision.",
+      "components": [
+        { "name": "SandboxAnimal", "access": ["readwrite", "create", "destroy"], "when": "tick", "note": "window counters, nearest distances (closing signals), objective, share, lifetime reward, walker episode state (fresh, ticks, restand), reported; create/destroy only on RESET (populate)" },
+        { "name": "AnimalBot", "access": ["readwrite", "create", "destroy"], "when": "tick", "note": "rated (rateAnimal) and observed (observeAnimal, observeOrder); snapshots, previous_frame and killed written; create/destroy only on RESET" },
+        { "name": "SandboxMind", "access": ["readwrite", "create", "destroy"], "when": "tick", "note": "fresh flag cleared on the first decision; create/destroy only on RESET" },
+        { "name": "AgentIO", "access": ["readwrite", "create", "destroy"], "when": "tick", "note": "reward, done, truncated, stats, observation, sensors (Interests buffer, nogail_order) and requested=true for walkers every window and minds when due; create/destroy only on RESET" },
+        { "name": "SandboxShape", "access": ["create", "destroy"], "when": "tick", "note": "draw=true, on RESET only (populate)" },
+        { "name": "Transform", "access": ["create", "destroy"], "when": "tick", "note": "draw=true, on RESET only (populate)" },
+        { "name": "WorldShape", "access": ["create", "destroy"], "when": "tick", "note": "draw=true, on RESET only (populate)" },
+        { "name": "ModelRef", "access": ["create", "destroy"], "when": "tick", "note": "draw=true, on RESET only (populate)" }
+      ],
+      "context": [
+        { "name": "AgentsReset", "access": ["readwrite"], "when": "tick", "note": "a requested RESET is consumed: grass rebuilt, population respawned, seconds reset" },
+        { "name": "Sandbox", "access": ["readwrite"], "when": "tick", "note": "windows counter, grass (rebuilt on RESET), species and their reward programs read" },
+        { "name": "WorldClock", "access": ["read"], "when": "tick", "note": "window length and the walker episode length in ticks" },
+        { "name": "WorldInfo", "access": ["read"], "when": "tick", "note": "seed of the grass field on RESET" },
+        { "name": "WorldRng", "access": ["readwrite"], "when": "tick", "note": "on RESET only: the new population" },
+        { "name": "PhysicsWorld", "access": ["readwrite"], "when": "tick", "note": "on RESET only: every ragdoll destroyed and rebuilt" }
+      ],
+      "side_effects": [
+        "Evaluates the reward file's expressions (Expression::eval) on the SandboxSignal values of each mind decision",
+        "Emits trainer stats on the agents: Rewards/<species>/<term>, Objective, Shaped; Life/<species>/... (Energy, Health, Feeding, Speed, Population, Births, Conceptions, Kills, Falls, Damage dealt, Lifetime, Offspring, Return, Died ..., Deaths); Mode/<species>/<mode>; Walker/<species>/... histograms; Sandbox/Grass standing and Sandbox/Life scale once per window",
+        "On RESET: removes every animal (ragdolls, agents, shapes) and spawns the start population again"
+      ],
+      "doc": "systems/SandboxObserve.md"
+    },
+    {
+      "name": "SandboxHeuristic",
+      "class": "SandboxHeuristicSys",
+      "file": "src/logic/sandbox/sandbox.cpp",
+      "header": "src/logic/sandbox/sandbox.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Act phase: answers every mind that asked for a decision and is not done with the scripted mind (sandboxHeuristic), from its observation alone.",
+      "components": [
+        { "name": "SandboxMind", "access": ["read"], "when": "tick", "note": "which animal a mind belongs to" },
+        { "name": "AgentIO", "access": ["readwrite"], "when": "tick", "note": "mind agents: observation and Interests buffer read; action and discrete written; requested and stats cleared" },
+        { "name": "SandboxAnimal", "access": ["read"], "when": "tick", "note": "the species of the mind's animal" }
+      ],
+      "context": [
+        { "name": "Sandbox", "access": ["read"], "when": "tick", "note": "the species' life parameters (predator, sight, mate energy and reach)" }
+      ],
+      "side_effects": [],
+      "doc": "systems/SandboxHeuristic.md"
+    },
+    {
+      "name": "Policy",
+      "class": "PolicySys",
+      "file": "src/onnx/policy_systems.cpp",
+      "header": "src/onnx/policy_systems.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Act phase: runs the world's PolicyHandle (an ONNX policy) on the world's single AgentIO context agent and writes the window's action.",
+      "components": [],
+      "context": [
+        { "name": "PolicyHandle", "access": ["readwrite"], "when": "tick", "note": "read every act tick; its AgentPolicy is reset (dropped) when it throws a layout error" },
+        { "name": "AgentIO", "access": ["readwrite"], "when": "tick", "note": "the world's agent (context variable, not components): observation and sensors read, action (and discrete) written" }
+      ],
+      "side_effects": [
+        "Runs an ONNX Runtime session on the CPU (Ort::Session::Run), once per decision window",
+        "Logs an error and drops the AgentPolicy when the model does not fit the agent; a PolicyRunner whose sizes do not match the agent is silently skipped"
+      ],
+      "doc": "systems/Policy.md"
+    },
+    {
+      "name": "ModelWatcher",
+      "class": "ModelWatcherSys",
+      "file": "src/onnx/policy_systems.cpp",
+      "header": "src/onnx/policy_systems.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": ["model", "models", "poll", "deterministic"],
+      "summary": "Host system of the viewer: loads ONNX policies (a file, or the newest checkpoint of a training run, polled for newer ones) and injects them as PolicyHandle into each world's registry.",
+      "components": [],
+      "context": [
+        { "name": "PolicySources", "access": ["create", "write"], "when": "init,tick", "note": "host registry: emplaced in the constructor; one entry per world (spec, file, step, error) on the first tick and at every load" },
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "host registry: the worlds to feed (none: nothing to do)" },
+        { "name": "RunArgs", "access": ["read"], "when": "tick", "note": "host registry: no polling when the run is deterministic (fixed_frame_dt > 0)" },
+        { "name": "AgentIO", "access": ["read"], "when": "tick", "note": "each fed world's registry: the agent's layout decides PolicyRunner or AgentPolicy" },
+        { "name": "PolicyHandle", "access": ["create", "write"], "when": "tick", "note": "each fed world's registry: insert_or_assign of the loaded handle (the world's Policy system picks it up at its next act tick)" }
+      ],
+      "side_effects": [
+        "Scans directories for <behavior>-<step>.onnx (and directories matching one '*' path component) every `poll` seconds of wall clock",
+        "Opens ONNX Runtime sessions (one per distinct spec, shared by the worlds using it)",
+        "Logs info on every load, a warning when a latest: directory has no checkpoint, an error when a model is refused",
+        "Writes into other registries (the worlds') from the host"
+      ],
+      "doc": "systems/ModelWatcher.md"
+    },
+    {
+      "name": "Policies",
+      "class": "AgentPoliciesSys",
+      "file": "src/onnx/agent_policy.cpp",
+      "header": "src/onnx/agent_policy.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": ["models", "behaviors", "prefix", "deterministic"],
+      "summary": "Act phase in worlds whose agents are components: every AgentIO that asked for a decision gets its behaviour's ONNX policy's action, as the training host would give it the trainer's.",
+      "components": [
+        { "name": "AgentIO", "access": ["readwrite"], "when": "tick", "note": "every entity with one: observation and sensors read; action and discrete written; requested cleared and stats cleared when answered; requested cleared on done agents" }
+      ],
+      "context": [],
+      "side_effects": [
+        "Looks up model files by behaviour: params.behaviors, else <models>/<behavior>.onnx, else the largest step of <models>/<behavior>/<behavior>-<step>.onnx; once per behaviour (a miss is remembered)",
+        "Opens ONNX Runtime sessions through a process-wide cache keyed by canonical path and modification time, shared by all worlds and threads",
+        "Logs the model of each behaviour (info), a missing one (debug), a refused or failing one (error, then that behaviour is no longer answered)"
+      ],
+      "doc": "systems/Policies.md"
+    }
+  ],
+  "consumers": [
+    {
+      "name": "World",
+      "kind": "infrastructure",
+      "file": "src/scene/world.cpp",
+      "summary": "One independent simulation: its own registry, Jolt PhysicsSystem, clock, RNG and a fixed-lane SystemSet built from a world template. init() creates the template's entities by registered component name, tick() runs one fixed tick with the Act / Observe phases.",
+      "components": [
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "hash(): body poses of every RigidBody, for determinism tests" }
+      ],
+      "context": [
+        { "name": "PhysicsWorld", "access": ["create", "read"], "when": "init", "note": "constructed from the template's physics block; read by hash()" },
+        { "name": "WorldClock", "access": ["create", "readwrite"], "when": "init,tick", "note": "from the template's clock block; tick advanced every fixed tick" },
+        { "name": "WorldRng", "access": ["create"], "when": "init", "note": "seeded worldSeed(base_seed, index)" },
+        { "name": "WorldInfo", "access": ["create"], "when": "init", "note": "index, seed, template name" },
+        { "name": "Parked", "access": ["create", "read"], "when": "init,tick", "note": "emplaced false; SystemSet::fixed_tick skips Every and Act systems while it is true" }
+      ],
+      "side_effects": [
+        "Creates every entity of the template in init() and emplaces each listed component through the component registry (any registered component)",
+        "Constructs the fixed systems from the system registry in the constructor"
+      ]
+    },
+    {
+      "name": "Worlds",
+      "kind": "infrastructure",
+      "file": "src/scene/world.cpp",
+      "summary": "The worlds of a scene in index order. A host context variable in dynamical (created by Game, stepped by WorldStepper, drawn by WorldView); owned by ScenarioRunner in headless runs. step() runs every world on a taskflow executor when given.",
+      "components": [],
+      "context": [],
+      "side_effects": ["Runs one taskflow task per world in parallel when given an executor and more than one world"]
+    },
+    {
+      "name": "ScenarioRunner",
+      "kind": "infrastructure",
+      "file": "src/scene/scenario_runner.cpp",
+      "summary": "Loads a scene, creates, preinits and inits its worlds, steps them headless (tests, dynamical_train); restart() rebuilds them with another base seed. The renderer and host blocks are ignored.",
+      "components": [],
+      "context": [],
+      "side_effects": ["Reads the scene files (loadScene)", "Marks a profiler frame (DY_FRAME) after every step"]
+    },
+    {
+      "name": "SceneLoader",
+      "kind": "infrastructure",
+      "file": "src/scene/scene_loader.cpp",
+      "summary": "loadScene / loadPrefab / writeResolved: reads resources/scenes/<name>.scene.json and its includes, variables, var.* overrides, ${} substitution, <file>#<key> references, templates, world entries, prefabs; validates every system and component; produces the SceneDef and the resolved dump.",
+      "components": [],
+      "context": [],
+      "side_effects": [
+        "Reads JSON files under resources/scenes, resources/prefabs and any resources file named by a <file>#<key> reference (falling back to the source tree's library resources)",
+        "Emplaces every declared component into a scratch registry to validate it at load time",
+        "writeResolved writes the resolved scene (dynamical_train: <log dir>/scene.resolved.json)"
+      ]
+    },
+    {
+      "name": "Probe",
+      "kind": "infrastructure",
+      "file": "src/scene/probe.cpp",
+      "summary": "Behaviour probe of dynamical (probe=<file.csv>): every probe_every frames one CSV row per entity with Transform (and RigidBody when probe_entities=RigidBody), in entity order.",
+      "components": [
+        { "name": "Transform", "access": ["read"], "when": "tick", "note": "position and rotation written to the CSV" },
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "only as a filter (probe_entities=RigidBody)" }
+      ],
+      "context": [],
+      "side_effects": ["Writes and flushes a CSV file (frame,index,entity,x,y,z,qw,qx,qy,qz)"]
+    },
+    {
+      "name": "WorldsEnvironment",
+      "kind": "infrastructure",
+      "file": "src/train/worlds_env.cpp",
+      "summary": "mode=train environment: gathers every agent of every world (the AgentIO context variable and every AgentIO component) by behaviour, writes their AgentInfos and brain parameters, applies the trainer's actions, and steps decision windows until an agent asks or ends.",
+      "components": [
+        { "name": "AgentIO", "access": ["readwrite"], "when": "tick", "note": "components: id given on first gather, requested cleared when gathered, action/discrete written from the trainer (zeros for done agents), stats cleared after they are sent" }
+      ],
+      "context": [
+        { "name": "AgentIO", "access": ["readwrite"], "when": "tick", "note": "the world's agent: id = world index, reset_requested set on RESET, action/discrete written, observation/reward/done/stats read every window" },
+        { "name": "AgentsReset", "access": ["readwrite"], "when": "tick", "note": "presence marks a world with component agents; requested set on RESET" },
+        { "name": "WorldClock", "access": ["read"], "when": "init", "note": "decision period of every world (must be equal)" }
+      ],
+      "side_effects": [
+        "Runs SystemSet::fixed_observe_only on every world on RESET",
+        "Steps the worlds on its own taskflow executor (threads > 1)",
+        "Writes stats into the stats side channel, one averaged value per key and window"
+      ]
+    },
+    {
+      "name": "TrainHost",
+      "kind": "infrastructure",
+      "file": "src/train/train_host.cpp",
+      "summary": "dynamical_train's loop: modes train, null, bench, record-demo, eval (human walker, animals, sandbox) and signals; the gRPC exchange with mlagents-learn, the environment parameters and their file.",
+      "components": [
+        { "name": "SandboxAnimal", "access": ["read"], "when": "tick", "note": "mode=eval on sandbox worlds: replay frames and the summary" },
+        { "name": "AnimalBot", "access": ["read"], "when": "tick", "note": "mode=eval on sandbox worlds: the bodies of world 0 for the replay" }
+      ],
+      "context": [
+        { "name": "AgentEnvParams", "access": ["create", "write"], "when": "tick", "note": "pushEnvParams after a restart and after every side channel message: the resolved values into every world" },
+        { "name": "PolicyHandle", "access": ["create", "write"], "when": "init", "note": "mode=eval (walker and animals): the policy injected into every world" },
+        { "name": "AgentIO", "access": ["readwrite"], "when": "init,tick", "note": "eval and record-demo: reset_requested, observation, sensors, done read" },
+        { "name": "Sandbox", "access": ["read"], "when": "tick", "note": "mode=eval on sandbox worlds: presence selects evalSandbox; species counters, grass and params for the summary" },
+        { "name": "HumanBot", "access": ["read"], "when": "tick", "note": "mode=eval on walker worlds: episodes, legs, energy books" },
+        { "name": "AnimalBot", "access": ["readwrite"], "when": "tick", "note": "animal eval: finished episodes read and cleared; record-demo replay" },
+        { "name": "AnimalWalkState", "access": ["read"], "when": "init", "note": "record-demo: a walk that is not ready is an error" },
+        { "name": "AnimalDemoChecks", "access": ["readwrite"], "when": "finish", "note": "record-demo: foot slide and speed error finalised and written" },
+        { "name": "WorldClock", "access": ["read"], "when": "init,tick", "note": "decision period and dt" }
+      ],
+      "side_effects": [
+        "gRPC to the trainer on localhost:<port> (MlAgentsClient)",
+        "Writes envparams.txt (-envParamsOut=) atomically, .demo files, eval summaries (var.out), replays (var.replay: .track/.replay/.sandbox/.grass bin + json), legs CSV, cost-of-transport binary",
+        "Exit codes: 0 on QUIT / header 400 / stop signal, 1 on bad arguments, 2 on a lost connection or a malformed STEP"
+      ]
+    },
+    {
+      "name": "NullEnvironment",
+      "kind": "infrastructure",
+      "file": "src/train/null_env.cpp",
+      "summary": "mode=null: the trainer contract without worlds or physics (fixed zero observations, zero rewards, truncation after a number of decisions).",
+      "components": [],
+      "context": [],
+      "side_effects": []
+    }
+  ],
+  "components": [
+    {
+      "name": "Sandbox",
+      "kind": "context",
+      "file": "src/logic/sandbox/sandbox.h",
+      "scene_name": null,
+      "summary": "World context variable of a sandbox world: the rules of life (as loaded and as overridden by environment parameters), the species with their bodies, walker params, ranges and reward programs, the grass field, and the world's counters.",
+      "fields": [
+        { "name": "params", "type": "LifeParams", "doc": "the life params in force: base with lifeScale, walkerShare, rewardScale from AgentEnvParams applied every window" },
+        { "name": "base", "type": "LifeParams", "doc": "as the file (with the scene's arena / species / only overrides) has them" },
+        { "name": "species", "type": "std::vector<SandboxSpecies>", "doc": "life, bodies by growth stage (adult last), stage_age, stage_scale, walker_params, ranges, rewards, walker_behavior (Animal_<id>), action_behavior (Action_<id>), weapon_segment, and counters since the world began (born, spawned, starved, killed, aged, kills, falls, lives, lifetime, work, moved, ticks, alive)" },
+        { "name": "grass", "type": "GrassField", "doc": "grid of grass heights over the arena, eaten and regrowing" },
+        { "name": "by_group", "type": "std::unordered_map<uint32_t, entt::entity>", "doc": "ragdoll collision group to animal entity (contact events)" },
+        { "name": "next_group", "type": "uint32_t", "doc": "next free collision group, from 1" },
+        { "name": "windows", "type": "uint64_t", "doc": "Observe phases so far; drives which minds are due" },
+        { "name": "seconds", "type": "double", "doc": "simulated seconds since the start or the last RESET" },
+        { "name": "puppet", "type": "bool", "doc": "kinematic bodies slid along their commands, no walker agents" },
+        { "name": "heuristic", "type": "bool", "doc": "the Sandbox system answers unanswered minds with the scripted mind" },
+        { "name": "draw", "type": "bool", "doc": "shape entities for WorldView" },
+        { "name": "rewards_dir", "type": "std::string", "doc": "folder of <species>.rewards.json under resources" },
+        { "name": "contacts", "type": "uint64_t", "doc": "contact events between two animals so far" },
+        { "name": "blows", "type": "uint64_t", "doc": "those that wounded" }
+      ],
+      "notes": "Created by Sandbox in preinit; one per sandbox world. Its presence is how TrainHost recognises a sandbox scene (mode=eval) and how SandboxWatch (view) finds the animals. LifeParams, SpeciesLife, GrassParams, GrassField and RewardProgram are plain types of src/logic/sandbox (life.h, sandbox.h)."
+    },
+    {
+      "name": "SandboxAnimal",
+      "kind": "component",
+      "file": "src/logic/sandbox/sandbox.h",
+      "scene_name": null,
+      "summary": "On the entity of every sandbox animal, next to its AnimalBot and (while alive and not a puppet) its walker's AgentIO: its life state, its walker episode state and what happened since its mind's last decision.",
+      "fields": [
+        { "name": "species", "type": "int", "doc": "index in Sandbox::species" },
+        { "name": "group", "type": "uint32_t", "doc": "collision group of its ragdoll, unique in the world" },
+        { "name": "mind", "type": "entt::entity", "doc": "entity of its action agent (null once dead and reported)" },
+        { "name": "male", "type": "bool", "doc": "" },
+        { "name": "age", "type": "float", "doc": "seconds" },
+        { "name": "energy, health", "type": "float", "doc": "0..1 stores" },
+        { "name": "stage", "type": "int", "doc": "growth stage, index in the species' bodies" },
+        { "name": "pregnant, gestation, father", "type": "bool, float, entt::entity", "doc": "pregnancy" },
+        { "name": "mating", "type": "float", "doc": "seconds together with a partner" },
+        { "name": "stun", "type": "float", "doc": "seconds left standing still after a fall" },
+        { "name": "since_fed, lived, offspring, feeding", "type": "float, float, int, bool", "doc": "" },
+        { "name": "dead, cause, reported", "type": "bool, int, bool", "doc": "cause: Alive, Starved, Killed, Old; reported once its agents' terminal steps went out" },
+        { "name": "meat, rot", "type": "float", "doc": "a carcass: what is left (full stores) and how long it has lain" },
+        { "name": "attacker, attacked", "type": "entt::entity, float", "doc": "who wounded it last and seconds since" },
+        { "name": "walker_ticks, walker_fresh, fell, restand, grow, share", "type": "int, bool, bool, bool, bool, float", "doc": "the walker's episode: ticks, first step, fell this window, stand up at the next window, new size due, share of the mind's reward for its next step" },
+        { "name": "mechanical, mechanical_valid, power", "type": "double, bool, float", "doc": "mechanical energy of the bodies and the smoothed positive power that costs energy" },
+        { "name": "window", "type": "SandboxAnimal::Window", "doc": "since the mind's last decision: energy gain/spent, damage taken/dealt, kills, births, falls, feeding ticks, ticks, conceptions, ticks per mode, start position" },
+        { "name": "nearest", "type": "float[5]", "doc": "distance to predator, prey, mate, carcass, grass at the mind's last decision (closing signals)" },
+        { "name": "objective, lifetime_reward", "type": "float", "doc": "births (+1) and early death (-1) to pay with the next mind decision; sum of the mind's rewards" }
+      ],
+      "notes": "Created by spawnSandboxAnimal (Sandbox init and tick, SandboxObserve on RESET), destroyed with the animal entity when its carcass is gone or in Sandbox::finish."
+    },
+    {
+      "name": "SandboxMind",
+      "kind": "component",
+      "file": "src/logic/sandbox/sandbox.h",
+      "scene_name": null,
+      "summary": "On the entity of an animal's action agent (its mind), next to that agent's AgentIO (behaviour Action_<species>, MindObs::size_total observations, 4 continuous actions, one branch of 5 modes, an Interests buffer).",
+      "fields": [
+        { "name": "animal", "type": "entt::entity", "doc": "the animal it decides for" },
+        { "name": "phase", "type": "int", "doc": "decides on windows where (window + phase) % mind_every == 0; random per mind" },
+        { "name": "fresh", "type": "bool", "doc": "the first decision carries no reward" }
+      ],
+      "notes": "Created with the animal; its entity is destroyed by Sandbox at the window after the animal's death was reported, or with the animal."
+    },
+    {
+      "name": "SandboxShape",
+      "kind": "component",
+      "file": "src/logic/sandbox/sandbox.h",
+      "scene_name": null,
+      "summary": "draw=true only: on the entity of one drawn collision shape of an animal, next to its Transform, WorldShape and ModelRef.",
+      "fields": [
+        { "name": "animal", "type": "entt::entity", "doc": "the animal whose segment it follows" }
+      ],
+      "notes": "Made by Sandbox (spawn, growth), moved every tick by SandboxLife, destroyed with the animal."
+    },
+    {
+      "name": "PolicyHandle",
+      "kind": "context",
+      "file": "src/onnx/policy_runner.h",
+      "scene_name": null,
+      "summary": "World context variable: the ONNX policy the world's Policy system runs on the world's AgentIO. Replacing it swaps the policy at the next decision.",
+      "fields": [
+        { "name": "runner", "type": "std::shared_ptr<PolicyRunner>", "doc": "for one vector observation and continuous actions" },
+        { "name": "deterministic", "type": "bool", "doc": "the mean action (true) or mean + noise" },
+        { "name": "agent", "type": "std::shared_ptr<AgentPolicy>", "doc": "for an agent with sensors or discrete branches; used instead of runner when set" }
+      ],
+      "notes": "Injected by ModelWatcher (viewer), TrainHost (mode=eval), view code (sphere_view) and tests; built by makePolicyHandle."
+    },
+    {
+      "name": "PolicySources",
+      "kind": "context",
+      "file": "src/onnx/policy_systems.h",
+      "scene_name": null,
+      "summary": "Host context variable written by ModelWatcher: one PolicySource per world (spec, loaded file, step parsed from <behavior>-<step>.onnx, error), for panels and overlays.",
+      "fields": [
+        { "name": "worlds", "type": "std::vector<PolicySource>", "doc": "indexed by world" }
+      ],
+      "notes": "Emplaced in ModelWatcher's constructor; read by the sphere roller's view."
+    },
+    {
+      "name": "WorldClock",
+      "kind": "context",
+      "file": "src/scene/world.h",
+      "scene_name": null,
+      "summary": "World context variable: the fixed tick and decision window from the template's clock block (physics_hz, control_hz).",
+      "fields": [
+        { "name": "dt", "type": "double", "doc": "1 / physics_hz (default 1/60)" },
+        { "name": "decision_period", "type": "uint32_t", "doc": "ticks per decision: physics_hz / control_hz" },
+        { "name": "tick", "type": "uint64_t", "doc": "fixed ticks done; tick % decision_period == 0 is the Act tick, == period - 1 the Observe tick" }
+      ],
+      "notes": "Created by World's constructor; tick incremented by World::tick after the fixed systems ran."
+    },
+    {
+      "name": "WorldRng",
+      "kind": "context",
+      "file": "src/scene/world.h",
+      "scene_name": null,
+      "summary": "World context variable: the world's random stream (mt19937_64 seeded worldSeed(base_seed, index)) with its own platform-independent uniform, normal and unit-sphere draws.",
+      "fields": [
+        { "name": "engine", "type": "std::mt19937_64", "doc": "" }
+      ],
+      "notes": "Created by World's constructor. Systems must draw from it, not from std distributions, to stay deterministic across standard libraries."
+    },
+    {
+      "name": "WorldInfo",
+      "kind": "context",
+      "file": "src/scene/world.h",
+      "scene_name": null,
+      "summary": "World context variable: the world's index, seed and template name.",
+      "fields": [
+        { "name": "index", "type": "uint32_t", "doc": "" },
+        { "name": "seed", "type": "uint64_t", "doc": "worldSeed(base_seed, index)" },
+        { "name": "template_name", "type": "std::string", "doc": "the template without its @<entry> suffix" }
+      ],
+      "notes": "Created by World's constructor."
+    },
+    {
+      "name": "Worlds",
+      "kind": "context",
+      "file": "src/scene/world.h",
+      "scene_name": null,
+      "summary": "Host context variable of dynamical: the scene's worlds in index order.",
+      "fields": [
+        { "name": "list", "type": "std::vector<std::unique_ptr<World>>", "doc": "" }
+      ],
+      "notes": "Emplaced by Game (src/view/game.cpp) when the scene has worlds; stepped by WorldStepper, drawn by WorldView, fed by ModelWatcher. ScenarioRunner owns its own Worlds (not a context variable)."
+    },
+    {
+      "name": "RunArgs",
+      "kind": "context",
+      "file": "src/scene/run_args.h",
+      "scene_name": null,
+      "summary": "Host context variable of dynamical: the process arguments parsed as key=value (scene, var.*, mode, threads, ticks, episodes, seed, profile, capture and probe keys, rendering switches).",
+      "fields": [
+        { "name": "scene", "type": "std::string", "doc": "" },
+        { "name": "vars", "type": "std::vector<std::pair<std::string, std::string>>", "doc": "var.<name>=<value> in command line order" },
+        { "name": "fixed_frame_dt", "type": "double", "doc": "> 0: deterministic() run" },
+        { "name": "seed", "type": "int64_t", "doc": "the worlds' base seed in dynamical" }
+      ],
+      "notes": "Emplaced by Game (src/view/game.cpp). dynamical_train parses the same struct but does not put it in a registry."
+    }
+  ]
+}

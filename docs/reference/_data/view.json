@@ -1,0 +1,678 @@
+{
+  "area": "view",
+  "folders": ["src", "src/view", "src/view/systems", "src/view/components"],
+  "systems": [
+    {
+      "name": "Input",
+      "class": "InputSys",
+      "file": "src/view/systems/input.cpp",
+      "header": "src/view/systems/input.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "Drains the SDL event queue once a frame into the Input context variable: key actions, mouse buttons, clicks, wheel, relative motion, text, window focus and minimise, quit.",
+      "components": [],
+      "context": [
+        { "name": "Input", "access": ["create"], "when": "preinit", "note": "emplaced in the constructor, when the scene's system list is built, before any preinit" },
+        { "name": "Input", "access": ["readwrite"], "when": "tick", "note": "clears the clicks, wheel and mouse delta, then sets bits and fields from every SDL event; window size and mouse position after the events" },
+        { "name": "Context", "access": ["read"], "when": "tick", "note": "held as Context* (renderer): its SDL window for SDL_GetWindowSize" }
+      ],
+      "side_effects": [
+        "SDL_PollEvent empties the SDL event queue: no later code sees these events (capture input is pushed into the same queue before the systems tick)",
+        "Escape or the window's close button sets Input::EXIT, which ends Game's loop at the start of the next frame",
+        "SDL_GetWindowSize and SDL_GetMouseState (mouse position only while the window has focus)"
+      ],
+      "doc": "systems/Input.md"
+    },
+    {
+      "name": "UI",
+      "class": "UISys",
+      "file": "src/view/systems/ui.cpp",
+      "header": "src/view/systems/ui.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "Feeds the Input state to ImGui and starts the ImGui frame (ImGui::NewFrame); hides mouse buttons from the scene while ImGui wants the mouse.",
+      "components": [],
+      "context": [
+        { "name": "Input", "access": ["readwrite"], "when": "tick", "note": "reads buttons, text, Backspace/Tab, mouse position, screen size; consumes text; clears clicks and *Down flags when ImGui wants the mouse, else copies mouseLeft/Right/Middle to leftDown/rightDown/middleDown" },
+        { "name": "RunArgs", "access": ["read"], "when": "tick", "note": "deterministic(): ImGui's DeltaTime is the frame dt instead of the wall clock" }
+      ],
+      "side_effects": [
+        "Creates the ImGui context (dark style) in its constructor when the renderer's UI pass has not",
+        "Creates eight SDL system cursors in its constructor; they are never set nor freed",
+        "Calls ImGui::NewFrame every tick: every system that draws ImGui windows must run after it in the same frame"
+      ],
+      "doc": "systems/UI.md"
+    },
+    {
+      "name": "Time",
+      "class": "TimeSys",
+      "file": "src/view/systems/time.cpp",
+      "header": "src/view/systems/system_list.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "A game calendar clock (Time context variable) advanced by a speed setting, its top right ImGui panel, P to pause, and a frame time window.",
+      "components": [],
+      "context": [
+        { "name": "Time", "access": ["create"], "when": "preinit", "note": "" },
+        { "name": "Time", "access": ["readwrite"], "when": "tick", "note": "speed_modifier from the panel and P; dt and current advanced" },
+        { "name": "Input", "access": ["readwrite"], "when": "tick", "note": "consumes Input::PAUSE; reads screenSize to place the panel" }
+      ],
+      "side_effects": [
+        "ImGui windows \"Time\" (no title bar, top right) and \"Frame time\" (ms and fps)"
+      ],
+      "doc": "systems/Time.md"
+    },
+    {
+      "name": "PlayerControl",
+      "class": "PlayerControlSys",
+      "file": "src/view/systems/player_control.cpp",
+      "header": "src/view/systems/system_list.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "Owns the Camera context variable and flies it freely (WASD, Space/Ctrl, right mouse to look, wheel for speed, Shift to sprint); R moves the VR play area under it. Stands aside while a physical player has a DesktopView.",
+      "components": [
+        { "name": "DesktopView", "access": ["read"], "when": "tick", "note": "any entity with it: the system does nothing (a physical player owns the camera and the mouse)" }
+      ],
+      "context": [
+        { "name": "Camera", "access": ["create"], "when": "preinit", "note": "" },
+        { "name": "Camera", "access": ["write"], "when": "init", "note": "position (0, ground + 20, 60), pitch -0.3" },
+        { "name": "Camera", "access": ["readwrite"], "when": "tick", "note": "yaw, pitch, position, sprinting" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "init,tick", "note": "held as std::shared_ptr<TerrainGenerator>, optional: surfaceHeight for the spawn height and the play area" },
+        { "name": "Input", "access": ["readwrite"], "when": "tick", "note": "rightDown, mouseDelta, mouseWheel, movement bits; consumes Input::VR_RIG" },
+        { "name": "VRRig", "access": ["write"], "when": "tick", "note": "position and yaw when VR_RIG is set (R, or the DebugMenu button)" }
+      ],
+      "side_effects": [
+        "SDL_SetRelativeMouseMode on while the right button is held, off otherwise (every tick, unless a DesktopView exists)",
+        "The fly speed is a function-static (30 m/s, 1 to 2000) shared by every instance"
+      ],
+      "doc": "systems/PlayerControl.md"
+    },
+    {
+      "name": "VRControl",
+      "class": "VRControlSys",
+      "file": "src/view/systems/vr_control.cpp",
+      "header": "src/view/systems/system_list.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "Simple VR locomotion: left stick moves the play area, right stick turns it, right trigger throws a box; two kinematic box hands follow the controllers.",
+      "components": [
+        { "name": "Transform", "access": ["create"], "when": "init", "note": "two hand entities, only with a VR headset enabled" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "init", "note": "box.gltf, blue (left) and red (right)" },
+        { "name": "RigidBody", "access": ["create"], "when": "init", "note": "kinematic, 8 cm box: the hands push dynamic bodies" },
+        { "name": "Transform", "access": ["write"], "when": "tick", "note": "hands follow the controller poses; scale 0 when not tracked" },
+        { "name": "Transform", "access": ["create"], "when": "tick", "note": "thrown boxes (spawnBox), with ModelRenderable and RigidBody" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "tick", "note": "thrown boxes (spawnBox)" },
+        { "name": "RigidBody", "access": ["create"], "when": "tick", "note": "thrown boxes (spawnBox): dynamic, initial velocity 1.5 x the hand's" }
+      ],
+      "context": [
+        { "name": "VRHands", "access": ["create"], "when": "preinit", "note": "the two hand entities" },
+        { "name": "VRHands", "access": ["readwrite"], "when": "init,tick", "note": "" },
+        { "name": "VRRig", "access": ["readwrite"], "when": "init,tick", "note": "init: y on the ground at the origin; tick: position (stick, ground height), yaw (right stick); reads stick_locomotion" },
+        { "name": "VRInput", "access": ["read"], "when": "init,tick", "note": "enabled, session_running, focused, head and hand poses, thumbsticks, trigger_pressed, linear_velocity" },
+        { "name": "ModelManager", "access": ["readwrite"], "when": "init,tick", "note": "load(\"./resources/models/box.gltf\")" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "init,tick", "note": "held as std::shared_ptr<TerrainGenerator>, optional: surfaceHeight" }
+      ],
+      "side_effects": [
+        "Creates entities: the two hands at init (never destroyed), one box per right trigger press"
+      ],
+      "doc": "systems/VRControl.md"
+    },
+    {
+      "name": "DebugMenu",
+      "class": "DebugMenuSys",
+      "file": "src/view/systems/debug_menu.cpp",
+      "header": "src/view/systems/system_list.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "The \"Dynamical\" ImGui window: graphics level, terrain, soil, sky and torches, lighting, physics, grass, vegetation, animals and the shared walk style, VR state; edits RenderSettings and Settings live.",
+      "components": [
+        { "name": "ChunkC", "access": ["read"], "when": "tick", "note": "counted" },
+        { "name": "ChunkGenerated", "access": ["read"], "when": "tick", "note": "counted" },
+        { "name": "ChunkReady", "access": ["read"], "when": "tick", "note": "counted" },
+        { "name": "PointLight", "access": ["read", "create", "destroy"], "when": "tick", "note": "counted; \"Torch here\" creates one 1.5 m in front of the camera; \"No torches\" destroys every entity with one" },
+        { "name": "Transform", "access": ["create"], "when": "tick", "note": "the torch; the 50 boxes of \"Drop 50 boxes\" (spawnBox)" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "tick", "note": "\"Drop 50 boxes\" (spawnBox)" },
+        { "name": "RigidBody", "access": ["create"], "when": "tick", "note": "\"Drop 50 boxes\" (spawnBox)" }
+      ],
+      "context": [
+        { "name": "Settings", "access": ["readwrite"], "when": "tick", "note": "view_distance slider and graphics level; vr_mode shown" },
+        { "name": "RenderSettings", "access": ["readwrite"], "when": "tick", "note": "pass toggles, soil_params, scree, relief, probe rays, far plants, lighting tiers, grass_params, vegetation_params, tree_shade, animals; applyGraphicsPreset" },
+        { "name": "Camera", "access": ["read"], "when": "tick", "note": "position shown, where torches and boxes go" },
+        { "name": "Graphics", "access": ["readwrite"], "when": "tick", "note": "optional: the level combo sets current" },
+        { "name": "Sky", "access": ["readwrite"], "when": "tick", "note": "optional: time, day_length, declination" },
+        { "name": "LightingStats", "access": ["read"], "when": "tick", "note": "optional: the Lighting section exists only with it" },
+        { "name": "PhysicsStats", "access": ["read"], "when": "tick", "note": "optional" },
+        { "name": "VegetationStats", "access": ["read"], "when": "tick", "note": "optional: the Vegetation section exists only with it" },
+        { "name": "AnimalStats", "access": ["read"], "when": "tick", "note": "optional: the Animals section exists only with it" },
+        { "name": "HerdStats", "access": ["read"], "when": "tick", "note": "optional" },
+        { "name": "GaitStyleOverride", "access": ["create", "readwrite"], "when": "tick", "note": "emplaced the first frame the Animals section is drawn; on and style from the sliders" },
+        { "name": "VRInput", "access": ["read"], "when": "tick", "note": "optional: enabled, session_running, focused" },
+        { "name": "VRRig", "access": ["read"], "when": "tick", "note": "position shown while a headset is enabled" },
+        { "name": "Input", "access": ["readwrite"], "when": "tick", "note": "the \"Move play area to camera\" button sets Input::VR_RIG for PlayerControl" }
+      ],
+      "side_effects": [
+        "ImGui window \"Dynamical\" (first placed at 10, 10)",
+        "Entities: torches (Transform + PointLight), 50 dynamic boxes per button press; destroys every PointLight entity on \"No torches\"",
+        "Changing RenderSettings soil or grass parameters makes the renderer bake the per-chunk maps again"
+      ],
+      "doc": "systems/DebugMenu.md"
+    },
+    {
+      "name": "BoxRing",
+      "class": "BoxRingSys",
+      "file": "src/view/systems/base_scene.cpp",
+      "header": "src/view/systems/system_list.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "base scene: drops a ring of 12 dynamic boxes (1 to 4 m) on the terrain 25 m around the origin at init.",
+      "components": [
+        { "name": "Transform", "access": ["create", "readwrite"], "when": "init", "note": "spawnBox, then its rotation is set" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "init", "note": "spawnBox" },
+        { "name": "RigidBody", "access": ["create"], "when": "init", "note": "spawnBox: dynamic box" }
+      ],
+      "context": [
+        { "name": "TerrainGenerator", "access": ["read"], "when": "init", "note": "held as std::shared_ptr<TerrainGenerator>, required (get): surfaceHeight" },
+        { "name": "ModelManager", "access": ["readwrite"], "when": "init", "note": "spawnBox loads box.gltf" }
+      ],
+      "side_effects": ["Creates 12 entities with physics bodies (bodies are made by the RigidBody system)"],
+      "doc": "systems/BoxRing.md"
+    },
+    {
+      "name": "ModelLineup",
+      "class": "ModelLineupSys",
+      "file": "src/view/systems/base_scene.cpp",
+      "header": "src/view/systems/system_list.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "base scene: every .gltf/.glb in resources/models (not box.gltf, not subfolders) lined up at z = 15, 8 m apart, 4 m tall, with a box collider around its bounds.",
+      "components": [
+        { "name": "Transform", "access": ["create"], "when": "init", "note": "" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "init", "note": "" },
+        { "name": "RigidBody", "access": ["create"], "when": "init", "note": "dynamic box around the scaled bounds (half_extent, offset)" },
+        { "name": "ModelC", "access": ["read"], "when": "init", "note": "the loaded model's bounds (min, max)" }
+      ],
+      "context": [
+        { "name": "ModelManager", "access": ["readwrite"], "when": "init", "note": "load() each file" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "init", "note": "held as std::shared_ptr<TerrainGenerator>, required (get): surfaceHeight" }
+      ],
+      "side_effects": ["Lists the directory ./resources/models and loads every glTF in it (files read, GPU buffers made by ModelManager)"],
+      "doc": "systems/ModelLineup.md"
+    },
+    {
+      "name": "BoxThrower",
+      "class": "BoxThrowerSys",
+      "file": "src/view/systems/base_scene.cpp",
+      "header": "src/view/systems/system_list.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "Left click (not on ImGui) throws a 1 m box from 3 m in front of the desktop camera at 25 m/s.",
+      "components": [
+        { "name": "Transform", "access": ["create"], "when": "tick", "note": "spawnBox" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "tick", "note": "spawnBox" },
+        { "name": "RigidBody", "access": ["create"], "when": "tick", "note": "spawnBox: dynamic, initial velocity" }
+      ],
+      "context": [
+        { "name": "Input", "access": ["read"], "when": "tick", "note": "leftClick" },
+        { "name": "Camera", "access": ["read"], "when": "tick", "note": "position, forward()" },
+        { "name": "ModelManager", "access": ["readwrite"], "when": "tick", "note": "spawnBox loads box.gltf" }
+      ],
+      "side_effects": ["One entity with a physics body per click; colours from a function-static counter"],
+      "doc": "systems/BoxThrower.md"
+    },
+    {
+      "name": "WorldStepper",
+      "class": "WorldStepperSys",
+      "file": "src/view/world_stepper.cpp",
+      "header": "src/view/world_stepper.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": [],
+      "summary": "Steps the scene's worlds in real time from the frame dt (fixed tick of world 0's WorldClock, at most 8 ticks a frame), with a pause / single step panel, and publishes the interpolation alpha.",
+      "components": [],
+      "context": [
+        { "name": "WorldStepperState", "access": ["create"], "when": "preinit", "note": "" },
+        { "name": "WorldStepperState", "access": ["readwrite"], "when": "tick", "note": "h, ticks, alpha; paused and step_once from the panel" },
+        { "name": "Worlds", "access": ["readwrite"], "when": "tick", "note": "optional; step(ticks) runs every world's systems" },
+        { "name": "WorldClock", "access": ["read"], "when": "tick", "note": "world 0's registry: dt is the tick length h" }
+      ],
+      "side_effects": [
+        "Runs every world's fixed-step systems (physics, agents, policies) from inside the host's pre tick",
+        "ImGui window \"Worlds\" (first placed at 10, 380): world count, tick, h, Pause, Step"
+      ],
+      "doc": "systems/WorldStepper.md"
+    },
+    {
+      "name": "FixedCamera",
+      "class": "FixedCameraSys",
+      "file": "src/view/fixed_camera.cpp",
+      "header": "src/view/fixed_camera.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["pos", "look_at"],
+      "summary": "Places the desktop camera once at init at pos, looking at look_at.",
+      "components": [],
+      "context": [
+        { "name": "Camera", "access": ["write"], "when": "init", "note": "position, yaw, pitch" }
+      ],
+      "side_effects": [],
+      "doc": "systems/FixedCamera.md"
+    },
+    {
+      "name": "SandboxWatch",
+      "class": "SandboxWatchSys",
+      "file": "src/view/sandbox_watch.cpp",
+      "header": "src/view/sandbox_watch.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["species", "distance", "height", "orbit", "tour", "stay"],
+      "summary": "Orbits the desktop camera round a living animal of the sandbox in world 0 until it dies, or tours from animal to animal of alternating species.",
+      "components": [
+        { "name": "SandboxAnimal", "access": ["read"], "when": "tick", "note": "world 0's registry: dead, species" },
+        { "name": "AnimalBot", "access": ["read"], "when": "tick", "note": "world 0's registry, as a component: position[0] (trunk), body length, height, stand_height" }
+      ],
+      "context": [
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "world 0 only" },
+        { "name": "Sandbox", "access": ["read"], "when": "tick", "note": "world 0's registry: species list (life.id, life.predator); nothing happens without it" },
+        { "name": "Camera", "access": ["write"], "when": "tick", "note": "position (at least 0.4 m up), yaw, pitch" }
+      ],
+      "side_effects": [],
+      "doc": "systems/SandboxWatch.md"
+    },
+    {
+      "name": "CameraWalk",
+      "class": "CameraWalkSys",
+      "file": "src/view/camera_walk.cpp",
+      "header": "src/view/camera_walk.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["distance", "speed", "eye_height", "sway", "search", "start", "heading", "lead", "soil", "herds", "exit"],
+      "summary": "Walks the desktop camera at eye height along a line through a forest, routed around trunks and branches, once the land has loaded; can look at soil patches and herds and end the process at the end.",
+      "components": [
+        { "name": "Transform", "access": ["read"], "when": "tick", "note": "plants' positions, yaw and scale for the route (once, when the walk starts)" },
+        { "name": "Plant", "access": ["read"], "when": "tick", "note": "species of each plant for the route" },
+        { "name": "ChunkVolume", "access": ["read"], "when": "tick", "note": "chunks not planted yet (without ChunkForest) hold the start" },
+        { "name": "ChunkForest", "access": ["read"], "when": "tick", "note": "excluded in the view above" },
+        { "name": "ChunkDestroying", "access": ["read"], "when": "tick", "note": "excluded (here and in terrainReady)" },
+        { "name": "ChunkC", "access": ["read"], "when": "tick", "note": "terrainReady: chunks not generated" },
+        { "name": "ChunkGenerated", "access": ["read"], "when": "tick", "note": "terrainReady" },
+        { "name": "ChunkMeshPending", "access": ["read"], "when": "tick", "note": "terrainReady" }
+      ],
+      "context": [
+        { "name": "CameraWalk", "access": ["create"], "when": "preinit", "note": "" },
+        { "name": "CameraWalk", "access": ["write"], "when": "init,tick", "note": "start, heading, distance at init; started, progress, finished in tick" },
+        { "name": "Camera", "access": ["read"], "when": "init", "note": "without a line nor a Forest: the walk starts at the camera, along its yaw" },
+        { "name": "Camera", "access": ["write"], "when": "init,tick", "note": "position, yaw, pitch every frame (overrides PlayerControl)" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "init,tick", "note": "held as std::shared_ptr<TerrainGenerator>: the TerrainField ground, heightfield slopes for the plan, fallback heights" },
+        { "name": "RenderSettings", "access": ["read"], "when": "init", "note": "with soil > 0: soil and soil_params (the SoilField it samples)" },
+        { "name": "ForestField", "access": ["read"], "when": "init,tick", "note": "held as std::shared_ptr<ForestField>, optional: cover and stand for the plan; with it the walk waits for every chunk to be planted" },
+        { "name": "HerdSys", "access": ["read"], "when": "init", "note": "held as HerdSys*, with herds > 0: def() and describe() of herd cells along candidate lines" },
+        { "name": "HerdStats", "access": ["read"], "when": "tick", "note": "with herds > 0: list of herds (centre, cell, kind, animals) to turn to" },
+        { "name": "VegetationLibrary", "access": ["read"], "when": "tick", "note": "species heights and radii; loadSpecies / loadGeometry of the most detailed level for each species' reach" },
+        { "name": "VegetationStats", "access": ["read"], "when": "tick", "note": "vegetationReady" },
+        { "name": "AnimalStats", "access": ["read"], "when": "tick", "note": "animalsReady, with herds > 0" },
+        { "name": "LightingStats", "access": ["read"], "when": "tick", "note": "lightingReady" },
+        { "name": "Input", "access": ["readwrite"], "when": "tick", "note": "with exit: sets Input::EXIT when the walk ends" }
+      ],
+      "side_effects": [
+        "Reads species geometry files of the vegetation library (route, once per species)",
+        "Logs the chosen line, its soil and herd scores, and each herd it turns to",
+        "profile::message \"CameraWalk : started\" and \"CameraWalk : finished\"; DY_FRAME_NAMED(\"Walk\") on the frames of the walk",
+        "With exit: ends the process (Game's loop stops on Input::EXIT)"
+      ],
+      "doc": "systems/CameraWalk.md"
+    },
+    {
+      "name": "SphereView",
+      "class": "SphereViewSys",
+      "file": "src/view/sphere_view.cpp",
+      "header": "src/view/sphere_view.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["world", "distance", "height", "side", "smoothing", "arrow_scale", "camera", "bars"],
+      "summary": "Follows one world's sphere roller with the desktop camera, draws its target and velocity bars and three rotation dots, and shows a panel (policy, target, speed, error, reward, decisions).",
+      "components": [
+        { "name": "Transform", "access": ["create", "write"], "when": "tick", "note": "host: five marker entities (two bars, three dots), created on first use, placed every frame" },
+        { "name": "ModelRenderable", "access": ["create", "write"], "when": "tick", "note": "host: box primitive; tint each frame" },
+        { "name": "SphereAgent", "access": ["read"], "when": "tick", "note": "world registry: targetVelocity(), heading, speed, decisions, steered" },
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "world registry: radius (half_extent.x), body id" },
+        { "name": "PhysicsPose", "access": ["read"], "when": "tick", "note": "world registry: pose between the last two ticks" }
+      ],
+      "context": [
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "" },
+        { "name": "WorldStepperState", "access": ["read"], "when": "tick", "note": "optional: alpha" },
+        { "name": "PhysicsWorld", "access": ["read"], "when": "tick", "note": "world registry: linear velocity, castStatic and groundBelow for the camera" },
+        { "name": "AgentIO", "access": ["read"], "when": "tick", "note": "world registry, optional: reward" },
+        { "name": "PolicySources", "access": ["read"], "when": "tick", "note": "ONNX builds, optional: policy file, step, error of the world" },
+        { "name": "Camera", "access": ["read", "write"], "when": "tick", "note": "written with camera=true and Follow on; read to hide the dots from a camera inside the sphere" },
+        { "name": "ModelManager", "access": ["readwrite"], "when": "tick", "note": "load(box primitive)" }
+      ],
+      "side_effects": [
+        "ImGui window \"Sphere roller\"; collapses \"Dynamical\", \"Worlds\" and \"Frame time\" on their first use",
+        "finish destroys its five marker entities"
+      ],
+      "doc": "systems/SphereView.md"
+    },
+    {
+      "name": "VRRoller",
+      "class": "RollerPlayerSys",
+      "file": "src/view/roller_player.cpp",
+      "header": "src/view/roller_player.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["world", "deadzone", "stick_speed", "lean_speed", "lean_range", "lean_deadzone", "head_top", "eye_height", "floor_smoothing"],
+      "summary": "The VR player rides one world's trained sphere: left stick or head lean (after A) steers it, and the play area stands on the sphere's lowest point.",
+      "components": [
+        { "name": "SphereAgent", "access": ["readwrite"], "when": "tick", "note": "world registry: steerSphere writes goal_heading and goal_speed" },
+        { "name": "Transform", "access": ["read"], "when": "tick", "note": "world registry: the sphere's position" },
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "world registry: radius" },
+        { "name": "PhysicsPose", "access": ["read"], "when": "tick", "note": "world registry: interpolated position" }
+      ],
+      "context": [
+        { "name": "VRRig", "access": ["readwrite"], "when": "init,tick", "note": "init: stick_locomotion = false (VRControl no longer moves it); tick: position on the sphere's floor, rotation read for the command" },
+        { "name": "VRInput", "access": ["read"], "when": "tick", "note": "session_running, focused, head pose, left thumbstick, right primary_pressed (A)" },
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "" },
+        { "name": "WorldStepperState", "access": ["read"], "when": "tick", "note": "optional: alpha" }
+      ],
+      "side_effects": ["Logs an error and uses 0.01 / 0.08 when lean_deadzone / lean_range are invalid"],
+      "doc": "systems/VRRoller.md"
+    },
+    {
+      "name": "DesktopRoller",
+      "class": "RollerPlayerSys",
+      "file": "src/view/roller_player.cpp",
+      "header": "src/view/roller_player.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["world", "deadzone", "stick_speed", "lean_speed", "lean_range", "lean_deadzone", "head_top", "eye_height", "floor_smoothing"],
+      "summary": "The desktop player rides one world's trained sphere: WASD relative to the camera steers it, the camera sits eye_height above the sphere's lowest point.",
+      "components": [
+        { "name": "SphereAgent", "access": ["readwrite"], "when": "tick", "note": "world registry: steerSphere writes goal_heading and goal_speed" },
+        { "name": "Transform", "access": ["read"], "when": "tick", "note": "world registry" },
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "world registry: radius" },
+        { "name": "PhysicsPose", "access": ["read"], "when": "tick", "note": "world registry" }
+      ],
+      "context": [
+        { "name": "Input", "access": ["read"], "when": "tick", "note": "FORWARD, BACKWARD, LEFT, RIGHT, SPRINT" },
+        { "name": "Camera", "access": ["readwrite"], "when": "tick", "note": "yaw read for the command, position written" },
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "" },
+        { "name": "WorldStepperState", "access": ["read"], "when": "tick", "note": "optional: alpha" }
+      ],
+      "side_effects": ["Logs an error and uses 0.01 / 0.08 when lean_deadzone / lean_range are invalid"],
+      "doc": "systems/DesktopRoller.md"
+    },
+    {
+      "name": "AnimalAgentView",
+      "class": "AnimalAgentViewSys",
+      "file": "src/view/animal_view.cpp",
+      "header": "src/view/animal_view.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["world", "distance", "height", "azimuth", "camera", "mesh", "spacing", "orders", "marks", "log"],
+      "summary": "Draws the library's skinned mesh over each world's physical animal (AnimalBot ragdoll), follows one with the camera, can replace its drawn commands by scripted orders, lay a chequer and log a CSV line per frame.",
+      "components": [
+        { "name": "Animal", "access": ["create"], "when": "preinit,tick", "note": "preinit makes the storage; tick: one host entity per world (species index)" },
+        { "name": "AnimalPose", "access": ["create", "write"], "when": "preinit,tick", "note": "world and skin matrices from the ragdoll segments every frame" },
+        { "name": "AnimalSkin", "access": ["create"], "when": "tick", "note": "marks the host Animal as a ragdoll's skin" },
+        { "name": "Transform", "access": ["create", "write"], "when": "preinit,tick", "note": "the skin at the trunk + grid offset; the marks' tiles" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "tick", "note": "with marks > 0: 800 box tiles" }
+      ],
+      "context": [
+        { "name": "AnimalLibrary", "access": ["create", "read"], "when": "preinit,tick", "note": "animalLibrary(reg) loads it on first call; find() and species() per world" },
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "" },
+        { "name": "AnimalBot", "access": ["readwrite"], "when": "tick", "note": "each world's registry: built, body, position, rotation, command, origin_velocity; command.wanted_speed / wanted_turn / until (and speed / turn at an episode's start) written by orders" },
+        { "name": "AgentIO", "access": ["read"], "when": "tick", "note": "the viewed world's registry (get: required): reward" },
+        { "name": "FrameClock", "access": ["read"], "when": "tick", "note": "optional: frame number for the log" },
+        { "name": "ModelManager", "access": ["readwrite"], "when": "tick", "note": "with marks: load(box primitive)" },
+        { "name": "Camera", "access": ["write"], "when": "tick", "note": "with camera=true" }
+      ],
+      "side_effects": [
+        "Creates one host entity per world with a built AnimalBot (never destroyed), and 800 tile entities with marks",
+        "With log: opens the file (truncates) and writes a CSV header and a flushed line per frame",
+        "ImGui window \"Animal\""
+      ],
+      "doc": "systems/AnimalAgentView.md"
+    },
+    {
+      "name": "WalkerView",
+      "class": "WalkerViewSys",
+      "file": "src/view/walker_view.cpp",
+      "header": "src/view/walker_view.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["world", "distance", "height", "side", "azimuth", "camera"],
+      "summary": "A camera that follows one world's HumanBot walker (from the side on a flat ground, from where the terrain hides neither its feet nor its body on a ground field) and a \"Walker\" panel.",
+      "components": [],
+      "context": [
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "" },
+        { "name": "HumanBot", "access": ["read"], "when": "tick", "note": "world registry: built, state, target, body, ground, tick, decisions, target_speed, params, est0, cumulative_reward" },
+        { "name": "GroundField", "access": ["read"], "when": "tick", "note": "through HumanBot::ground (not the context variable): below() for the camera and the slope" },
+        { "name": "AgentIO", "access": ["read"], "when": "tick", "note": "world registry (get: required): reward" },
+        { "name": "Camera", "access": ["write"], "when": "tick", "note": "with camera=true" }
+      ],
+      "side_effects": ["ImGui window \"Walker\""],
+      "doc": "systems/WalkerView.md"
+    },
+    {
+      "name": "GaitView",
+      "class": "GaitViewSys",
+      "file": "src/view/gait_view.cpp",
+      "header": "src/view/gait_view.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["world", "distance", "height", "azimuth", "camera", "markers", "panel"],
+      "summary": "For the kinematic walk scenes: a camera that keeps the feet in view, markers (plane grid, foot and palm prints, IK targets, centre of mass, support outline) and a \"Gait\" panel that commands the walker and tunes its parameters.",
+      "components": [
+        { "name": "Transform", "access": ["create", "write"], "when": "tick", "note": "host marker entities, reused in order each frame; unused ones get scale 0" },
+        { "name": "ModelRenderable", "access": ["create", "write"], "when": "tick", "note": "host markers: box or sphere primitive, tint" },
+        { "name": "GaitState", "access": ["read"], "when": "tick", "note": "world registry: the first entity with GaitState and GaitCommand" },
+        { "name": "GaitCommand", "access": ["readwrite"], "when": "tick", "note": "world registry: speed and heading sliders" },
+        { "name": "BalanceState", "access": ["read"], "when": "tick", "note": "world registry, optional" },
+        { "name": "GaitReport", "access": ["read"], "when": "tick", "note": "world registry, optional" },
+        { "name": "GaitParams", "access": ["readwrite"], "when": "tick", "note": "world registry, optional: strike and toe angles, step width, slope slowdown, lean, yield_limits, scramble settings" },
+        { "name": "IKTarget", "access": ["read"], "when": "tick", "note": "world registry: the feet's and hands' target entities" }
+      ],
+      "context": [
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "" },
+        { "name": "GroundField", "access": ["create", "readwrite"], "when": "tick", "note": "world registry, held as std::shared_ptr<GroundField>: groundField() emplaces a flat PlaneField when missing; the panel's pitch / roll call setTilt on a plane" },
+        { "name": "Camera", "access": ["write"], "when": "tick", "note": "with camera on" },
+        { "name": "ModelManager", "access": ["readwrite"], "when": "tick", "note": "load(box and sphere primitives)" }
+      ],
+      "side_effects": [
+        "ImGui window \"Gait\" (with panel)",
+        "Tilting the plane changes the ground the world's walker stands on",
+        "finish destroys every marker entity"
+      ],
+      "doc": "systems/GaitView.md"
+    },
+    {
+      "name": "WorldView",
+      "class": "WorldViewSys",
+      "file": "src/view/world_view.cpp",
+      "header": "src/view/world_view.h",
+      "scope": "Host",
+      "needs_renderer": true,
+      "params": ["worlds", "spacing", "colors"],
+      "summary": "Mirrors the bodies of the scene's worlds into the host registry, one host entity (Transform + ModelRenderable + WorldViewLink) per ground, rigid body and WorldShape, so the renderer only reads the host registry.",
+      "components": [
+        { "name": "Transform", "access": ["create", "write"], "when": "tick", "note": "host: one per drawn shape" },
+        { "name": "ModelRenderable", "access": ["create"], "when": "tick", "note": "host: box / sphere primitive or a generated capsule, colour fixed at creation" },
+        { "name": "WorldViewLink", "access": ["create", "destroy"], "when": "tick,finish", "note": "host entities whose world body went away are destroyed; all of them at finish" },
+        { "name": "Ground", "access": ["read"], "when": "tick", "note": "world registry: created(), top_y, size" },
+        { "name": "Transform", "access": ["read"], "when": "tick", "note": "world registry" },
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "world registry: created(), shape, half_extent, offset" },
+        { "name": "PhysicsPose", "access": ["read"], "when": "tick", "note": "world registry, optional: interpolation" },
+        { "name": "ModelRef", "access": ["read"], "when": "tick", "note": "world registry, optional: colour" },
+        { "name": "WorldShape", "access": ["read"], "when": "tick", "note": "world registry: drawn shapes without a body" }
+      ],
+      "context": [
+        { "name": "Worlds", "access": ["read"], "when": "tick", "note": "nothing happens without it" },
+        { "name": "ModelManager", "access": ["readwrite"], "when": "tick", "note": "load(primitives), add(\"capsule:r:h\", capsuleMesh) once per size" },
+        { "name": "WorldStepperState", "access": ["read"], "when": "tick", "note": "optional: alpha" }
+      ],
+      "side_effects": ["Creates and destroys host entities as world bodies come and go; generates capsule meshes (GPU buffers) per new radius and half height"],
+      "doc": "systems/WorldView.md"
+    }
+  ],
+  "consumers": [
+    {
+      "name": "Game",
+      "kind": "infrastructure",
+      "file": "src/view/game.cpp",
+      "summary": "dynamical's main loop: builds the host context, loads the scene, creates the Renderer, the SystemSet and the Worlds, runs preinit / init, then every frame renderer prepare, pre tick, post tick, probe, render and capture until Input::EXIT, the ticks limit or the end of a capture.",
+      "components": [],
+      "context": [
+        { "name": "Settings", "access": ["create", "readwrite"], "when": "init", "note": "constructor: from argc/argv and config.7.json; captures and probes force 960x540 (unless gpu_times or capture_window), windowed, vr_mode 0; the graphics level sets view_distance; vr_mode 0 when the scene's renderer has no VR" },
+        { "name": "tf::Executor", "access": ["create"], "when": "init", "note": "constructor: hardware_concurrency workers named for the profiler" },
+        { "name": "RunArgs", "access": ["create", "readwrite"], "when": "init,tick", "note": "constructor; ray_tracing from the graphics level unless given; read every frame (deterministic, fixed_frame_dt, ticks, capture, exit_after_capture)" },
+        { "name": "Graphics", "access": ["create", "write"], "when": "init", "note": "constructor: presets of resources/graphics.json and the current level" },
+        { "name": "FrameClock", "access": ["create", "readwrite"], "when": "init,tick", "note": "dt, time, frame advanced at the start of each frame" },
+        { "name": "Worlds", "access": ["create", "readwrite"], "when": "init,tick,finish", "note": "when the scene has worlds: create, preinit, init, finish" },
+        { "name": "Input", "access": ["readwrite"], "when": "tick", "note": "consumes Input::EXIT (get: the Input system must be in the scene)" }
+      ],
+      "side_effects": [
+        "Loads the scene (scene=, or the capture script's, default base); exits 1 on a scene error, a scene without renderer, or a capture script naming another scene",
+        "Creates the Renderer (Vulkan, window, OpenXR) and calls preinit / init / prepare / render / finish on it",
+        "Warns on unknown command line keys that Settings does not take either",
+        "Runs the Probe (probe=) after the systems tick and the Capture around render",
+        "Destruction order: worlds finish, systems finish, renderer finish, then the systems are destroyed before the renderer (they own GPU resources)"
+      ]
+    },
+    {
+      "name": "Capture",
+      "kind": "infrastructure",
+      "file": "src/view/capture.cpp",
+      "summary": "Runs a capture script (capture=<script.json>): scripted input through SDL's queue, camera per shot, waits for terrain, plants, animals and lighting, writes PNGs to capture_dir.",
+      "components": [
+        { "name": "ChunkC", "access": ["read"], "when": "tick", "note": "terrainReady: chunks without ChunkGenerated" },
+        { "name": "ChunkGenerated", "access": ["read"], "when": "tick", "note": "terrainReady" },
+        { "name": "ChunkDestroying", "access": ["read"], "when": "tick", "note": "terrainReady: excluded" },
+        { "name": "ChunkMeshPending", "access": ["read"], "when": "tick", "note": "terrainReady: chunks still waiting for a mesh" }
+      ],
+      "context": [
+        { "name": "Camera", "access": ["readwrite"], "when": "tick", "note": "beginFrame: spawn camera remembered on the first frame; position, yaw, pitch of the shot due" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "tick", "note": "held as std::shared_ptr<TerrainGenerator>, optional: the TerrainField for \"above\" cameras" },
+        { "name": "VegetationStats", "access": ["read"], "when": "tick", "note": "vegetationReady" },
+        { "name": "AnimalStats", "access": ["read"], "when": "tick", "note": "animalsReady" },
+        { "name": "LightingStats", "access": ["read"], "when": "tick", "note": "lightingReady: settled()" }
+      ],
+      "side_effects": [
+        "Pushes SDL key, mouse button and mouse motion events; sets ImGui's MousePos; hide_ui sets ImGui's style alpha to 0",
+        "Creates capture_dir and writes <name>.png (stb_image_write); logs each capture and late shots",
+        "Fails (process exit 1) when a shot waits more than 1200 frames for the terrain and lighting after the plants and animals loaded"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "Input",
+      "kind": "context",
+      "file": "src/view/components/input.h",
+      "scene_name": null,
+      "summary": "The desktop window's input of this frame: key actions as bits, mouse buttons, clicks, wheel, motion, text, window size, focus. Written by the Input and UI systems from SDL events.",
+      "fields": [
+        { "name": "on", "type": "std::bitset<Action::END_ENUM>", "doc": "action bits: held keys (FORWARD W, BACKWARD S, LEFT A, RIGHT D, UP Space, DOWN LCtrl, SPRINT LShift, INTERACT E, CURSOR LAlt, BACKSPACE, TAB, MENU M, DEBUG K, arrows ROTATE_*/ANGLE_*) and latched requests (EXIT, PAUSE P, VR_RIG R, RESIZE) cleared by whoever acts on them" },
+        { "name": "text", "type": "std::optional<std::array<char, 32>>", "doc": "SDL_TEXTINPUT of the frame, consumed by UI" },
+        { "name": "mousePos", "type": "glm::ivec2", "doc": "window pixels, updated while focused" },
+        { "name": "mouseWheel", "type": "glm::ivec2", "doc": "wheel of the last wheel event this frame" },
+        { "name": "mouseDelta", "type": "glm::ivec2", "doc": "relative motion summed over the frame" },
+        { "name": "screenSize", "type": "glm::ivec2", "doc": "window size" },
+        { "name": "mouseLeft / mouseRight / mouseMiddle", "type": "bool", "doc": "raw button state" },
+        { "name": "leftDown / rightDown / middleDown", "type": "bool", "doc": "button state for the scene: false while ImGui wants the mouse (UI)" },
+        { "name": "leftClick / rightClick / middleClick", "type": "bool", "doc": "pressed this frame, not on ImGui" },
+        { "name": "focused", "type": "bool", "doc": "the window has keyboard focus" },
+        { "name": "window_showing", "type": "bool", "doc": "false while minimised (ClassicRender skips drawing)" }
+      ],
+      "notes": "Emplaced by InputSys's constructor; Game reads it every frame (get), so every dynamical scene needs the Input system. RESIZE, MENU, DEBUG and the arrow actions are set but read by no code in src. Different from MouseKeyboardInput / VRInput: those are the player devices' state."
+    },
+    {
+      "name": "Time",
+      "kind": "context",
+      "file": "src/view/components/time.h",
+      "scene_name": null,
+      "summary": "A game calendar clock in whole seconds (28-day months, 4 seasons a year), advanced by TimeSys. Date splits it into years, months, days, hours, minutes, seconds.",
+      "fields": [
+        { "name": "current", "type": "uint64_t", "doc": "seconds since the start" },
+        { "name": "speed", "type": "uint64_t", "doc": "60: game seconds per real second (times 10 in TimeSys)" },
+        { "name": "speed_modifier", "type": "uint64_t", "doc": "0 paused, 1, 3, 10, 50 from the panel" },
+        { "name": "last_speed_modifier", "type": "uint64_t", "doc": "restored when P unpauses" },
+        { "name": "dt", "type": "uint64_t", "doc": "game seconds this frame (speed x modifier x dt x 10, truncated)" }
+      ],
+      "notes": "Created by TimeSys in preinit. Only TimeSys reads it; the sun's time of day is the Sky's own clock, not this one."
+    },
+    {
+      "name": "ModelRenderable",
+      "kind": "component",
+      "file": "src/view/components/model_renderable.h",
+      "scene_name": "ModelRenderable",
+      "summary": "Draws the ModelC held by another entity (a ModelManager model) at this entity's Transform, with a tint.",
+      "fields": [
+        { "name": "model", "type": "entt::entity", "doc": "entity with the ModelC (from ModelManager::load or add)" },
+        { "name": "tint", "type": "glm::vec4", "doc": "colour multiplier, default white" }
+      ],
+      "notes": "Scenes declare it as { \"path\": <file under resources/>, \"tint\": [r, g, b, a] }; it needs the renderer's ModelManager (ComponentError otherwise) and is saved as its tint only. Drawn by ModelPass, also put in the rays by RayScene."
+    },
+    {
+      "name": "WorldStepperState",
+      "kind": "context",
+      "file": "src/view/world_stepper.h",
+      "scene_name": null,
+      "summary": "Where the drawn worlds are between their last two ticks, and the Worlds panel state.",
+      "fields": [
+        { "name": "alpha", "type": "double", "doc": "accumulator / h after stepping; 1 while paused" },
+        { "name": "h", "type": "double", "doc": "tick length of world 0 (WorldClock::dt), default 1/60" },
+        { "name": "paused", "type": "bool", "doc": "Pause checkbox" },
+        { "name": "step_once", "type": "bool", "doc": "Step button: one tick on the next frame" },
+        { "name": "ticks", "type": "uint64_t", "doc": "ticks run since the start" }
+      ],
+      "notes": "Created by WorldStepper in preinit. WorldView, SphereView, VRRoller and DesktopRoller read alpha (1 when it is missing)."
+    },
+    {
+      "name": "WorldViewLink",
+      "kind": "component",
+      "file": "src/view/world_view.h",
+      "scene_name": null,
+      "summary": "On a host entity made by WorldView: the world index and the world entity whose shape it draws.",
+      "fields": [
+        { "name": "world", "type": "uint32_t", "doc": "index in Worlds" },
+        { "name": "entity", "type": "entt::entity", "doc": "entity in that world's registry" }
+      ],
+      "notes": "Informational: WorldView keeps its own map from (world, entity) to host entity and destroys the host entity when the world body goes away, or at finish."
+    },
+    {
+      "name": "CameraWalk",
+      "kind": "context",
+      "file": "src/view/camera_walk.h",
+      "scene_name": null,
+      "summary": "Where the CameraWalk system's walk is: its line, progress and whether it has started and finished.",
+      "fields": [
+        { "name": "start", "type": "glm::vec2", "doc": "x, z of the start of the line" },
+        { "name": "heading", "type": "float", "doc": "radians, as Camera::yaw" },
+        { "name": "distance", "type": "float", "doc": "metres" },
+        { "name": "progress", "type": "float", "doc": "metres along the line" },
+        { "name": "started", "type": "bool", "doc": "false while the terrain, plants, animals and lighting load" },
+        { "name": "finished", "type": "bool", "doc": "" }
+      ],
+      "notes": "Created by CameraWalk in preinit; read by no other code in src (tools read the log and profile messages instead)."
+    },
+    {
+      "name": "VRHands",
+      "kind": "context",
+      "file": "src/view/systems/vr_control.cpp",
+      "scene_name": null,
+      "summary": "VRControl's two controller box entities (left, right); entt::null when no headset was enabled at init.",
+      "fields": [
+        { "name": "hands", "type": "entt::entity[2]", "doc": "left, right" }
+      ],
+      "notes": "Declared in an anonymous namespace of vr_control.cpp: only VRControl can reach it. Not related to the VRHands system of logic/player (physical VR player)."
+    }
+  ]
+}

@@ -1,0 +1,939 @@
+{
+  "area": "world",
+  "folders": [
+    "src/physics",
+    "src/logic/systems",
+    "src/logic/terrain",
+    "src/logic/sky",
+    "src/logic/lighting",
+    "src/logic/vegetation",
+    "src/logic/grass",
+    "src/logic/settings",
+    "src/logic/components",
+    "src/util"
+  ],
+  "systems": [
+    {
+      "name": "ChunkManager",
+      "class": "ChunkManagerSys",
+      "file": "src/logic/systems/chunk_systems.cpp",
+      "header": "src/logic/systems/chunk_systems.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Creates marching cubes chunk entities within the view distance of the desktop camera and the VR rig, and tags chunks that fall out of range with ChunkDestroying.",
+      "components": [
+        { "name": "ChunkC", "access": ["create", "read"], "when": "tick", "note": "one new entity per missing chunk position in range; existing chunks' centres are read to decide unloading" },
+        { "name": "ChunkDestroying", "access": ["create"], "when": "tick", "note": "emplace_or_replace on chunks farther than view_distance + 256 m from every load centre" }
+      ],
+      "context": [
+        { "name": "ChunkMap", "access": ["create"], "when": "preinit", "note": "emplaced empty" },
+        { "name": "ChunkMap", "access": ["readwrite"], "when": "tick", "note": "new chunks inserted, unloaded chunks erased" },
+        { "name": "Settings", "access": ["read"], "when": "tick", "note": "find: view_distance; Settings::default_view_distance (768) without it" },
+        { "name": "Camera", "access": ["read"], "when": "tick", "note": "find: position is a load centre" },
+        { "name": "VRInput", "access": ["read"], "when": "tick", "note": "find: session_running decides whether the rig is a load centre" },
+        { "name": "VRRig", "access": ["read"], "when": "tick", "note": "find: position is a load centre while a VR session runs" }
+      ],
+      "side_effects": [
+        "Creates one entity per new chunk (reg.create)",
+        "Does not destroy chunks: it only tags them; the renderer's Terrain system destroys tagged chunks once the GPU and the generator are done with them, so without it tagged chunks stay in the registry"
+      ],
+      "doc": "systems/ChunkManager.md"
+    },
+    {
+      "name": "ChunkGenerator",
+      "class": "ChunkGeneratorSys",
+      "file": "src/logic/systems/chunk_systems.cpp",
+      "header": "src/logic/systems/chunk_systems.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Fills the density volumes of new chunks with the TerrainGenerator on the taskflow executor, at most 16 at a time, nearest to the camera first.",
+      "components": [
+        { "name": "ChunkC", "access": ["read"], "when": "tick", "note": "view of chunks without ChunkGenerated, ChunkGenerating or ChunkDestroying; pos and centre" },
+        { "name": "ChunkGenerating", "access": ["create", "remove"], "when": "tick", "note": "added when a job starts, removed when its result is collected" },
+        { "name": "ChunkGenerated", "access": ["create", "read"], "when": "tick", "note": "added when the result is collected; excluded from the candidates" },
+        { "name": "ChunkDestroying", "access": ["read"], "when": "tick", "note": "excluded from the candidates" },
+        { "name": "ChunkVolume", "access": ["create"], "when": "tick", "note": "chunks crossing the surface: the 67^3 densities moved in" },
+        { "name": "ChunkMeshPending", "access": ["create"], "when": "tick", "note": "with ChunkVolume: asks the renderer's Terrain system for a marching cubes dispatch" },
+        { "name": "ChunkEmpty", "access": ["create"], "when": "tick", "note": "chunks entirely solid or entirely air, with the mean density" }
+      ],
+      "context": [
+        { "name": "TerrainGenerator", "access": ["create"], "when": "preinit", "note": "emplaces std::shared_ptr<TerrainGenerator> (seed 1337), shared with the jobs and with later systems" },
+        { "name": "tf::Executor", "access": ["read"], "when": "tick", "note": "get: required; jobs run with silent_async" },
+        { "name": "Camera", "access": ["read"], "when": "tick", "note": "find: position orders the candidates (origin without it)" },
+        { "name": "RunArgs", "access": ["read"], "when": "tick", "note": "find: deterministic() makes the system start every pending chunk and wait for them in the same tick" }
+      ],
+      "side_effects": [
+        "Spawns taskflow tasks (silent_async) that run TerrainGenerator::generate on worker threads, up to 16 in flight",
+        "In fixed-clock runs (RunArgs::deterministic) blocks the main thread until every job of the tick is done",
+        "finish() blocks until every running job is done",
+        "Profiler plot `Chunk jobs`, zones `Generate chunk` and `Wait for the chunks`"
+      ],
+      "doc": "systems/ChunkGenerator.md"
+    },
+    {
+      "name": "RigidBody",
+      "class": "RigidBodySys",
+      "file": "src/physics/physics_sys.cpp",
+      "header": "src/physics/physics_sys.h",
+      "scope": "Both",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Creates the Jolt bodies of new RigidBody, Ground and HeightField components and removes them when the components or their entities go away.",
+      "components": [
+        { "name": "RigidBody", "access": ["readwrite"], "when": "tick", "note": "bodies not created yet are built from motion, shape, half_extent, offset, friction, restitution, damping, mass, lock_rotation and initial velocities; body id written back" },
+        { "name": "RigidBody", "access": ["remove"], "when": "tick", "note": "removed when the shape is invalid or Jolt is out of bodies, so it is not retried every frame" },
+        { "name": "RigidBody", "access": ["observe"], "when": "signal", "note": "on_destroy: removes and destroys the Jolt body" },
+        { "name": "RigidBody", "access": ["readwrite"], "when": "finish", "note": "every body removed and destroyed, id reset" },
+        { "name": "Transform", "access": ["read"], "when": "tick", "note": "initial position and normalised rotation of a new body" },
+        { "name": "PhysicsPose", "access": ["create"], "when": "tick", "note": "emplace_or_replace on dynamic bodies, both poses set to the Transform" },
+        { "name": "Ground", "access": ["readwrite"], "when": "init,tick", "note": "static box created once, body id written back" },
+        { "name": "Ground", "access": ["observe"], "when": "signal", "note": "on_destroy: body removed" },
+        { "name": "HeightField", "access": ["readwrite"], "when": "init,tick", "note": "waves drawn into wave_list when empty, heights sampled, static height field created, body id written back" },
+        { "name": "HeightField", "access": ["observe"], "when": "signal", "note": "on_destroy: body removed" }
+      ],
+      "context": [
+        { "name": "PhysicsWorld", "access": ["create", "readwrite"], "when": "preinit", "note": "physicsWorld(): emplaced with the default config when missing; its BodyInterface is used for every body" },
+        { "name": "PhysicsStats", "access": ["create"], "when": "preinit", "note": "emplaced when missing" },
+        { "name": "WorldRng", "access": ["readwrite"], "when": "init,tick", "note": "find: one draw of engine() seeds the waves of a HeightField whose seed is 0" }
+      ],
+      "side_effects": [
+        "Creates, adds, removes and destroys Jolt bodies (BodyInterface::CreateAndAddBody, RemoveBody, DestroyBody)",
+        "Calls PhysicsSystem::OptimizeBroadPhase after adding grounds or height fields",
+        "Stores entity + 1 in each RigidBody's Jolt user data",
+        "Connects on_destroy<RigidBody>, on_destroy<Ground>, on_destroy<HeightField> in preinit, disconnects in finish and in the destructor",
+        "Logs a warning when a shape is invalid or Jolt is out of bodies"
+      ],
+      "doc": "systems/RigidBody.md"
+    },
+    {
+      "name": "TerrainColliders",
+      "class": "TerrainCollidersSys",
+      "file": "src/physics/physics_sys.cpp",
+      "header": "src/physics/physics_sys.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Builds static Jolt mesh colliders of the marching cubes terrain in 64 m cells around the host's dynamic bodies before the physics step, prefetches cells on their path and evicts idle ones.",
+      "components": [
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "dynamic, created bodies: their Jolt bounds and velocity give the cells needed" },
+        { "name": "ChunkVolume", "access": ["read"], "when": "tick", "note": "densities of a loaded chunk are copied for a cell instead of generating them" },
+        { "name": "ChunkEmpty", "access": ["read"], "when": "tick", "note": "a cell of an empty chunk is empty without meshing" }
+      ],
+      "context": [
+        { "name": "PhysicsWorld", "access": ["create", "readwrite"], "when": "preinit", "note": "physicsWorld(): the world the cell bodies go into" },
+        { "name": "PhysicsStats", "access": ["create"], "when": "preinit", "note": "" },
+        { "name": "PhysicsStats", "access": ["write"], "when": "tick", "note": "colliders_ms (0 in fixed-clock runs), terrain_cells, terrain_triangles" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "preinit", "note": "find: the shared generator when ChunkGenerator made one, else a private one with seed 1337" },
+        { "name": "FixedStepClock", "access": ["create", "read"], "when": "tick", "note": "stepsFor(dt): no work when no step is due; sim_time drives eviction" },
+        { "name": "TerrainNeeds", "access": ["readwrite"], "when": "tick", "note": "find: boxes are added to the required cells, then the list is cleared" },
+        { "name": "RunArgs", "access": ["read"], "when": "tick", "note": "find: deterministic() turns off prefetching and the timing" },
+        { "name": "ChunkMap", "access": ["read"], "when": "tick", "note": "find: the chunk entity a cell lies in" },
+        { "name": "tf::Executor", "access": ["read"], "when": "tick", "note": "find: required cells built in parallel and waited for, prefetched cells built with silent_async; inline and no prefetch without it" }
+      ],
+      "side_effects": [
+        "Adds and removes static Jolt MeshShape bodies (friction 0.8, STATIC layer), in sorted cell order",
+        "Runs marching cubes on the CPU, in a taskflow for_each (waited) and in silent_async prefetch tasks",
+        "Reads resources/mclookup.bin when it is constructed (MarchingCubes), and throws when it is missing",
+        "finish() waits for running jobs and removes every cell body",
+        "Logs a warning when Jolt refuses a mesh"
+      ],
+      "doc": "systems/TerrainColliders.md"
+    },
+    {
+      "name": "WorldTerrain",
+      "class": "WorldTerrainSys",
+      "file": "src/physics/physics_sys.cpp",
+      "header": "src/physics/physics_sys.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": ["seed", "margin", "below"],
+      "summary": "Marching cubes ground of a simulation world: builds the terrain collider cells around every dynamic body and ragdoll inline on each fixed tick.",
+      "components": [
+        { "name": "RigidBody", "access": ["read"], "when": "fixed", "note": "dynamic, created bodies: Jolt bounds and velocity" }
+      ],
+      "context": [
+        { "name": "TerrainGenerator", "access": ["create"], "when": "preinit", "note": "emplaces std::shared_ptr<TerrainGenerator> with the seed param" },
+        { "name": "TerrainColliders", "access": ["create"], "when": "preinit", "note": "emplaces std::shared_ptr<TerrainColliders>; agents use it to spawn on the ground" },
+        { "name": "PhysicsWorld", "access": ["create", "readwrite"], "when": "preinit", "note": "physicsWorld(): the world's own" },
+        { "name": "WorldClock", "access": ["read"], "when": "fixed", "note": "get: tick * dt is the time used for eviction" },
+        { "name": "TerrainUsers", "access": ["read"], "when": "fixed", "note": "find: the ragdoll bodies, one box around all of them" },
+        { "name": "ChunkMap", "access": ["read"], "when": "fixed", "note": "find (inside TerrainColliders): worlds normally have none" },
+        { "name": "tf::Executor", "access": ["read"], "when": "fixed", "note": "find (inside TerrainColliders): worlds have none, so cells are built inline and nothing is prefetched" }
+      ],
+      "side_effects": [
+        "Adds and removes static Jolt MeshShape bodies in the world's PhysicsWorld",
+        "Reads resources/mclookup.bin (MarchingCubes) in preinit",
+        "finish() removes every cell body"
+      ],
+      "doc": "systems/WorldTerrain.md"
+    },
+    {
+      "name": "Physics",
+      "class": "PhysicsSys",
+      "file": "src/physics/physics_sys.cpp",
+      "header": "src/physics/physics_sys.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "The host's Jolt step: a fixed 60 Hz accumulator (at most 4 steps a frame), kinematic bodies moved to their Transform, FixedSteps run around each step, dynamic Transforms interpolated between the last two steps, fallen bodies destroyed.",
+      "components": [
+        { "name": "Transform", "access": ["read"], "when": "tick", "note": "kinematic bodies: target pose for MoveKinematic (skipped when scale.x <= 0)" },
+        { "name": "Transform", "access": ["write"], "when": "tick", "note": "entities with a PhysicsPose: position and rotation interpolated between the last two steps" },
+        { "name": "Transform", "access": ["destroy"], "when": "tick", "note": "entities with a PhysicsPose whose interpolated y is under -1000 are destroyed" },
+        { "name": "RigidBody", "access": ["read"], "when": "tick", "note": "motion and body id" },
+        { "name": "PhysicsPose", "access": ["readwrite"], "when": "tick", "note": "after each step: previous pose shifted, new pose read from Jolt" }
+      ],
+      "context": [
+        { "name": "PhysicsWorld", "access": ["create", "readwrite"], "when": "preinit", "note": "physicsWorld()" },
+        { "name": "PhysicsWorld", "access": ["readwrite"], "when": "tick", "note": "step(1/60) per fixed step" },
+        { "name": "FixedStepClock", "access": ["create"], "when": "preinit", "note": "" },
+        { "name": "FixedStepClock", "access": ["readwrite"], "when": "tick", "note": "accumulator and sim_time" },
+        { "name": "PhysicsStats", "access": ["create"], "when": "preinit", "note": "" },
+        { "name": "PhysicsStats", "access": ["write"], "when": "tick", "note": "steps_last_frame, step_ms (0 in fixed-clock runs), bodies, active_bodies" },
+        { "name": "FixedSteps", "access": ["read"], "when": "tick", "note": "find: every `before` step runs before each Jolt update, every `after` step after it" },
+        { "name": "RunArgs", "access": ["read"], "when": "tick", "note": "find: deterministic() zeroes the wall-clock timing" }
+      ],
+      "side_effects": [
+        "Steps the Jolt physics system (PhysicsSystem::Update) on its job system",
+        "Runs the FixedSteps callbacks of other systems at the physics rate (they may do anything)",
+        "Destroys entities that fell under y = -1000",
+        "Profiler plots `Physics steps` and `Active bodies`, zones `Physics step`, `Fixed steps before`, `Jolt update`, `Fixed steps after`"
+      ],
+      "doc": "systems/Physics.md"
+    },
+    {
+      "name": "PhysicsStep",
+      "class": "PhysicsStepSys",
+      "file": "src/physics/physics_sys.cpp",
+      "header": "src/physics/physics_sys.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "One fixed tick of a simulation world: kinematic bodies moved to their Transform, PhysicsConfig::substeps Jolt updates of h / substeps, dynamic poses and Transforms written back.",
+      "components": [
+        { "name": "Transform", "access": ["read"], "when": "fixed", "note": "kinematic bodies: target pose for MoveKinematic over h" },
+        { "name": "Transform", "access": ["write"], "when": "fixed", "note": "entities with a PhysicsPose: set to the new pose (no interpolation)" },
+        { "name": "RigidBody", "access": ["read"], "when": "fixed", "note": "motion and body id" },
+        { "name": "PhysicsPose", "access": ["readwrite"], "when": "fixed", "note": "previous pose shifted, new pose read from Jolt" }
+      ],
+      "context": [
+        { "name": "PhysicsWorld", "access": ["create", "readwrite"], "when": "preinit", "note": "physicsWorld(): the world's own, made from the template's physics config" },
+        { "name": "PhysicsWorld", "access": ["readwrite"], "when": "fixed", "note": "substeps x step(h / substeps)" }
+      ],
+      "side_effects": [
+        "Steps the world's Jolt physics system",
+        "Profiler zone `Jolt update`"
+      ],
+      "doc": "systems/PhysicsStep.md"
+    },
+    {
+      "name": "BoxDrop",
+      "class": "BoxDropSys",
+      "file": "src/logic/systems/box_drop.cpp",
+      "header": "src/logic/systems/box_drop.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": ["count", "spacing", "height", "half_extent", "capsule_every"],
+      "summary": "Test-scene world system: in init, drops `count` boxes (and every capsule_every-th body a capsule) on a jittered grid above the ground, drawn from the world RNG.",
+      "components": [
+        { "name": "Transform", "access": ["create"], "when": "init", "note": "jittered grid position, random height and orientation" },
+        { "name": "RigidBody", "access": ["create"], "when": "init", "note": "dynamic box (or capsule with angular_damping 1), friction 1, restitution 0" },
+        { "name": "ModelRef", "access": ["create"], "when": "init", "note": "box or capsule primitive with a colour" }
+      ],
+      "context": [
+        { "name": "WorldRng", "access": ["readwrite"], "when": "init", "note": "get: size, jitter, height, orientation and colour of every body" }
+      ],
+      "side_effects": [
+        "Creates `count` entities in init; its tick does nothing"
+      ],
+      "doc": "systems/BoxDrop.md"
+    },
+    {
+      "name": "Sky",
+      "class": "SkySys",
+      "file": "src/logic/sky/sky.cpp",
+      "header": "src/logic/sky/sky.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": ["time", "day_length", "latitude", "declination"],
+      "summary": "Sets the Sky context variable (time of the day, latitude, season) from its params and advances its time by dt x 24 / day_length hours every tick.",
+      "components": [],
+      "context": [
+        { "name": "Sky", "access": ["create", "write"], "when": "preinit", "note": "insert_or_assign in the constructor, when the scene builds the system (before preinit)" },
+        { "name": "Sky", "access": ["readwrite"], "when": "tick", "note": "time advanced and wrapped to [0, 24) while day_length > 0" },
+        { "name": "RunArgs", "access": ["read"], "when": "preinit", "note": "find, in the constructor: with day_length left out or negative, deterministic runs get 0 (sun stopped) and others 1440" }
+      ],
+      "side_effects": [],
+      "doc": "systems/Sky.md"
+    },
+    {
+      "name": "Torch",
+      "class": "TorchSys",
+      "file": "src/logic/sky/sky.cpp",
+      "header": "src/logic/sky/sky.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": ["color", "intensity", "radius", "carried", "offset", "position"],
+      "summary": "Creates one point light entity; when carried it follows the desktop camera at a fixed offset every tick.",
+      "components": [
+        { "name": "Transform", "access": ["create"], "when": "init", "note": "at `position` (origin by default)" },
+        { "name": "PointLight", "access": ["create"], "when": "init", "note": "color, intensity, radius from the params" },
+        { "name": "Transform", "access": ["write"], "when": "tick", "note": "carried: position = camera position + offset in the camera's right, up, forward frame" },
+        { "name": "Transform", "access": ["destroy"], "when": "finish", "note": "the torch entity is destroyed" },
+        { "name": "PointLight", "access": ["destroy"], "when": "finish", "note": "with its entity" }
+      ],
+      "context": [
+        { "name": "Camera", "access": ["read"], "when": "tick", "note": "find: position, forward() and right(); nothing happens without it" }
+      ],
+      "side_effects": [
+        "Creates one entity in init and destroys it in finish"
+      ],
+      "doc": "systems/Torch.md"
+    },
+    {
+      "name": "Forest",
+      "class": "ForestSys",
+      "file": "src/logic/vegetation/forest.cpp",
+      "header": "src/logic/vegetation/forest.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": ["definition", "seed", "patch_size", "coverage", "max_slope"],
+      "summary": "Builds the ForestField from a forest definition and plants each loaded chunk's share of every layer on its ground (two chunks a tick), destroying the plants with the chunk.",
+      "components": [
+        { "name": "ChunkC", "access": ["read"], "when": "tick", "note": "chunks with a ChunkVolume and no ChunkForest or ChunkDestroying" },
+        { "name": "ChunkVolume", "access": ["read"], "when": "tick", "note": "densities: highest surface of each column, slope under a candidate" },
+        { "name": "ChunkDestroying", "access": ["read"], "when": "tick", "note": "excluded" },
+        { "name": "ChunkForest", "access": ["create"], "when": "tick", "note": "emplaced on every chunk processed, even when nothing is planted, with the plant entities" },
+        { "name": "ChunkForest", "access": ["observe"], "when": "signal", "note": "on_destroy: destroys the plant entities it lists" },
+        { "name": "Transform", "access": ["create"], "when": "tick", "note": "plant position on the ground (sunk a little), yaw, uniform scale" },
+        { "name": "Plant", "access": ["create"], "when": "tick", "note": "species index, lod -1" },
+        { "name": "Plant", "access": ["destroy"], "when": "signal", "note": "plant entities destroyed with their chunk" }
+      ],
+      "context": [
+        { "name": "VegetationLibrary", "access": ["create", "read"], "when": "init", "note": "vegetationLibrary(): loaded from resources/vegetation on first use; species ids resolved" },
+        { "name": "VegetationLibrary", "access": ["read"], "when": "tick", "note": "get: species height for the sinking" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "init", "note": "find: required (error and no forest without the ChunkGenerator)" },
+        { "name": "ForestField", "access": ["create"], "when": "init", "note": "insert_or_assign std::shared_ptr<ForestField>" },
+        { "name": "VegetationPreload", "access": ["create"], "when": "init", "note": "insert_or_assign: every species of the definition, sorted" },
+        { "name": "RunArgs", "access": ["read"], "when": "tick", "note": "find: deterministic() lifts the two-chunk budget" }
+      ],
+      "side_effects": [
+        "Reads the definition file ./resources/<definition> (default forest/tautavel.forest.json) in init unless `definition` is an inline object",
+        "Creates one entity per plant; destroys them when their chunk's ChunkForest is destroyed",
+        "Connects on_destroy<ChunkForest> in preinit, disconnects in finish; creates the Plant and ChunkForest storages in preinit",
+        "Logs the stands, layers and species in init, errors when the file is bad or the generator missing"
+      ],
+      "doc": "systems/Forest.md"
+    },
+    {
+      "name": "VegetationScatter",
+      "class": "VegetationScatterSys",
+      "file": "src/logic/vegetation/vegetation_scatter.cpp",
+      "header": "src/logic/vegetation/vegetation_scatter.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": ["per_chunk", "seed", "scale", "max_slope", "categories", "species", "max_species"],
+      "summary": "Test scattering: places `per_chunk` random plants of selected library species on every chunk that crosses the surface, deterministic per chunk and seed, destroyed with the chunk.",
+      "components": [
+        { "name": "ChunkC", "access": ["read"], "when": "tick", "note": "chunks with a ChunkVolume and no ChunkPlants or ChunkDestroying" },
+        { "name": "ChunkVolume", "access": ["read"], "when": "tick", "note": "densities: surface height and slope under each draw" },
+        { "name": "ChunkDestroying", "access": ["read"], "when": "tick", "note": "excluded" },
+        { "name": "ChunkPlants", "access": ["create"], "when": "tick", "note": "emplaced on every chunk processed, with its plant entities" },
+        { "name": "ChunkPlants", "access": ["observe"], "when": "signal", "note": "on_destroy: destroys the plants it lists" },
+        { "name": "Transform", "access": ["create"], "when": "tick", "note": "position on the surface (sunk a little), yaw, uniform scale" },
+        { "name": "Plant", "access": ["create"], "when": "tick", "note": "species index" },
+        { "name": "Plant", "access": ["destroy"], "when": "signal", "note": "plants destroyed with their chunk" }
+      ],
+      "context": [
+        { "name": "VegetationLibrary", "access": ["create", "read"], "when": "init", "note": "vegetationLibrary(): species selection" },
+        { "name": "VegetationLibrary", "access": ["read"], "when": "tick", "note": "get: species height for the sinking" }
+      ],
+      "side_effects": [
+        "Creates one entity per plant; destroys them when their chunk's ChunkPlants is destroyed",
+        "Connects on_destroy<ChunkPlants> in preinit, disconnects in finish; creates the Plant and ChunkPlants storages",
+        "Logs the selected species in init, a warning per unknown species id"
+      ],
+      "doc": "systems/VegetationScatter.md"
+    },
+    {
+      "name": "VegetationLineup",
+      "class": "VegetationLineupSys",
+      "file": "src/logic/vegetation/vegetation_scatter.cpp",
+      "header": "src/logic/vegetation/vegetation_scatter.h",
+      "scope": "Host",
+      "needs_renderer": false,
+      "params": ["categories", "species", "max_species", "seed", "origin", "spacing", "lods"],
+      "summary": "In init, puts one plant of each selected species in a row on the terrain (and optionally a copy per level of detail and one drawn from the baked volume behind it), logging the positions.",
+      "components": [
+        { "name": "Transform", "access": ["create"], "when": "init", "note": "on the ground found from the density function, no rotation or scale" },
+        { "name": "Plant", "access": ["create"], "when": "init", "note": "species index; lod -1 for the front row, 0, 1, ... for the copies, Plant::volume for the last" }
+      ],
+      "context": [
+        { "name": "VegetationLibrary", "access": ["create", "read"], "when": "init", "note": "vegetationLibrary(): selection, radius, lods, height" },
+        { "name": "TerrainGenerator", "access": ["read"], "when": "init", "note": "find: ground height; nothing is placed without it" }
+      ],
+      "side_effects": [
+        "Creates the plant entities in init; its tick does nothing; it never destroys them",
+        "Logs one line per plant with its position"
+      ],
+      "doc": "systems/VegetationLineup.md"
+    }
+  ],
+  "consumers": [],
+  "components": [
+    {
+      "name": "Transform",
+      "kind": "component",
+      "file": "src/logic/components/transform.h",
+      "scene_name": "Transform",
+      "summary": "Position, rotation and scale of an entity in the world (Y up, -Z forward).",
+      "fields": [
+        { "name": "position", "type": "glm::vec3", "doc": "world position, metres (default 0)" },
+        { "name": "rotation", "type": "glm::quat", "doc": "orientation (default identity)" },
+        { "name": "scale", "type": "glm::vec3", "doc": "per-axis scale (default 1); a zero x scale hides a kinematic body from Physics" }
+      ],
+      "notes": "matrix() = translate * rotate * scale. Physics and PhysicsStep overwrite the Transform of dynamic bodies (entities with a PhysicsPose); kinematic bodies follow theirs. Scenes declare it with position, rotation and scale."
+    },
+    {
+      "name": "RigidBody",
+      "kind": "component",
+      "file": "src/logic/components/rigid_body.h",
+      "scene_name": "RigidBody",
+      "summary": "A Jolt body next to a Transform: dynamic (simulated, writes the Transform), kinematic (follows the Transform) or static.",
+      "fields": [
+        { "name": "motion", "type": "RigidBody::Motion", "doc": "Static, Dynamic (default) or Kinematic; scenes write static, dynamic, kinematic" },
+        { "name": "shape", "type": "RigidBody::Shape", "doc": "Box (default), Sphere or Capsule" },
+        { "name": "half_extent", "type": "glm::vec3", "doc": "metres, scale included (default 0.5); sphere radius = x, capsule radius = x and half height of the cylinder = y" },
+        { "name": "offset", "type": "glm::vec3", "doc": "shape centre from the Transform position, local space (default 0)" },
+        { "name": "friction", "type": "float", "doc": "default 0.6" },
+        { "name": "restitution", "type": "float", "doc": "default 0.1" },
+        { "name": "angular_damping", "type": "float", "doc": "default 0.05 (Jolt's)" },
+        { "name": "mass", "type": "float", "doc": "kg, inertia scaled to it; 0: Jolt's density of 1000 kg/m^3" },
+        { "name": "lock_rotation", "type": "bool", "doc": "dynamic only: translation degrees of freedom only (a player body)" },
+        { "name": "initial_velocity", "type": "glm::vec3", "doc": "dynamic only, m/s at creation" },
+        { "name": "initial_angular_velocity", "type": "glm::vec3", "doc": "dynamic only, rad/s at creation" },
+        { "name": "body", "type": "uint32_t", "doc": "JPH::BodyID index and sequence, 0xffffffff until RigidBodySys creates the body; created() tests it" }
+      ],
+      "notes": "The body is built once from these fields by the RigidBody system: later changes to the fields are not applied. Removing the component or destroying the entity removes the body (on_destroy). Dynamic bodies use LinearCast motion quality and enhanced internal edge removal and get a PhysicsPose. Static bodies are on the STATIC layer, the others on MOVING. The Jolt user data is the entity + 1."
+    },
+    {
+      "name": "Ground",
+      "kind": "component",
+      "file": "src/logic/components/rigid_body.h",
+      "scene_name": "Ground",
+      "summary": "Flat ground: a static Jolt box whose top face is at top_y, centred on the origin in x and z, on the STATIC layer.",
+      "fields": [
+        { "name": "size", "type": "glm::vec3", "doc": "full extents, metres (default 150 x 10 x 150); scenes must give positive sizes" },
+        { "name": "top_y", "type": "float", "doc": "height of the top face (default 0)" },
+        { "name": "friction", "type": "float", "doc": "default 1" },
+        { "name": "restitution", "type": "float", "doc": "default 0" },
+        { "name": "body", "type": "uint32_t", "doc": "Jolt body id, 0xffffffff until created" }
+      ],
+      "notes": "Needs no Transform. Created by the RigidBody system in init (so world systems can place bodies on it in their init) and on later ticks; removed on destroy. Prefabs ground_flat (150 m) and ground_flat_wide (1200 m). WorldView draws it as a box."
+    },
+    {
+      "name": "HeightField",
+      "kind": "component",
+      "file": "src/logic/components/rigid_body.h",
+      "scene_name": "HeightField",
+      "summary": "Rolling hills: a static Jolt height field centred on the origin, sampling a sum of plane waves.",
+      "fields": [
+        { "name": "samples", "type": "int", "doc": "per side, a power of 2 >= 8 (default 256)" },
+        { "name": "spacing", "type": "float", "doc": "metres between samples (default 0.5)" },
+        { "name": "waves", "type": "int", "doc": "number of plane waves (default 6)" },
+        { "name": "wavelength", "type": "glm::vec2", "doc": "log-uniform range of wavelengths, metres (default 6 to 40)" },
+        { "name": "wave_slope", "type": "float", "doc": "steepest slope of each wave, amplitude x wavenumber (default 0.07)" },
+        { "name": "friction", "type": "float", "doc": "default 1" },
+        { "name": "restitution", "type": "float", "doc": "default 0" },
+        { "name": "seed", "type": "uint32_t", "doc": "0: one draw of the world RNG" },
+        { "name": "wave_list", "type": "std::vector<HeightField::Wave>", "doc": "k (rad/m on XZ), amplitude, phase of each wave; drawn at creation when empty" },
+        { "name": "body", "type": "uint32_t", "doc": "Jolt body id, 0xffffffff until created" }
+      ],
+      "notes": "height(x, z) is the smooth surface; size() = (samples - 1) x spacing. drawWaves and sampleHeights live in src/physics/height_field.*. Used by sphere_world_hills."
+    },
+    {
+      "name": "PhysicsPose",
+      "kind": "component",
+      "file": "src/physics/physics_sys.h",
+      "scene_name": null,
+      "summary": "The last two simulated poses of a dynamic body, for interpolating its Transform between fixed steps.",
+      "fields": [
+        { "name": "prev_position", "type": "glm::vec3", "doc": "pose of the step before the last" },
+        { "name": "position", "type": "glm::vec3", "doc": "pose of the last step" },
+        { "name": "prev_rotation", "type": "glm::quat", "doc": "" },
+        { "name": "rotation", "type": "glm::quat", "doc": "" }
+      ],
+      "notes": "Added by the RigidBody system to dynamic bodies when their Jolt body is created. Physics and PhysicsStep shift and refill it after each step; Physics interpolates the Transform with it, WorldView and other views draw world bodies between the two poses."
+    },
+    {
+      "name": "PhysicsStats",
+      "kind": "context",
+      "file": "src/logic/components/rigid_body.h",
+      "scene_name": null,
+      "summary": "Counters of the host's physics for the debug menu.",
+      "fields": [
+        { "name": "bodies", "type": "uint32_t", "doc": "Jolt bodies" },
+        { "name": "active_bodies", "type": "uint32_t", "doc": "awake rigid bodies" },
+        { "name": "terrain_cells", "type": "uint32_t", "doc": "active terrain collider cells" },
+        { "name": "terrain_triangles", "type": "uint32_t", "doc": "triangles of those cells" },
+        { "name": "steps_last_frame", "type": "int", "doc": "fixed steps taken in the last frame" },
+        { "name": "step_ms", "type": "float", "doc": "wall time of the steps (0 in fixed-clock runs)" },
+        { "name": "colliders_ms", "type": "float", "doc": "wall time of the terrain colliders (0 in fixed-clock runs)" }
+      ],
+      "notes": "Emplaced when missing by RigidBody, TerrainColliders and Physics in preinit. Read by the debug menu."
+    },
+    {
+      "name": "PhysicsWorld",
+      "kind": "context",
+      "file": "src/physics/physics_world.h",
+      "scene_name": null,
+      "summary": "A Jolt PhysicsSystem with its job system and temporary allocator: the host's (default config) or a world's (from the template's physics block).",
+      "fields": [
+        { "name": "config()", "type": "const PhysicsConfig&", "doc": "threads, max_bodies (65536), max_body_pairs, max_contacts, temp_bytes, gravity, substeps (1), allow_sleeping, friction / restitution combine, Jolt overrides" },
+        { "name": "system()", "type": "JPH::PhysicsSystem&", "doc": "the Jolt system" },
+        { "name": "bodies()", "type": "JPH::BodyInterface&", "doc": "its body interface" },
+        { "name": "step(dt)", "type": "void", "doc": "one Jolt update with one collision step" },
+        { "name": "groundBelow / castStatic / sphereContact", "type": "std::optional<GroundHit>", "doc": "queries against STATIC geometry, outside the step only" }
+      ],
+      "notes": "physicsWorld(reg) emplaces one with the default config when the registry has none (host). A world's comes from its template's physics block (scene/world.cpp). threads = 1 gives JobSystemSingleThreaded; 0 a pool of hardware_concurrency / 2 - 1 threads. Object layers: STATIC, MOVING, AGENT, SENSOR, ANIMAL (PhysicsLayers). Needs a live JoltRuntime."
+    },
+    {
+      "name": "FixedStepClock",
+      "kind": "context",
+      "file": "src/physics/physics_sys.h",
+      "scene_name": null,
+      "summary": "The host's fixed-step accumulator: 1/60 s steps, at most 4 a frame, frame time clamped to 0.25 s.",
+      "fields": [
+        { "name": "accumulator", "type": "double", "doc": "time not simulated yet, seconds" },
+        { "name": "sim_time", "type": "double", "doc": "simulated time, seconds" },
+        { "name": "fixed_dt", "type": "static constexpr float", "doc": "1/60" },
+        { "name": "max_steps", "type": "static constexpr int", "doc": "4" },
+        { "name": "stepsFor(dt)", "type": "int", "doc": "steps the next Physics tick will take" }
+      ],
+      "notes": "Emplaced by Physics (preinit) or TerrainColliders (tick) when missing. TerrainColliders reads it to know whether a step is due; Physics advances it."
+    },
+    {
+      "name": "FixedSteps",
+      "kind": "context",
+      "file": "src/physics/physics_sys.h",
+      "scene_name": null,
+      "summary": "Callbacks of host systems that run at the physics rate, before and after each Jolt step of Physics, in registration order.",
+      "fields": [
+        { "name": "before", "type": "std::vector<FixedSteps::Step>", "doc": "owner pointer + std::function<void(float h)>, run before each Jolt step" },
+        { "name": "after", "type": "std::vector<FixedSteps::Step>", "doc": "run after each step, poses of the step read" },
+        { "name": "remove(owner)", "type": "void", "doc": "drops every step of an owner" }
+      ],
+      "notes": "fixedSteps(reg) emplaces it when missing. Systems add their steps in preinit and remove them in finish (the player systems). Only Physics runs them; PhysicsStep in worlds does not."
+    },
+    {
+      "name": "TerrainNeeds",
+      "kind": "context",
+      "file": "src/physics/physics_sys.h",
+      "scene_name": null,
+      "summary": "Boxes of the host world that need terrain colliders this frame without a dynamic RigidBody in them (the ground under a player's legs).",
+      "fields": [
+        { "name": "boxes", "type": "std::vector<std::pair<glm::vec3, glm::vec3>>", "doc": "min, max of each box" }
+      ],
+      "notes": "Filled every frame by the player systems (player_body.cpp), consumed and cleared by TerrainColliders."
+    },
+    {
+      "name": "TerrainUsers",
+      "kind": "context",
+      "file": "src/physics/terrain_colliders.h",
+      "scene_name": null,
+      "summary": "Jolt bodies of a world that are not RigidBody components but need the terrain under them (a ragdoll's segments).",
+      "fields": [
+        { "name": "bodies", "type": "std::vector<JPH::BodyID>", "doc": "the ragdoll's bodies" }
+      ],
+      "notes": "Set with insert_or_assign by the human bot and animal agent factories when the world has terrain colliders; WorldTerrain builds one box around all of them."
+    },
+    {
+      "name": "TerrainColliders",
+      "kind": "context",
+      "file": "src/physics/terrain_colliders.h",
+      "scene_name": null,
+      "summary": "Static Jolt mesh colliders of the marching cubes terrain, built on the CPU in cells of 16^3 cubes (64 m) where bodies are or are heading; stored as std::shared_ptr<TerrainColliders> in worlds.",
+      "fields": [
+        { "name": "cell_cubes", "type": "static constexpr int", "doc": "16 marching cubes a side" },
+        { "name": "cell_size", "type": "static constexpr float", "doc": "64 m" },
+        { "name": "eviction_delay", "type": "static constexpr double", "doc": "5 s of simulation without a body nearby" },
+        { "name": "update(required, prefetch, time)", "type": "void", "doc": "builds required cells now, prefetches the others, evicts idle ones" },
+        { "name": "require(bounds, time)", "type": "void", "doc": "builds the cells of a box now (spawning)" },
+        { "name": "surfaceHeight(x, z) / overhangAmplitude()", "type": "float", "doc": "the generator's heightfield part and its overhang amplitude" }
+      ],
+      "notes": "Only the World variant (WorldTerrain) is a context variable (std::shared_ptr<TerrainColliders>); the host's is owned by the TerrainColliders system. Densities come from a loaded ChunkVolume when the registry has a ChunkMap, else from TerrainGenerator::sample. Cells: Building, Built, Active (has a body) or Empty."
+    },
+    {
+      "name": "Parked",
+      "kind": "context",
+      "file": "src/logic/systems/system_set.h",
+      "scene_name": null,
+      "summary": "World flag: a killed agent waits for the end of its decision window; while set, the fixed lane runs only its Observe systems.",
+      "fields": [
+        { "name": "value", "type": "bool", "doc": "true: parked" }
+      ],
+      "notes": "Read by SystemSet::fixed_tick. Emplaced by the world setup (scene/world.cpp) and set by the agent systems (humanbot, sphere roller, animal agents)."
+    },
+    {
+      "name": "PointLight",
+      "kind": "component",
+      "file": "src/logic/components/point_light.h",
+      "scene_name": "PointLight",
+      "summary": "A torch or a fire next to a Transform; the few nearest to the viewers light the scene.",
+      "fields": [
+        { "name": "color", "type": "glm::vec3", "doc": "default (1, 0.62, 0.3)" },
+        { "name": "intensity", "type": "float", "doc": "light on a surface facing it one metre away (default 12)" },
+        { "name": "radius", "type": "float", "doc": "metres, nothing lit beyond (default 18); scenes must give a positive radius" }
+      ],
+      "notes": "Created by the Torch system or by scenes. Read by the renderer's Lights and the probe volume."
+    },
+    {
+      "name": "ModelRef",
+      "kind": "component",
+      "file": "src/logic/components/model_ref.h",
+      "scene_name": "ModelRef",
+      "summary": "A glTF model to draw at the entity's Transform, by path under resources/, and its colour.",
+      "fields": [
+        { "name": "path", "type": "std::string", "doc": "model path under resources/ (required by scenes)" },
+        { "name": "color", "type": "glm::vec4", "doc": "default white" }
+      ],
+      "notes": "Headless runs ignore it. WorldView, which draws world bodies, only reads `color`: the mesh comes from the RigidBody shape (box, sphere or a generated capsule)."
+    },
+    {
+      "name": "Camera",
+      "kind": "context",
+      "file": "src/logic/components/camera.h",
+      "scene_name": null,
+      "summary": "The free flying camera of the desktop window; Y up, yaw 0 looks toward -Z.",
+      "fields": [
+        { "name": "position", "type": "glm::vec3", "doc": "default (0, 150, 0)" },
+        { "name": "yaw", "type": "float", "doc": "radians, default 0" },
+        { "name": "pitch", "type": "float", "doc": "radians, default -0.4" },
+        { "name": "fov", "type": "float", "doc": "vertical, default 70 degrees" },
+        { "name": "near_plane", "type": "float", "doc": "default 0.1" },
+        { "name": "far_plane", "type": "float", "doc": "default 3000" },
+        { "name": "sprinting", "type": "bool", "doc": "" }
+      ],
+      "notes": "Emplaced by PlayerControl (view/systems/player_control.cpp) or by the player viewpoint when missing. forward(), right(), getView(), getProjection(aspect) in Vulkan clip space. A load centre for ChunkManager and the order of ChunkGenerator."
+    },
+    {
+      "name": "VRRig",
+      "kind": "context",
+      "file": "src/logic/components/vr.h",
+      "scene_name": null,
+      "summary": "Where the VR play area (OpenXR stage space) sits in the world.",
+      "fields": [
+        { "name": "position", "type": "glm::vec3", "doc": "stage origin in the world" },
+        { "name": "yaw", "type": "float", "doc": "radians" },
+        { "name": "stick_locomotion", "type": "bool", "doc": "VRControl moves the rig with the left stick; off when another system drives it" }
+      ],
+      "notes": "Emplaced by the VR renderer (renderer/vr_render/vr_render.cpp). transform() gives the stage-to-world matrix."
+    },
+    {
+      "name": "VRInput",
+      "kind": "context",
+      "file": "src/logic/components/vr.h",
+      "scene_name": null,
+      "summary": "Head and controller state of the headset, in stage space, written by the VR renderer after xrWaitFrame.",
+      "fields": [
+        { "name": "enabled", "type": "bool", "doc": "a headset is connected" },
+        { "name": "session_running", "type": "bool", "doc": "" },
+        { "name": "focused", "type": "bool", "doc": "" },
+        { "name": "head", "type": "VRPose", "doc": "valid, position, rotation" },
+        { "name": "hands[2]", "type": "VRInput::Hand", "doc": "pose, linear and angular velocity, trigger, grip, thumbstick, trigger_pressed, primary, primary_pressed, thumbstick_click; left = 0, right = 1" }
+      ],
+      "notes": "Emplaced by renderer/vr_render/vr_input.cpp. The raw state; VRPlayerInput is the player-facing component."
+    },
+    {
+      "name": "FrameClock",
+      "kind": "context",
+      "file": "src/logic/components/frame_clock.h",
+      "scene_name": null,
+      "summary": "Frame time written by the frame loop before the systems tick; with a fixed frame dt nothing reads the wall clock.",
+      "fields": [
+        { "name": "dt", "type": "double", "doc": "seconds" },
+        { "name": "time", "type": "double", "doc": "seconds since the start (frame x dt with a fixed dt)" },
+        { "name": "frame", "type": "uint64_t", "doc": "1 for the first frame" }
+      ],
+      "notes": "Emplaced and written by Game (view/game.cpp); read by the renderer and the animal view."
+    },
+    {
+      "name": "LightingStats",
+      "kind": "context",
+      "file": "src/logic/components/lighting_stats.h",
+      "scene_name": null,
+      "summary": "What the ray traced lighting is doing, for the debug menu and the captures, which wait for settled().",
+      "fields": [
+        { "name": "chunks_lit", "type": "uint32_t", "doc": "chunks with an acceleration structure" },
+        { "name": "chunks_pending", "type": "uint32_t", "doc": "meshed, not yet in the rays" },
+        { "name": "instances", "type": "uint32_t", "doc": "of the top level structure" },
+        { "name": "plants_near", "type": "uint32_t", "doc": "plants that are their leaves in the rays" },
+        { "name": "plants_far", "type": "uint32_t", "doc": "plants that are a box" },
+        { "name": "structures_pending", "type": "uint32_t", "doc": "species, models and animals waiting for their structure" },
+        { "name": "probes_pending", "type": "uint32_t", "doc": "probes of new bricks never traced" },
+        { "name": "probes_active", "type": "uint32_t", "doc": "probes that are traced" },
+        { "name": "bricks", "type": "uint32_t", "doc": "chunks with probes" },
+        { "name": "structure_bytes", "type": "uint64_t", "doc": "memory of the bottom level structures" }
+      ],
+      "notes": "Only exists with ray tracing: emplaced by RayScene (renderer/lighting/ray_scene.cpp), written by it, the probe volume and the plant volumes."
+    },
+    {
+      "name": "RenderSettings",
+      "kind": "context",
+      "file": "src/logic/components/render_settings.h",
+      "scene_name": null,
+      "summary": "Runtime toggles and parameters of the scene passes and the lighting, edited from the debug menu and set by the graphics level.",
+      "fields": [
+        { "name": "terrain, grass, models, vegetation, animals", "type": "bool", "doc": "passes drawn (default true)" },
+        { "name": "grass_pass", "type": "bool", "doc": "set by GrassPass: the terrain is dark under the grass" },
+        { "name": "tree_shade", "type": "float", "doc": "darkness under the plants (default 0.85), 0 none" },
+        { "name": "lighting[2]", "type": "RenderSettings::Lighting", "doc": "desktop (High), VR (Medium): tier, traced_range, sun_rays, plant_geometry_range, shadowed_torches, animals; Lighting::of(tier) gives each tier's values" },
+        { "name": "far_plants_in_rays", "type": "bool", "doc": "far plants are boxes in the rays reading their baked volume" },
+        { "name": "far_plants_on_screen", "type": "bool", "doc": "and are drawn from the volume instead of billboards" },
+        { "name": "probe_rays_per_frame", "type": "int", "doc": "default 250000" },
+        { "name": "rays_per_probe", "type": "int", "doc": "default 48" },
+        { "name": "textures", "type": "RenderSettings::Textures", "doc": "anisotropy of grass (16), ground (8), vegetation (8), animals (8); read when the passes are made" },
+        { "name": "streaming", "type": "RenderSettings::Streaming", "doc": "chunk_meshes, ray_chunks, plant_volume_slices a frame (8 each)" },
+        { "name": "soil", "type": "bool", "doc": "patches of mud, stones and sand (default true)" },
+        { "name": "soil_params", "type": "SoilParams", "doc": "seed, octaves, edge_width, grass_margin, mud / stones / sand wavelength and cover" },
+        { "name": "scree", "type": "float", "doc": "stones at the foot of the rock (default 1)" },
+        { "name": "relief", "type": "float", "doc": "depth of the soil relief (default 1), 0 flat" },
+        { "name": "vegetation_params", "type": "RenderSettings::Vegetation", "doc": "lod_bias (2), force_lod (-1), normal_maps, subsurface, cull" },
+        { "name": "grass_params", "type": "RenderSettings::Grass", "doc": "base_normal, follow_terrain, tile_size, height, height_map (GrassHeightParams), patch_amount, patch_size, noise, wind, top_start, layers (4), layer_spread, layer_patch, colour_variation, dryness, curve, shadow, canopy, silhouette, azimuth_dither, baked_colour, species (GrassSpeciesParams)" }
+      ],
+      "notes": "Emplaced by the Renderer (renderer/renderer.cpp), which applies the graphics level (applyGraphicsPreset) and then the command line. Absent in headless runs: systems use find. A default changed here also changes the `high` graphics level."
+    },
+    {
+      "name": "Settings",
+      "kind": "context",
+      "file": "src/logic/settings/settings.h",
+      "scene_name": null,
+      "summary": "User settings of dynamical, loaded from ./config.7.json (Cereal JSON) and overridden by key=value arguments.",
+      "fields": [
+        { "name": "window_width, window_height", "type": "int", "doc": "0: default size" },
+        { "name": "fullscreen", "type": "bool", "doc": "default true" },
+        { "name": "fps_max", "type": "int", "doc": "default 60" },
+        { "name": "username", "type": "std::string", "doc": "" },
+        { "name": "server_side, client_side", "type": "bool", "doc": "unused flags kept in the file" },
+        { "name": "vr_mode", "type": "int", "doc": "0 desktop only, 1 VR alongside when a headset is found (default 1)" },
+        { "name": "spectator_mode", "type": "int", "doc": "default 2; saved, not set from the command line" },
+        { "name": "view_distance", "type": "int", "doc": "chunk load distance, world units (default 768)" },
+        { "name": "graphics", "type": "std::string", "doc": "level of resources/graphics.json (default high)" },
+        { "name": "grass_kind", "type": "std::string", "doc": "one grass kind everywhere; not saved" },
+        { "name": "ground_relief", "type": "float", "doc": "times the soil relief depth; not saved" }
+      ],
+      "notes": "Emplaced by Game (view/game.cpp) with argc/argv: load() reads the file and writes it back, then argument_override. Only exists in dynamical; ChunkManager falls back to default_view_distance."
+    },
+    {
+      "name": "Graphics",
+      "kind": "context",
+      "file": "src/logic/settings/graphics.h",
+      "scene_name": null,
+      "summary": "The graphics levels of resources/graphics.json and the one applied.",
+      "fields": [
+        { "name": "presets", "type": "std::vector<GraphicsPreset>", "doc": "from the cheapest: view_distance, ray_tracing, lighting, probe rays, far plants, textures, relief, grass layers / shadow / see through, lod_bias, normal_maps, subsurface, streaming" },
+        { "name": "current", "type": "int", "doc": "index of the applied level, -1: the defaults of the code" }
+      ],
+      "notes": "Emplaced by Game (view/game.cpp) from loadGraphicsPresets(); the Renderer applies the level to RenderSettings; the debug menu switches levels."
+    },
+    {
+      "name": "ChunkC",
+      "kind": "component",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "A marching cubes chunk: 64^3 cubes of 4 m (256 m a side) at chunk coordinates pos.",
+      "fields": [
+        { "name": "pos", "type": "glm::ivec3", "doc": "chunk coordinates; origin() = pos x 256, center() = origin + 128" }
+      ],
+      "notes": "Created by ChunkManager, one entity per chunk, listed in ChunkMap. Lifecycle: ChunkGenerating, then ChunkGenerated with ChunkVolume + ChunkMeshPending or ChunkEmpty; ChunkDestroying when out of range, destroyed by the renderer's Terrain system."
+    },
+    {
+      "name": "ChunkVolume",
+      "kind": "component",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "Density samples of a chunk that crosses the surface: 67^3 floats, [x][z][y], > 0 is solid, one sample of border.",
+      "fields": [
+        { "name": "values", "type": "std::vector<float>", "doc": "chunk::num_values samples, chunk::index(x, y, z)" }
+      ],
+      "notes": "Emplaced by ChunkGenerator. Read by the renderer's Terrain system (upload), TerrainColliders, Forest, VegetationScatter and the lighting probes."
+    },
+    {
+      "name": "ChunkEmpty",
+      "kind": "component",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "A chunk whose samples are all on one side of the surface: nothing to mesh.",
+      "fields": [
+        { "name": "mean", "type": "float", "doc": "mean density (> 0: inside the ground)" }
+      ],
+      "notes": "Emplaced by ChunkGenerator instead of ChunkVolume."
+    },
+    {
+      "name": "ChunkGenerating",
+      "kind": "tag",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "The chunk's densities are being computed on a worker thread.",
+      "fields": [],
+      "notes": "Added and removed by ChunkGenerator. The Terrain system does not destroy a chunk while it has this tag."
+    },
+    {
+      "name": "ChunkGenerated",
+      "kind": "tag",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "The chunk has its ChunkVolume or ChunkEmpty.",
+      "fields": [],
+      "notes": "Added by ChunkGenerator."
+    },
+    {
+      "name": "ChunkMeshPending",
+      "kind": "tag",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "The chunk waits for a marching cubes dispatch.",
+      "fields": [],
+      "notes": "Added by ChunkGenerator with ChunkVolume, removed by the renderer's Terrain system once dispatched. Captures wait for none to be left."
+    },
+    {
+      "name": "ChunkDestroying",
+      "kind": "tag",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "The chunk is out of view distance; destroyed once the GPU and the workers are done with it.",
+      "fields": [],
+      "notes": "Added by ChunkManager (which also drops the chunk from ChunkMap). Forest, VegetationScatter, the lighting and CameraWalk skip tagged chunks; the renderer's Terrain system destroys them."
+    },
+    {
+      "name": "ChunkMap",
+      "kind": "context",
+      "file": "src/logic/terrain/chunk.h",
+      "scene_name": null,
+      "summary": "Chunk coordinates to chunk entity, for the chunks in range.",
+      "fields": [
+        { "name": "chunks", "type": "std::unordered_map<glm::ivec3, entt::entity, IVec3Hash>", "doc": "" },
+        { "name": "get(pos)", "type": "entt::entity", "doc": "entt::null when not loaded" }
+      ],
+      "notes": "Emplaced by ChunkManager in preinit and kept by it. TerrainColliders uses it to reuse loaded densities."
+    },
+    {
+      "name": "TerrainGenerator",
+      "kind": "context",
+      "file": "src/logic/terrain/terrain_generator.h",
+      "scene_name": null,
+      "summary": "Density function of the marching cubes world: a FastNoise2 heightfield plus 3D noise for overhangs; stored as std::shared_ptr<TerrainGenerator>; thread safe.",
+      "fields": [
+        { "name": "seed", "type": "int", "doc": "default 1337" },
+        { "name": "base_level", "type": "float", "doc": "60 m" },
+        { "name": "height_amplitude", "type": "float", "doc": "90 m" },
+        { "name": "height_frequency", "type": "float", "doc": "1/700 per metre (5 octaves of simplex FBm)" },
+        { "name": "overhang_amplitude", "type": "float", "doc": "14 m" },
+        { "name": "overhang_frequency", "type": "float", "doc": "1/90 per metre (3 octaves of 3D FBm)" }
+      ],
+      "notes": "Emplaced by ChunkGenerator (host) or WorldTerrain (worlds) in preinit. density = base_level + height_amplitude x noise2D - y + overhang_amplitude x noise3D. generate() fills a chunk, sample() any box of the grid (chunks and colliders get identical values), surfaceHeight() the heightfield part. Read by TerrainColliders, Forest, VegetationLineup, herds, ground fields and the agents."
+    },
+    {
+      "name": "Sky",
+      "kind": "context",
+      "file": "src/logic/sky/sky.h",
+      "scene_name": null,
+      "summary": "The time of the day and where on Earth: the sun, the moon and the sky follow from it (skyLight()).",
+      "fields": [
+        { "name": "time", "type": "float", "doc": "hours 0 to 24 (default 10.3349)" },
+        { "name": "day_length", "type": "float", "doc": "seconds of play for a day, 0: the sun is stopped (default member 0; the Sky system sets 1440 unless told)" },
+        { "name": "latitude", "type": "float", "doc": "degrees (42.8, Tautavel)" },
+        { "name": "declination", "type": "float", "doc": "degrees: the season (14.787)" }
+      ],
+      "notes": "Set by the Sky system; the renderer's Lights emplaces a default one when no Sky system ran, so the sun stays at normalize(0.5, 1, 0.5). skyLight() gives SkyLight (sun, moon, the one directional light, sky colours, ambient), mirrored by shaders/include/sky.glsl."
+    },
+    {
+      "name": "Plant",
+      "kind": "component",
+      "file": "src/logic/vegetation/vegetation.h",
+      "scene_name": null,
+      "summary": "A plant of the vegetation library next to a Transform (uniform scale), drawn by VegetationPass.",
+      "fields": [
+        { "name": "species", "type": "uint32_t", "doc": "index in VegetationLibrary::species" },
+        { "name": "lod", "type": "int32_t", "doc": "-1: by distance; >= 0: always this level; Plant::volume (-2): always from the baked volume" }
+      ],
+      "notes": "Created by Forest, VegetationScatter and VegetationLineup. Read by VegetationPass, TreeShade, the ray scene and plant volumes, CameraWalk and herds."
+    },
+    {
+      "name": "ChunkPlants",
+      "kind": "component",
+      "file": "src/logic/vegetation/vegetation_scatter.h",
+      "scene_name": null,
+      "summary": "On a chunk: the plant entities VegetationScatter put on it, destroyed with the chunk.",
+      "fields": [
+        { "name": "plants", "type": "std::vector<entt::entity>", "doc": "" }
+      ],
+      "notes": "Its on_destroy signal (connected by VegetationScatter) destroys the plants."
+    },
+    {
+      "name": "ChunkForest",
+      "kind": "component",
+      "file": "src/logic/vegetation/forest.h",
+      "scene_name": null,
+      "summary": "On a chunk: the plant entities Forest put on it, destroyed with the chunk.",
+      "fields": [
+        { "name": "plants", "type": "std::vector<entt::entity>", "doc": "" }
+      ],
+      "notes": "Its on_destroy signal (connected by Forest) destroys the plants. CameraWalk reads it to route around trunks."
+    },
+    {
+      "name": "VegetationLibrary",
+      "kind": "context",
+      "file": "src/logic/vegetation/vegetation.h",
+      "scene_name": null,
+      "summary": "Index of the SpeedTree species library in resources/vegetation (library.json), with loaders for a species' definition and geometry.",
+      "fields": [
+        { "name": "directory", "type": "std::filesystem::path", "doc": "where it was loaded from" },
+        { "name": "species", "type": "std::vector<VegetationLibrary::Species>", "doc": "id, name, category (ground, shrub, tree), height, radius, triangles, lods" }
+      ],
+      "notes": "vegetationLibrary(reg) emplaces and loads it on first use from vegetationDirectory() (./resources/vegetation, else the source tree's); empty with a warning when there is none. loadSpecies / loadGeometry throw on missing files."
+    },
+    {
+      "name": "VegetationPreload",
+      "kind": "context",
+      "file": "src/logic/vegetation/vegetation.h",
+      "scene_name": null,
+      "summary": "Species the vegetation pass loads before any plant uses them.",
+      "fields": [
+        { "name": "species", "type": "std::vector<uint32_t>", "doc": "library indices" }
+      ],
+      "notes": "Set by Forest in init; read by VegetationPass."
+    },
+    {
+      "name": "VegetationStats",
+      "kind": "context",
+      "file": "src/logic/vegetation/vegetation.h",
+      "scene_name": null,
+      "summary": "Counters of the vegetation pass for the debug menu and the captures.",
+      "fields": [
+        { "name": "plants", "type": "uint32_t", "doc": "Plant entities" },
+        { "name": "drawn", "type": "uint32_t", "doc": "instances drawn on the desktop target" },
+        { "name": "triangles", "type": "uint32_t", "doc": "" },
+        { "name": "species_loaded", "type": "uint32_t", "doc": "" },
+        { "name": "species_loading", "type": "uint32_t", "doc": "asked for and not drawn yet; captures wait for 0" }
+      ],
+      "notes": "Emplaced and written by VegetationPass."
+    },
+    {
+      "name": "ForestField",
+      "kind": "context",
+      "file": "src/logic/vegetation/forest.h",
+      "scene_name": null,
+      "summary": "Where the forests are: cover 0..1 and stand on an 8 m lattice anchored to the world, from patch noise and the slope of the land; stored as std::shared_ptr<ForestField>; thread safe.",
+      "fields": [
+        { "name": "params", "type": "const ForestParams", "doc": "seed (1), patch_size (320 m), coverage (0.5), edge (0.1), max_slope (24), slope_fade (9), slope_reach (48 m), stand_size (130 m)" },
+        { "name": "node", "type": "static constexpr float", "doc": "8 m lattice" },
+        { "name": "cover(x, z) / stand(x, z) / landSlope(x, z)", "type": "float", "doc": "point queries, linear between nodes" },
+        { "name": "nodes(start, count, cover, stand)", "type": "void", "doc": "a block of nodes" }
+      ],
+      "notes": "Made by Forest in init (insert_or_assign). Read by CameraWalk and the herds."
+    }
+  ]
+}

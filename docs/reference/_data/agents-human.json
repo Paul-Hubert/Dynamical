@@ -1,0 +1,2058 @@
+{
+  "area": "agents-human",
+  "folders": [
+    "src/logic/agents"
+  ],
+  "systems": [
+    {
+      "name": "AgentFactory",
+      "class": "AgentFactorySys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Builds the HumanBot walker of a world from its HumanBotSpawn entity: loads the body and params files, makes the Jolt ragdoll, configures the world's AgentIO and starts the first episode.",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "init",
+          "note": "the first entity of the view; none: error log and no HumanBot"
+        },
+        {
+          "name": "WalkRoutes",
+          "access": [
+            "read"
+          ],
+          "when": "init",
+          "note": "try_get on the spawn entity: copied into HumanBot::routes (terrain episodes)"
+        },
+        {
+          "name": "Transform",
+          "access": [
+            "create"
+          ],
+          "when": "init",
+          "note": "draw only: one entity per shape of every segment"
+        },
+        {
+          "name": "WorldShape",
+          "access": [
+            "create"
+          ],
+          "when": "init",
+          "note": "draw only: segment index, shape type, local pose"
+        },
+        {
+          "name": "ModelRef",
+          "access": [
+            "create"
+          ],
+          "when": "init",
+          "note": "draw only: empty path, a hue per segment"
+        },
+        {
+          "name": "Ground",
+          "access": [
+            "read"
+          ],
+          "when": "init",
+          "note": "through resetHumanBot/applySlope: the ground box's Jolt body is tilted"
+        }
+      ],
+      "context": [
+        {
+          "name": "AgentIO",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "preinit,init",
+          "note": "agentIO(reg): tells the host the world has an agent; configure(behavior, 276, 120), sensor_name StackingSensor_size2_VectorSensor_size138; the reset clears action, reward, done, stats and publishes DeVita stats"
+        },
+        {
+          "name": "HumanBot",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "init,finish",
+          "note": "emplaced, filled, built and reset; find: bodies and constraints removed, built = false"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "read"
+          ],
+          "when": "init",
+          "note": "find<std::shared_ptr<GroundField>>: kept in HumanBot::ground"
+        },
+        {
+          "name": "TerrainColliders",
+          "access": [
+            "read"
+          ],
+          "when": "init",
+          "note": "contains<std::shared_ptr<TerrainColliders>>: segments use LinearCast, TerrainUsers is written"
+        },
+        {
+          "name": "TerrainUsers",
+          "access": [
+            "create",
+            "write"
+          ],
+          "when": "init",
+          "note": "insert_or_assign with the ragdoll's body ids when the world has terrain colliders"
+        },
+        {
+          "name": "AgentEnvParams",
+          "access": [
+            "read"
+          ],
+          "when": "init",
+          "note": "find: overrides of the params file, targetSpeed and slope* keys"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init",
+          "note": "the first episode's draws (speed, target, yaw, random init, spawn point, slope)"
+        },
+        {
+          "name": "Parked",
+          "access": [
+            "write"
+          ],
+          "when": "init",
+          "note": "find: set false by the reset"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,finish",
+          "note": "physicsWorld(reg) (emplaced when missing): bodies and constraints added, then removed"
+        }
+      ],
+      "side_effects": [
+        "Reads the body file and the params file (resourceFile: ./resources, else next to the executable); throws AssetError on a bad file",
+        "Creates 16 Jolt bodies (dynamic or kinematic, agent_layer, one collision group with no self collision) and, when dynamic, 15 SwingTwist constraints with position-and-velocity motors",
+        "Moves the bodies to the spawn pose and may change their mass properties (resetHumanBot)",
+        "Tilts the Ground entity's Jolt box for the episode's slope (applySlope)",
+        "Creates one entity per segment shape when draw is set",
+        "Random draws from WorldRng",
+        "Logs an error when no HumanBotSpawn exists, when WalkRoutes has no ground field, and a warning when no spawn point is found in the slope band",
+        "finish: removes and destroys the constraints and bodies"
+      ],
+      "doc": "systems/AgentFactory.md"
+    },
+    {
+      "name": "DriveTargets",
+      "class": "DriveTargetsSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Act phase: turns the window's 120 actions into the motor gains, torque limits, target orientations and target angular velocities of the walker's 15 joints.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads body, params, constraints; increments decisions and target_clamps, zeroes window_ticks"
+        },
+        {
+          "name": "AgentIO",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "action: 8 values per joint, clamped to [-1, 1], non-finite as 0"
+        }
+      ],
+      "side_effects": [
+        "Writes Jolt SwingTwistConstraint motor settings (stiffness, damping, torque limit), target orientation and target angular velocity"
+      ],
+      "doc": "systems/DriveTargets.md"
+    },
+    {
+      "name": "Disturbances",
+      "class": "DisturbancesSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Random pushes: with probability push_chance a tick, a random linear and angular impulse on a random segment of the walker.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "params pushing, push_chance, push_force, total_mass, randomize; recording"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "chance, segment, directions, magnitudes"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "AddImpulse, AddAngularImpulse"
+        }
+      ],
+      "side_effects": [
+        "Adds a Jolt impulse and an angular impulse to one segment body",
+        "Random draws from WorldRng (only when randomize, pushing and not recording)"
+      ],
+      "doc": "systems/Disturbances.md"
+    },
+    {
+      "name": "BodySync",
+      "class": "BodySyncSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "After PhysicsStep: copies every segment's Jolt pose and velocities into HumanBot::state, finite-differences the joint anchor velocities, counts the tick and poses the drawn WorldShape entities.",
+      "components": [
+        {
+          "name": "WorldShape",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "draw only: segment and local pose"
+        },
+        {
+          "name": "Transform",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "draw only: the shape's world pose"
+        },
+        {
+          "name": "PhysicsPose",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "draw only: emplaced on first use, previous pose shifted, new pose written"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "state (positions, rotations, velocities, anchor history), tick, window_ticks"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "GetPositionAndRotation, GetLinearVelocity, GetAngularVelocity of each segment"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/BodySync.md"
+    },
+    {
+      "name": "Task",
+      "class": "HumanBotTaskSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Unity's ArcUpdate: every arc_frames_60hz (at 60 Hz) the walker's target is placed again and, outside continuous speed mode, the target speed drawn again.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "arc_ticks, target, target_speed, route_lost, legs (eval)"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "dt for the arc length in ticks"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "target and speed draws, route directions"
+        }
+      ],
+      "side_effects": [
+        "Random draws from WorldRng",
+        "On a terrain, samples the ground field along candidate paths (drawDirection)"
+      ],
+      "doc": "systems/Task.md"
+    },
+    {
+      "name": "Termination",
+      "class": "TerminationSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Decides whether the walker is dying, killed (fallen longer than max_dying_frames) or truncated (episode length, lost route, recording length); a kill parks the world until the window ends.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "dying, dying_ticks, killed, truncated, legs (eval)"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "dt for the episode length in ticks"
+        },
+        {
+          "name": "Parked",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "find: set true on a kill"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/Termination.md"
+    },
+    {
+      "name": "Rewards",
+      "class": "RewardsSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Observe phase, first: starts a new episode when one is pending or the host asked RESET; otherwise rates the window (root speed toward the target, life/dying, win, death, energy reward) and writes the stats.",
+      "components": [
+        {
+          "name": "Ground",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "only when it resets: applySlope tilts the ground box"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads state, snapshot, books, params; writes dying, normaliser maxima, energy_speed, window books, cumulative_reward; reset on pending_reset"
+        },
+        {
+          "name": "AgentIO",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "clears reset_requested; reads action for the joint stats; writes reward and stats"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "dt for the window length"
+        },
+        {
+          "name": "AgentEnvParams",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "only when it resets"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "only when it resets"
+        },
+        {
+          "name": "Parked",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "only when it resets: set false"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "only when it resets: bodies moved, masses changed, warm start reset"
+        }
+      ],
+      "side_effects": [
+        "On a reset: Jolt bodies teleported to the spawn pose, mass properties and max angular velocity set, constraint warm starts reset, ground box tilted, random draws",
+        "Ground ray casts through the ground field (terrain stats, head heights)"
+      ],
+      "doc": "systems/Rewards.md"
+    },
+    {
+      "name": "Observation",
+      "class": "ObservationSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Observe phase: takes the decision snapshot (spine, target velocity) for the next window and writes the stacked 2 x 138 observation (heidelbot_notoes_2 layout) into AgentIO.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads state, target, target_speed; writes snapshot and previous_frame"
+        },
+        {
+          "name": "AgentIO",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "observation: previous frame then current frame, non-finite values as 0"
+        }
+      ],
+      "side_effects": [
+        "Ground field look-ups for the head height (currentHeight) when the bot has a ground field"
+      ],
+      "doc": "systems/Observation.md"
+    },
+    {
+      "name": "Episode",
+      "class": "EpisodeSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Observe phase, last: sets AgentIO done and truncated from the kill and truncation flags; an ended episode parks the world and is reset by Rewards at the next Observe phase.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads killed, truncated; writes fresh, pending_reset"
+        },
+        {
+          "name": "AgentIO",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "done, truncated"
+        },
+        {
+          "name": "Parked",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "find: set true when the episode ends"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/Episode.md"
+    },
+    {
+      "name": "TrackActions",
+      "class": "TrackActionsSys",
+      "file": "src/logic/agents/humanbot.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Plays a baked pose track on the kinematic walker: loads each PoseTrackPlayer's track at init and moves every segment body to the next frame each tick.",
+      "components": [
+        {
+          "name": "PoseTrackPlayer",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,tick",
+          "note": "init: data loaded and checked; tick: frame advanced"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "init,tick",
+          "note": "init: find (body name, body ids); tick: get (bodies, built)"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "init",
+          "note": "the track's dt must equal the world's"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,tick",
+          "note": "SetPositionAndRotation, MoveKinematic"
+        }
+      ],
+      "side_effects": [
+        "Reads the track JSON and its binary (resourceFile); throws AssetError for another body, a different dt or a bad file",
+        "Teleports (init, loop wrap, teleport) or moves kinematically the 16 segment bodies"
+      ],
+      "doc": "systems/TrackActions.md"
+    },
+    {
+      "name": "Energy",
+      "class": "EnergySys",
+      "file": "src/logic/agents/humanbot_energy.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "After BodySync: the energy books of the physics tick just done, from Jolt's motor and point lambdas: whole-body energy, per-joint motor torque and work, per-segment contact impulse, torque variation, closure residual.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads state, body, params, constraints; writes books"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "config().gravity; constraint GetTotalLambdaMotor, GetTotalLambdaPosition, GetConstraintToBody2"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/Energy.md"
+    },
+    {
+      "name": "DeVitaStepStat",
+      "class": "DeVitaStepStatSys",
+      "file": "src/logic/agents/humanbot_energy.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "DeVita's protocol: per foot, debounced stance windows from the contact impulse; sums the sagittal positive and negative work of the hip, knee and ankle over each stance and counts steps.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads books, state, target, params; writes devita (stance windows, strikes, sums)"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/DeVitaStepStat.md"
+    },
+    {
+      "name": "EnergyFormulas",
+      "class": "EnergyFormulasSys",
+      "file": "src/logic/agents/humanbot_formulas.cpp",
+      "header": "src/logic/agents/humanbot.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Eval only (view_truncate): the three energy formulas of a long rollout (Lagrangian, recursive Newton-Euler, drive work) and their checks against Jolt's impulses, summed into HumanBot::formulas.totals.",
+      "components": [],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads state, books, body, params, target; writes formulas"
+        },
+        {
+          "name": "ContactRecorderHandle",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "emplaced on the first tick; its contact reports are read and cleared every tick"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "SetContactImpulseListener once; constraint lambdas and gravity read"
+        }
+      ],
+      "side_effects": [
+        "Installs a Jolt ContactImpulseListener on the world's PhysicsSystem (once)"
+      ],
+      "doc": "systems/EnergyFormulas.md"
+    },
+    {
+      "name": "GaitRoutes",
+      "class": "GaitRoutesSys",
+      "file": "src/logic/agents/walk_routes.cpp",
+      "header": "src/logic/agents/walk_routes.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [
+        "warmup",
+        "jitter",
+        "decisions"
+      ],
+      "summary": "Recording episodes of the kinematic walk: each episode draws a fresh route in the WalkRoutes slope band, restarts the gait standing there, and marks which observations are recordable and where the episode ends.",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: the rig entity is the first HumanBotSpawn"
+        },
+        {
+          "name": "Rig",
+          "access": [
+            "create"
+          ],
+          "when": "tick",
+          "note": "ensureRig emplaces it when missing"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "create"
+          ],
+          "when": "tick",
+          "note": "ensureRig emplaces the spawn pose when the Rig is made"
+        },
+        {
+          "name": "GaitRoute",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "get_or_emplace on the rig entity: episode count, route, start and warm-up ticks"
+        },
+        {
+          "name": "GaitCommand",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "get_or_emplace: speed read; start and heading written at each route"
+        },
+        {
+          "name": "WalkRoutes",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "the band; defaults when absent; length replaced by the episode's path"
+        },
+        {
+          "name": "GaitState",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "its feet's IK entities destroyed, then emplace_or_replace of a fresh one"
+        },
+        {
+          "name": "BalanceState",
+          "access": [
+            "remove"
+          ],
+          "when": "tick",
+          "note": "at each route start"
+        },
+        {
+          "name": "GaitReport",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "try_get: is_planted cleared, settle_time = -1"
+        },
+        {
+          "name": "IKTarget",
+          "access": [
+            "destroy"
+          ],
+          "when": "tick",
+          "note": "the feet's target entities (FootState::target)"
+        },
+        {
+          "name": "IKChain",
+          "access": [
+            "destroy"
+          ],
+          "when": "tick",
+          "note": "the feet's chain entities (FootState::chain)"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "find; built; state.history_valid = false at a route start; previous_frame zeroed at the first recorded decision"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "tick, dt, decision_period"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "warm-up jitter, spawn point and direction"
+        },
+        {
+          "name": "AgentIO",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "recordable, done, truncated"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "read",
+            "create"
+          ],
+          "when": "tick",
+          "note": "groundField(reg): a level plane is emplaced when none exists"
+        }
+      ],
+      "side_effects": [
+        "Destroys the IK target and chain entities of the feet at every route start",
+        "Random draws from WorldRng",
+        "Logs a warning when no route in the band is found"
+      ],
+      "doc": "systems/GaitRoutes.md"
+    },
+    {
+      "name": "Pursuit",
+      "class": "PursuitSys",
+      "file": "src/logic/agents/pursuit.cpp",
+      "header": "src/logic/agents/pursuit.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [
+        "field",
+        "chasers",
+        "runners",
+        "catch_radius",
+        "speed",
+        "sprint",
+        "turn_rate",
+        "stamina_drain",
+        "stamina_gain",
+        "chaser_decisions",
+        "runner_decisions",
+        "runner_every",
+        "alive_reward",
+        "others",
+        "runners_still",
+        "approach_reward"
+      ],
+      "summary": "The pursuit fixture: chasers and runners as points on a square field, each an AgentIO component; at window starts ended runners are replaced and ended chasers restart, actions are read; every tick the dots move and chasers catch runners.",
+      "components": [
+        {
+          "name": "PursuitDot",
+          "access": [
+            "create",
+            "readwrite",
+            "destroy"
+          ],
+          "when": "init,tick",
+          "note": "init: all made; tick: actions held, motion, stamina, catches; ended runners destroyed and new ones made"
+        },
+        {
+          "name": "AgentIO",
+          "access": [
+            "create",
+            "readwrite",
+            "destroy"
+          ],
+          "when": "init,tick",
+          "note": "configured Chaser or Runner, one discrete branch of 2, a buffer Others; action and discrete read; a restarting chaser's cleared"
+        }
+      ],
+      "context": [
+        {
+          "name": "PursuitField",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "preinit,tick",
+          "note": "with the system's params; params read; catches and births counted"
+        },
+        {
+          "name": "AgentsReset",
+          "access": [
+            "create"
+          ],
+          "when": "preinit",
+          "note": "when absent: marks the world as one with component agents"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "window start: tick % decision_period == 0"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,tick",
+          "note": "positions, yaws, runner phases"
+        }
+      ],
+      "side_effects": [
+        "Creates and destroys agent entities (init: every PursuitDot entity destroyed then chasers + runners made)",
+        "Random draws from WorldRng"
+      ],
+      "doc": "systems/Pursuit.md"
+    },
+    {
+      "name": "PursuitObserve",
+      "class": "PursuitObserveSys",
+      "file": "src/logic/agents/pursuit.cpp",
+      "header": "src/logic/agents/pursuit.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Observe phase of pursuit: handles the trainer's RESET, then for every dot that is due writes its reward, end, stats and observation (vector + buffer of the nearest others) and asks for a decision.",
+      "components": [
+        {
+          "name": "PursuitDot",
+          "access": [
+            "readwrite",
+            "create",
+            "destroy"
+          ],
+          "when": "tick",
+          "note": "decisions, reward, nearest, catches, fresh, ended; RESET repopulates"
+        },
+        {
+          "name": "AgentIO",
+          "access": [
+            "readwrite",
+            "create",
+            "destroy"
+          ],
+          "when": "tick",
+          "note": "reward, done, truncated, stats, observation, sensors[0], requested; RESET repopulates"
+        }
+      ],
+      "context": [
+        {
+          "name": "PursuitField",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "params read; windows counted"
+        },
+        {
+          "name": "AgentsReset",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "find: requested cleared after repopulating"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "only on RESET (new dots)"
+        }
+      ],
+      "side_effects": [
+        "On RESET: destroys every dot entity and creates new ones (new agent ids from the host)"
+      ],
+      "doc": "systems/PursuitObserve.md"
+    },
+    {
+      "name": "SphereControl",
+      "class": "SphereControlSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "header": "src/logic/agents/sphere_roller.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Sphere roller, before PhysicsStep: configures the world's AgentIO and starts the first episode; at each window start runs a pending reset and turns the action into a world torque, applied every tick.",
+      "components": [
+        {
+          "name": "SphereAgent",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,tick",
+          "note": "the single entity with SphereAgent, Transform and RigidBody; torque, episode state"
+        },
+        {
+          "name": "RigidBody",
+          "access": [
+            "read"
+          ],
+          "when": "init,tick",
+          "note": "body id, half_extent (spawn height)"
+        },
+        {
+          "name": "Transform",
+          "access": [
+            "write"
+          ],
+          "when": "init,tick",
+          "note": "reset: spawn position, identity rotation"
+        },
+        {
+          "name": "PhysicsPose",
+          "access": [
+            "write"
+          ],
+          "when": "init,tick",
+          "note": "reset: try_get, set to the spawn pose"
+        }
+      ],
+      "context": [
+        {
+          "name": "AgentIO",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "preinit,init,tick",
+          "note": "agentIO(reg); configure(behavior, 16, 3); action read; reset clears action, reward, done, stats"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "window start; reset: time for TerrainColliders::require"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,tick",
+          "note": "reset: spawn point, heading, speed, goal timer"
+        },
+        {
+          "name": "WorldInfo",
+          "access": [
+            "read"
+          ],
+          "when": "init,tick",
+          "note": "reset: world index x spawn_spacing"
+        },
+        {
+          "name": "TerrainColliders",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,tick",
+          "note": "reset: surfaceHeight, overhangAmplitude, require() around the spawn column"
+        },
+        {
+          "name": "Parked",
+          "access": [
+            "write"
+          ],
+          "when": "init,tick",
+          "note": "reset: set false"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "init,tick",
+          "note": "groundBelow, SetPositionRotationAndVelocity, AddTorque"
+        }
+      ],
+      "side_effects": [
+        "Adds a torque to the sphere's Jolt body every tick while it is not zero",
+        "Teleports the sphere body to its spawn point at rest on reset",
+        "Asks the terrain colliders to build the column under the spawn point",
+        "Random draws from WorldRng",
+        "Logs an error unless exactly one entity has SphereAgent, Transform and RigidBody"
+      ],
+      "doc": "systems/SphereControl.md"
+    },
+    {
+      "name": "SphereTask",
+      "class": "SphereTaskSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "header": "src/logic/agents/sphere_roller.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Sphere roller, after PhysicsStep: adds the tick's reward against the observed target, drifts the live target toward its goal, ends the episode when the sphere leaves the bounds or falls.",
+      "components": [
+        {
+          "name": "SphereAgent",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reward sums, heading, speed, goal, ended, out_of_bounds"
+        },
+        {
+          "name": "RigidBody",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "body id"
+        },
+        {
+          "name": "Transform",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "position"
+        }
+      ],
+      "context": [
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "new goals (not steered)"
+        },
+        {
+          "name": "Parked",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "set true when the episode ends here"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "GetLinearVelocity"
+        }
+      ],
+      "side_effects": [
+        "Random draws from WorldRng"
+      ],
+      "doc": "systems/SphereTask.md"
+    },
+    {
+      "name": "SphereObserve",
+      "class": "SphereObserveSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "header": "src/logic/agents/sphere_roller.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Sphere roller, Observe phase: the window's mean reward and episode end (or the trainer's RESET, staggered), then the 16-float observation in the live target's goal frame, which becomes the next decision target.",
+      "components": [
+        {
+          "name": "SphereAgent",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reward sums read and cleared; decisions, ended, pending_reset, decision_target, decision_heading, has_decision"
+        },
+        {
+          "name": "RigidBody",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "body id, half_extent"
+        },
+        {
+          "name": "Transform",
+          "access": [
+            "read",
+            "write"
+          ],
+          "when": "tick",
+          "note": "position read; written by a RESET"
+        },
+        {
+          "name": "PhysicsPose",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "only on RESET"
+        }
+      ],
+      "context": [
+        {
+          "name": "AgentIO",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reset_requested cleared; reward, stats, done, truncated, observation written"
+        },
+        {
+          "name": "WorldRng",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "RESET: reset draws and the stagger"
+        },
+        {
+          "name": "Parked",
+          "access": [
+            "write"
+          ],
+          "when": "tick",
+          "note": "set false when the episode ends"
+        },
+        {
+          "name": "WorldInfo",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "only on RESET"
+        },
+        {
+          "name": "TerrainColliders",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "only on RESET"
+        },
+        {
+          "name": "WorldClock",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "only on RESET"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "velocities, groundBelow ray casts; the body teleported on RESET"
+        }
+      ],
+      "side_effects": [
+        "Three downward ground ray casts per observation",
+        "On RESET: the sphere body teleported, terrain colliders required, random draws"
+      ],
+      "doc": "systems/SphereObserve.md"
+    },
+    {
+      "name": "TrainerActions",
+      "class": "TrainerActionsSys",
+      "file": "src/logic/agents/sphere_roller.h",
+      "header": "src/logic/agents/sphere_roller.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "The empty Act phase slot of training templates: the training host writes AgentIO::action itself; viewer and eval scenes replace it with Policy, Policies or SphereHeuristic.",
+      "components": [],
+      "context": [],
+      "side_effects": [],
+      "doc": "systems/TrainerActions.md"
+    },
+    {
+      "name": "SphereHeuristic",
+      "class": "SphereHeuristicSys",
+      "file": "src/logic/agents/sphere_roller.cpp",
+      "header": "src/logic/agents/sphere_roller.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Act phase: writes the proportional controller's torque (sphereHeuristic) as the world agent's action, for comparison with a policy.",
+      "components": [],
+      "context": [
+        {
+          "name": "AgentIO",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "find; observation read (when 16 floats), action written"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/SphereHeuristic.md"
+    }
+  ],
+  "consumers": [],
+  "components": [
+    {
+      "name": "HumanBotSpawn",
+      "kind": "component",
+      "file": "src/logic/agents/humanbot.h",
+      "scene_name": "HumanBotSpawn",
+      "summary": "The scene entity asking for a HumanBot walker in its world. Its entity is also the rig entity of the kinematic walk (ensureRig).",
+      "fields": [
+        {
+          "name": "body",
+          "type": "std::string",
+          "doc": "body file, relative to resources/ (required)"
+        },
+        {
+          "name": "params",
+          "type": "std::string",
+          "doc": "params file, relative to resources/ (required)"
+        },
+        {
+          "name": "kinematic",
+          "type": "bool",
+          "doc": "JSON \"motion\": \"dynamic\" (default) or \"kinematic\" (rig_anim, demo recorders)"
+        },
+        {
+          "name": "recording",
+          "type": "bool",
+          "doc": "Unity's p.recording: header x, z zeroed, no randomisation or death; false"
+        },
+        {
+          "name": "draw",
+          "type": "bool",
+          "doc": "make WorldShape entities for WorldView; false"
+        },
+        {
+          "name": "view",
+          "type": "bool",
+          "doc": "walker_view: no randomisation, a fixed command speed; false"
+        },
+        {
+          "name": "view_truncate",
+          "type": "bool",
+          "doc": "with view: episodes truncated as in training (eval); also enables EnergyFormulas and the walk legs; false"
+        },
+        {
+          "name": "view_speed",
+          "type": "float",
+          "doc": "target speed with view, m/s; 1.36"
+        },
+        {
+          "name": "max_recording_ticks",
+          "type": "int",
+          "doc": "episode length while recording; 1000"
+        }
+      ],
+      "notes": "Read once by AgentFactory at init (the first entity of the view). JSON keys: body, params, motion, recording, draw, max_recording_ticks, view, view_speed, view_truncate. A WalkRoutes, GaitCommand, GaitParams or PoseTrackPlayer component may sit on the same entity."
+    },
+    {
+      "name": "HumanBot",
+      "kind": "context",
+      "file": "src/logic/agents/humanbot.h",
+      "scene_name": null,
+      "summary": "World context variable holding the whole state of the one HumanBot walker of a world: body and params, Jolt bodies and constraints, segment state, command, episode counters, energy and DeVita books, eval legs.",
+      "fields": [
+        {
+          "name": "body",
+          "type": "std::shared_ptr<const BodyDef>",
+          "doc": "the loaded body file (16 segments, 15 joints)"
+        },
+        {
+          "name": "base_params",
+          "type": "std::shared_ptr<const AgentParams>",
+          "doc": "the loaded params file"
+        },
+        {
+          "name": "params",
+          "type": "AgentParams",
+          "doc": "base_params with AgentEnvParams applied, refreshed each episode"
+        },
+        {
+          "name": "kinematic, recording, draw, view, view_truncate",
+          "type": "bool",
+          "doc": "copied from HumanBotSpawn"
+        },
+        {
+          "name": "view_speed",
+          "type": "float",
+          "doc": "command speed with view"
+        },
+        {
+          "name": "recording_ticks",
+          "type": "int",
+          "doc": "episode length while recording"
+        },
+        {
+          "name": "built",
+          "type": "bool",
+          "doc": "the ragdoll exists; every system returns early without it"
+        },
+        {
+          "name": "bodies",
+          "type": "std::vector<JPH::BodyID>",
+          "doc": "one per segment"
+        },
+        {
+          "name": "constraints",
+          "type": "std::vector<JPH::Ref<JPH::SwingTwistConstraint>>",
+          "doc": "one per joint, empty when kinematic"
+        },
+        {
+          "name": "frame1, frame2",
+          "type": "std::vector<glm::quat>",
+          "doc": "constraint space to parent / child body rotation (X twist, Y plane, Z normal)"
+        },
+        {
+          "name": "built_mass",
+          "type": "float",
+          "doc": "total mass the bodies currently have"
+        },
+        {
+          "name": "state",
+          "type": "RagdollState",
+          "doc": "per segment position, rotation, linear and angular velocity; per joint anchor position history and finite-difference velocity"
+        },
+        {
+          "name": "est0",
+          "type": "float",
+          "doc": "head-foot height at the spawn pose (BodyDef::est0)"
+        },
+        {
+          "name": "target",
+          "type": "glm::vec3",
+          "doc": "the walking target, world"
+        },
+        {
+          "name": "target_speed",
+          "type": "float",
+          "doc": "commanded speed, m/s"
+        },
+        {
+          "name": "continuous_speed_mode",
+          "type": "bool",
+          "doc": "speed drawn uniformly once per episode"
+        },
+        {
+          "name": "snapshot",
+          "type": "DecisionSnapshot",
+          "doc": "spine, target velocity and speed at the last observation: the window is rewarded against it"
+        },
+        {
+          "name": "previous_frame",
+          "type": "std::array<float, 138>",
+          "doc": "older half of the observation stack"
+        },
+        {
+          "name": "tick, decisions, window_ticks, arc_ticks, dying_ticks",
+          "type": "int",
+          "doc": "episode counters"
+        },
+        {
+          "name": "dying, killed, truncated, pending_reset, fresh",
+          "type": "bool",
+          "doc": "episode flags"
+        },
+        {
+          "name": "cumulative_reward",
+          "type": "double",
+          "doc": "sum of the episode's rewards"
+        },
+        {
+          "name": "target_clamps",
+          "type": "uint64_t",
+          "doc": "target orientations Jolt clamped to the limits"
+        },
+        {
+          "name": "books",
+          "type": "EnergyBooks",
+          "doc": "Energy: per-tick and per-window joint work, contact impulses, torque variation, closure residuals"
+        },
+        {
+          "name": "devita",
+          "type": "DeVitaBooks",
+          "doc": "DeVitaStepStat: stance windows per foot, strikes, episode and run totals"
+        },
+        {
+          "name": "formulas",
+          "type": "FormulaBooks",
+          "doc": "EnergyFormulas: previous state and FormulaTotals of the rollout"
+        },
+        {
+          "name": "left_hip ... right_ankle",
+          "type": "int",
+          "doc": "joint indices of the leg joints, found by name"
+        },
+        {
+          "name": "head_max_speed ... root_max_distance",
+          "type": "float",
+          "doc": "Unity's normaliser maxima, reported as stats"
+        },
+        {
+          "name": "slope_angle, slope_applied",
+          "type": "float",
+          "doc": "default and this episode's ground tilt, degrees"
+        },
+        {
+          "name": "energy_speed, energy_speed_valid",
+          "type": "float, bool",
+          "doc": "smoothed speed of the energy reward"
+        },
+        {
+          "name": "ground",
+          "type": "std::shared_ptr<GroundField>",
+          "doc": "the world's ground field, null on the flat ground prefab"
+        },
+        {
+          "name": "routes",
+          "type": "std::optional<WalkRoutes>",
+          "doc": "set: spawns and targets in the slope band"
+        },
+        {
+          "name": "origin, spawn_spine",
+          "type": "glm::vec3",
+          "doc": "this episode's spawn point and spine"
+        },
+        {
+          "name": "route_lost",
+          "type": "bool",
+          "doc": "no direction in the band: the episode is truncated"
+        },
+        {
+          "name": "spawn_tries",
+          "type": "int",
+          "doc": "points drawn for this spawn"
+        },
+        {
+          "name": "legs, leg_open",
+          "type": "std::vector<WalkLeg>, bool",
+          "doc": "eval only: stretches between target draws"
+        }
+      ],
+      "notes": "Created by AgentFactory::init, its Jolt parts removed in AgentFactory::finish. Every walker system does reg.ctx().get<HumanBot>() and so needs AgentFactory before it in the scene. resetHumanBot() starts an episode. Read by the training host (train/train_host.cpp: summaries, legs CSV), WalkerView, and the kinematic walk (ensureRig, gait, ik). Methods: groundUnder(p), currentHeight() (head over the lower foot, each over the ground under it), isDying()."
+    },
+    {
+      "name": "WorldShape",
+      "kind": "component",
+      "file": "src/logic/agents/humanbot.h",
+      "scene_name": null,
+      "summary": "One shape of a ragdoll segment drawn by WorldView; its Transform and PhysicsPose follow the segment.",
+      "fields": [
+        {
+          "name": "type",
+          "type": "WorldShape::Type",
+          "doc": "Box, Sphere or Capsule"
+        },
+        {
+          "name": "half_extent",
+          "type": "glm::vec3",
+          "doc": "as RigidBody::half_extent (capsule: radius, half height, radius)"
+        },
+        {
+          "name": "segment",
+          "type": "int",
+          "doc": "segment index in the body"
+        },
+        {
+          "name": "local_position",
+          "type": "glm::vec3",
+          "doc": "in the segment's frame"
+        },
+        {
+          "name": "local_rotation",
+          "type": "glm::quat",
+          "doc": "in the segment's frame"
+        }
+      ],
+      "notes": "Made by AgentFactory when HumanBotSpawn::draw is set (with Transform and ModelRef), and by the animal and sandbox agents. BodySync poses the walker's. Read by WorldView (src/view/world_view.cpp)."
+    },
+    {
+      "name": "PoseTrackPlayer",
+      "kind": "component",
+      "file": "src/logic/agents/humanbot.h",
+      "scene_name": "PoseTrackPlayer",
+      "summary": "Plays a baked pose track (per-tick world poses of every segment) on the kinematic walker, through TrackActions.",
+      "fields": [
+        {
+          "name": "track",
+          "type": "std::string",
+          "doc": "track JSON, relative to resources/ (required)"
+        },
+        {
+          "name": "loop",
+          "type": "bool",
+          "doc": "start over at the end; false"
+        },
+        {
+          "name": "teleport",
+          "type": "bool",
+          "doc": "SetPositionAndRotation instead of MoveKinematic; false"
+        },
+        {
+          "name": "playing",
+          "type": "bool",
+          "doc": "true; not in JSON"
+        },
+        {
+          "name": "frame",
+          "type": "int",
+          "doc": "current frame; not in JSON"
+        },
+        {
+          "name": "data",
+          "type": "std::shared_ptr<const PoseTrack>",
+          "doc": "loaded by TrackActions::init"
+        }
+      ],
+      "notes": "JSON keys: track, loop, teleport. Used by rig_world (rig_anim, rig_check, walker_demo) on the HumanBotSpawn entity."
+    },
+    {
+      "name": "AgentIO",
+      "kind": "context",
+      "file": "src/logic/agents/agent_io.h",
+      "scene_name": null,
+      "summary": "An agent as the training host sees it: either the one agent of a world (context variable, via agentIO(reg)) or a component (every entity with one is an agent). The host writes action and discrete, the world writes observation, sensors, reward, done and stats.",
+      "fields": [
+        {
+          "name": "behavior",
+          "type": "std::string",
+          "doc": "behaviour name"
+        },
+        {
+          "name": "observation_size, action_size",
+          "type": "int",
+          "doc": "vector observation and continuous action sizes"
+        },
+        {
+          "name": "sensor_name",
+          "type": "std::string",
+          "doc": "ML-Agents sensor name, VectorSensor_size<n> by default"
+        },
+        {
+          "name": "branches",
+          "type": "std::vector<int>",
+          "doc": "sizes of the discrete branches"
+        },
+        {
+          "name": "action",
+          "type": "std::vector<float>",
+          "doc": "host to world: this window's continuous actions"
+        },
+        {
+          "name": "discrete",
+          "type": "std::vector<int>",
+          "doc": "host to world: one choice per branch"
+        },
+        {
+          "name": "reset_requested",
+          "type": "bool",
+          "doc": "host to world: RESET at the next Observe phase (world agent)"
+        },
+        {
+          "name": "observation",
+          "type": "std::vector<float>",
+          "doc": "world to host, written in the Observe phase"
+        },
+        {
+          "name": "sensors",
+          "type": "std::vector<AgentSensor>",
+          "doc": "further vectors or buffers of rows"
+        },
+        {
+          "name": "reward",
+          "type": "float",
+          "doc": "over the window just ended"
+        },
+        {
+          "name": "done, truncated",
+          "type": "bool",
+          "doc": "episode ended; by a limit"
+        },
+        {
+          "name": "recordable",
+          "type": "bool",
+          "doc": "false: the observation belongs to no episode (demo warm-up)"
+        },
+        {
+          "name": "stats",
+          "type": "std::vector<AgentStat>",
+          "doc": "stats side channel values (key, value, aggregation 0 average / 1 last / 2 sum / 3 histogram)"
+        },
+        {
+          "name": "requested",
+          "type": "bool",
+          "doc": "components: asks for a decision; cleared by the host"
+        },
+        {
+          "name": "id",
+          "type": "int",
+          "doc": "components: given by the host, kept over episodes"
+        }
+      ],
+      "notes": "Also a component (pursuit dots, sandbox animals). configure(), addBranch(), addVector(), addBuffer() set the layout. agentIO(reg) finds or emplaces the context variable. Read and written by train/worlds_env.cpp, train/train_host.cpp, the onnx policy systems and the viewers."
+    },
+    {
+      "name": "AgentsReset",
+      "kind": "context",
+      "file": "src/logic/agents/agent_io.h",
+      "scene_name": null,
+      "summary": "World context flag of worlds whose agents are components: the host sets requested to start every agent again at the next Observe phase (RESET).",
+      "fields": [
+        {
+          "name": "requested",
+          "type": "bool",
+          "doc": "set by the host, cleared by the world's observe system"
+        }
+      ],
+      "notes": "Created in preinit by the agents' systems (Pursuit, the sandbox): its presence tells the host the world has agents before any entity exists."
+    },
+    {
+      "name": "AgentEnvParams",
+      "kind": "context",
+      "file": "src/logic/agents/agent_env_params.h",
+      "scene_name": null,
+      "summary": "The resolved environment parameters of the trainer, as a world reads them at each episode start. Absent outside training.",
+      "fields": [
+        {
+          "name": "values",
+          "type": "std::map<std::string, float>",
+          "doc": "name to value; has(name), get(name, fallback)"
+        }
+      ],
+      "notes": "Written by the training host (train/train_host.cpp) between decision windows. Read by the walker's reset (params overrides, targetSpeed, slope*), the animal agents and the sandbox."
+    },
+    {
+      "name": "PursuitDot",
+      "kind": "component",
+      "file": "src/logic/agents/pursuit.h",
+      "scene_name": null,
+      "summary": "A chaser or a runner of the pursuit fixture, next to an AgentIO component. Headings are yaws about +y, 0 looks down -z.",
+      "fields": [
+        {
+          "name": "chaser",
+          "type": "bool",
+          "doc": "chaser or runner"
+        },
+        {
+          "name": "position, velocity",
+          "type": "glm::vec2",
+          "doc": "x, z"
+        },
+        {
+          "name": "yaw",
+          "type": "float",
+          "doc": "radians"
+        },
+        {
+          "name": "stamina",
+          "type": "float",
+          "doc": "0..1, drained by sprint"
+        },
+        {
+          "name": "speed, turn",
+          "type": "float",
+          "doc": "held action: 0..1 and -1..1"
+        },
+        {
+          "name": "sprint",
+          "type": "bool",
+          "doc": "held discrete action"
+        },
+        {
+          "name": "phase",
+          "type": "int",
+          "doc": "a runner decides on windows where (window + phase) % runner_every == 0"
+        },
+        {
+          "name": "decisions",
+          "type": "int",
+          "doc": "this episode's"
+        },
+        {
+          "name": "reward",
+          "type": "double",
+          "doc": "since its last decision"
+        },
+        {
+          "name": "nearest",
+          "type": "float",
+          "doc": "chaser: distance to the nearest runner at its last decision, < 0 none"
+        },
+        {
+          "name": "catches",
+          "type": "int",
+          "doc": "since its last decision"
+        },
+        {
+          "name": "fresh, caught, ended",
+          "type": "bool",
+          "doc": "no observation yet; caught; terminal step sent"
+        }
+      ],
+      "notes": "Created and destroyed by Pursuit (and PursuitObserve on RESET). Not declarable in scenes."
+    },
+    {
+      "name": "PursuitField",
+      "kind": "context",
+      "file": "src/logic/agents/pursuit.h",
+      "scene_name": null,
+      "summary": "World context variable of the pursuit fixture: its parameters and counters.",
+      "fields": [
+        {
+          "name": "params",
+          "type": "PursuitParams",
+          "doc": "field 20, chasers 2, runners 4, catch_radius 1, speed 3, sprint 1.7, turn_rate 3, stamina_drain 0.5, stamina_gain 0.15, chaser_decisions 300, runner_decisions 200, runner_every 2, alive_reward 0.01, others 8, runners_still false, approach_reward 0"
+        },
+        {
+          "name": "windows",
+          "type": "uint64_t",
+          "doc": "Observe phases run"
+        },
+        {
+          "name": "catches, births",
+          "type": "uint64_t",
+          "doc": "totals"
+        }
+      ],
+      "notes": "Emplaced by Pursuit::preinit."
+    },
+    {
+      "name": "SphereAgent",
+      "kind": "component",
+      "file": "src/logic/agents/sphere_roller.h",
+      "scene_name": "SphereAgent",
+      "summary": "The sphere roller agent, next to the sphere's Transform and RigidBody: its task settings and its episode state.",
+      "fields": [
+        {
+          "name": "behavior",
+          "type": "std::string",
+          "doc": "\"SphereRoller\""
+        },
+        {
+          "name": "max_torque",
+          "type": "float",
+          "doc": "N m for an action of 1; 20"
+        },
+        {
+          "name": "speed_range",
+          "type": "glm::vec2",
+          "doc": "target speeds, m/s; (0.5, 3)"
+        },
+        {
+          "name": "stop_chance",
+          "type": "float",
+          "doc": "probability of a 0 speed; 0.1"
+        },
+        {
+          "name": "turn_rate",
+          "type": "float",
+          "doc": "rad/s of the target heading; 0.7"
+        },
+        {
+          "name": "acceleration",
+          "type": "float",
+          "doc": "m/s^2 of the target speed; 0.75"
+        },
+        {
+          "name": "goal_interval",
+          "type": "glm::vec2",
+          "doc": "seconds between goal draws; (2, 6)"
+        },
+        {
+          "name": "max_goal_turn",
+          "type": "float",
+          "doc": "rad; 2.1"
+        },
+        {
+          "name": "home_radius",
+          "type": "float",
+          "doc": "beyond it goals point back; 30, 0 off"
+        },
+        {
+          "name": "bounds",
+          "type": "float",
+          "doc": "|x| or |z| beyond it truncates; 55, 0 off"
+        },
+        {
+          "name": "fall_depth",
+          "type": "float",
+          "doc": "below the spawn point truncates; 100"
+        },
+        {
+          "name": "spawn_radius",
+          "type": "float",
+          "doc": "10"
+        },
+        {
+          "name": "spawn_spacing",
+          "type": "float",
+          "doc": "world i spawns around (i x spacing, 0); 0"
+        },
+        {
+          "name": "stagger",
+          "type": "bool",
+          "doc": "RESET starts at a random point of the episode; true"
+        },
+        {
+          "name": "reward_scale",
+          "type": "float",
+          "doc": "m/s; 1"
+        },
+        {
+          "name": "probe_distance",
+          "type": "float",
+          "doc": "look-ahead of the normals, m; 1"
+        },
+        {
+          "name": "max_decisions",
+          "type": "int",
+          "doc": "600"
+        },
+        {
+          "name": "steered",
+          "type": "bool",
+          "doc": "a player sets the goal (steerSphere): no draws, no time limit; false"
+        },
+        {
+          "name": "home, heading, speed, goal_heading, goal_speed, goal_timer",
+          "type": "glm::vec3 / float",
+          "doc": "episode state: spawn point, live target and its goal"
+        },
+        {
+          "name": "decision_target, decision_heading, has_decision",
+          "type": "glm::vec3, float, bool",
+          "doc": "target of the last observation: rewards and the action frame use it"
+        },
+        {
+          "name": "torque",
+          "type": "glm::vec3",
+          "doc": "world torque held over the window"
+        },
+        {
+          "name": "reward_sum, error_sum, reward_ticks, decisions",
+          "type": "double, double, int, int",
+          "doc": "window sums, episode decisions"
+        },
+        {
+          "name": "ended, out_of_bounds, pending_reset",
+          "type": "bool",
+          "doc": "episode end flags"
+        }
+      ],
+      "notes": "JSON keys: the settings above (behavior ... steered). Validated: behavior non-empty, max_decisions >= 1, 0 <= speed_range.x <= .y, 0 < goal_interval.x <= .y, reward_scale > 0. Read by SphereView and RollerPlayer (steerSphere)."
+    },
+    {
+      "name": "WalkRoutes",
+      "kind": "component",
+      "file": "src/logic/agents/walk_routes.h",
+      "scene_name": "WalkRoutes",
+      "summary": "The slope band for a walker's routes on uneven ground: spawn points and directions are drawn until the path ahead stays inside it. On the HumanBotSpawn entity (or an animal spawn).",
+      "fields": [
+        {
+          "name": "up",
+          "type": "float",
+          "doc": "steepest climb, rad (JSON degrees, 20)"
+        },
+        {
+          "name": "down",
+          "type": "float",
+          "doc": "steepest descent, rad (JSON degrees, 7)"
+        },
+        {
+          "name": "across",
+          "type": "float",
+          "doc": "steepest cross slope, rad (JSON degrees, 12)"
+        },
+        {
+          "name": "length",
+          "type": "float",
+          "doc": "m of path that must stay in the band; 12"
+        },
+        {
+          "name": "half_width",
+          "type": "float",
+          "doc": "m to each side; 1"
+        },
+        {
+          "name": "clear",
+          "type": "float",
+          "doc": "m around a spawn point no steeper than the least limit; 1.5"
+        },
+        {
+          "name": "centre",
+          "type": "glm::vec2",
+          "doc": "x, z centre of spawn draws; (0, 0)"
+        },
+        {
+          "name": "spawn_radius",
+          "type": "float",
+          "doc": "1000"
+        },
+        {
+          "name": "direction_tries",
+          "type": "int",
+          "doc": "96"
+        },
+        {
+          "name": "spawn_tries",
+          "type": "int",
+          "doc": "20000"
+        }
+      ],
+      "notes": "JSON angles in degrees, each in (0, 80); length > 0; spawn_radius >= 0; tries >= 1. Read by AgentFactory (copied into HumanBot::routes), GaitRoutes and the animal agents."
+    },
+    {
+      "name": "GaitRoute",
+      "kind": "component",
+      "file": "src/logic/agents/walk_routes.h",
+      "scene_name": null,
+      "summary": "The route the kinematic walker is recording, on the rig entity (GaitRoutes).",
+      "fields": [
+        {
+          "name": "episode",
+          "type": "int",
+          "doc": "routes started so far"
+        },
+        {
+          "name": "found",
+          "type": "bool",
+          "doc": "drawn in the slope band"
+        },
+        {
+          "name": "from, direction",
+          "type": "glm::vec3",
+          "doc": "start point and heading"
+        },
+        {
+          "name": "start_tick, warm_ticks",
+          "type": "uint64_t",
+          "doc": "recorded from start_tick + warm_ticks"
+        }
+      ],
+      "notes": "get_or_emplace'd by GaitRoutes."
+    },
+    {
+      "name": "ContactRecorderHandle",
+      "kind": "context",
+      "file": "src/logic/agents/humanbot_formulas.cpp",
+      "scene_name": null,
+      "summary": "Holds the Jolt ContactImpulseListener that records the solved contact impulses of each step for EnergyFormulas.",
+      "fields": [
+        {
+          "name": "recorder",
+          "type": "std::shared_ptr<ContactRecorder>",
+          "doc": "reports of the step just done"
+        }
+      ],
+      "notes": "Private to humanbot_formulas.cpp (anonymous namespace). Emplaced on EnergyFormulas' first eval tick, which also installs the listener on the PhysicsSystem; lives as long as the world registry."
+    }
+  ]
+}
