@@ -68,12 +68,12 @@ The file can also set `edge` (0.1), `slope_fade` (9), `slope_reach` (48), `stand
 ## Side effects
 
 - Reads the forest definition file in init.
-- Creates one entity per plant (hundreds per chunk in `tautavel.forest.json`), destroys them when their chunk goes.
+- Creates one entity per plant (`FOREST.3` expects more than 500 over the 16 chunks around the origin with its test definition), destroys them when their chunk goes.
 - Log lines: the summary in init; warnings for unknown species; errors for a missing generator or a bad file.
 
 ## Order and dependencies
 
-- After [ChunkGenerator](ChunkGenerator.md) (its generator must exist at init). Before `CameraWalk` and `Herds`, which read the `ForestField` in their init.
+- After [ChunkGenerator](ChunkGenerator.md) (its generator must exist at init). Before `Herds`, which takes the `ForestField` in its init when there is one. `CameraWalk` plans its line on the field and waits until every loaded chunk has its `ChunkForest` before it starts.
 - The renderer's `VegetationPass` draws the plants; `TreeShade`, the ray scene and the plant volumes read them.
 - Scenes: `forest`, `forest_herds`, `forest_herds_watch`, `forest_torch`, `forest_walk`, `player_horse`, `tautavel_walk`, `tautavel_walk_torch`.
 
