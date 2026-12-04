@@ -1,0 +1,1719 @@
+{
+  "area": "agents-gait",
+  "folders": [
+    "src/logic/agents"
+  ],
+  "systems": [
+    {
+      "name": "GaitBase",
+      "class": "GaitBaseSys",
+      "file": "src/logic/agents/gait.cpp",
+      "header": "src/logic/agents/gait.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "The gait's clock and base animation: follows the command at the walker's rates, advances the stride phase and the reference point on the ground, and writes the pelvis, spine, head and arms into the RigPose (legs are left to the IK).",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: the first entity with it is the rig entity"
+        },
+        {
+          "name": "Rig",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig emplaces it on the first call; the RigModel gives joints, limits, anchors"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "ensureRig emplaces the spawn pose; writes root_position, root_rotation, Spine, Spine2, Head, arm joints; teleport = true on the first tick"
+        },
+        {
+          "name": "GaitCommand",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "get_or_emplace; speed, heading, start"
+        },
+        {
+          "name": "GaitParams",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "get_or_emplace; the laws and shapes"
+        },
+        {
+          "name": "GaitState",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "get_or_emplace; phase, speed, heading, centre, laws of the tick, slope, lean, scrambling tilt; foot geometries on the first tick"
+        },
+        {
+          "name": "BalanceState",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "try_get: centre of mass height for omega, hip offset of the last tick when scrambling"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: body file (body); no rig while it is missing or has no body"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "heights and normals under the walker and ahead of it, shoulder gap when scrambling; groundField() emplaces a level PlaneField at y = 0 when the world has none"
+        }
+      ],
+      "side_effects": [
+        "Throws AssetError on the first tick when the body has no LeftUpLeg/LeftLeg/LeftFoot (and right) joints or a foot segment without a box shape"
+      ],
+      "doc": "systems/GaitBase.md"
+    },
+    {
+      "name": "GaitFootIK",
+      "class": "GaitFootIKSys",
+      "file": "src/logic/agents/gait.cpp",
+      "header": "src/logic/agents/gait.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Plants the feet on the ground field: plans each landing by the capture rule, moves each foot through heel strike, flat stance, toe-off and a swing arc that clears the ground, and creates and updates the legs' IKChain and IKTarget entities.",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: the first entity with it is the rig entity"
+        },
+        {
+          "name": "Rig",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "first tick: resets the ankles' IK limits to the body file's and enlarges them by ankle_roll_extra / ankle_yaw_extra (the RigModel is shared)"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "copied into trial poses (hips moved by BalanceState::offset) to test reach and ankle limits with solveChain; never written"
+        },
+        {
+          "name": "GaitCommand",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "heading, to turn the planned landing toward it"
+        },
+        {
+          "name": "GaitParams",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": ""
+        },
+        {
+          "name": "GaitState",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "feet: prints, stance/swing, contact, rocker pitches, reliefs, lift, segment pose and knee pole; feet_ready, ground_version. Skipped until GaitBase started it"
+        },
+        {
+          "name": "BalanceState",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "try_get: offset (where GaitBalance moved the hips last tick), lead (extrapolated centre of mass ahead of the reference point)"
+        },
+        {
+          "name": "IKChain",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "one entity per leg on the first tick (hip, knee, ankle; pole_rest -z); yield = GaitParams::yield_limits every tick"
+        },
+        {
+          "name": "IKTarget",
+          "access": [
+            "create",
+            "write"
+          ],
+          "when": "tick",
+          "note": "one entity per leg, owner GaitFootIK; position (ankle anchor), rotation (foot segment), pole, enabled = true every tick"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: body file (body); no rig while it is missing or has no body"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "fitFootprint, swing clearance, ground version (prints refitted when it changes); groundField() emplaces a level PlaneField at y = 0 when the world has none"
+        }
+      ],
+      "side_effects": [
+        "Creates two entities per walker on its first tick (one IKChain, one IKTarget per leg); they are never destroyed by this system (GaitRoutes destroys them when it restarts the gait)"
+      ],
+      "doc": "systems/GaitFootIK.md"
+    },
+    {
+      "name": "GaitHandIK",
+      "class": "GaitHandIKSys",
+      "file": "src/logic/agents/gait.cpp",
+      "header": "src/logic/agents/gait.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Scrambling (GaitParams::scramble): a hand within reach of the ground takes a hold on it with its palm flat, keeps it while the arm reaches, moves on to the next hold, and lets go; creates and updates the arms' IKChain and IKTarget entities.",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: the first entity with it is the rig entity"
+        },
+        {
+          "name": "Rig",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "the RigModel: arm joints, limits, anchors"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "copied into a trial pose (hips moved by BalanceState::offset) for the shoulders, the swinging hand and elbow pole searches"
+        },
+        {
+          "name": "GaitCommand",
+          "access": [
+            "create"
+          ],
+          "when": "tick",
+          "note": "only through gaitRig's get_or_emplace"
+        },
+        {
+          "name": "GaitParams",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "scramble and the hand_* parameters; nothing runs while scramble is false and the hands were never set up"
+        },
+        {
+          "name": "GaitState",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "hands: contact cycle, prints, timers, grip, segment pose, elbow pole; hands_ready. Reads heading, uphill, low, moving"
+        },
+        {
+          "name": "BalanceState",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "try_get: offset of the hips from the last tick"
+        },
+        {
+          "name": "IKChain",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "one entity per arm on the first scrambling tick (shoulder, elbow, wrist; pole_rest from the elbow's flexion); yield = GaitParams::yield_limits"
+        },
+        {
+          "name": "IKTarget",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "one entity per arm, owner GaitHandIK; enabled only while the hand is not Free; position (wrist anchor), rotation (hand segment), pole"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: body file (body); no rig while it is missing or has no body"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "holds: ground below candidate points, fitFootprint for the palm; groundField() emplaces a level PlaneField at y = 0 when the world has none"
+        }
+      ],
+      "side_effects": [
+        "Creates two entities per walker the first time scrambling is on (one IKChain, one IKTarget per arm); never destroys them",
+        "Throws AssetError when the body has no Arm/ForeArm/Hand joints or a hand segment without a box"
+      ],
+      "doc": "systems/GaitHandIK.md"
+    },
+    {
+      "name": "GaitBalance",
+      "class": "GaitBalanceSys",
+      "file": "src/logic/agents/gait.cpp",
+      "header": "src/logic/agents/gait.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Places the pelvis: as high as the legs reach (less a crouch held through the stride) and, by iterating full IK solves, where the centre of mass of the solved pose sits on its target; leans the trunk as far as planted hands need, and fills BalanceState.",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: the first entity with it is the rig entity"
+        },
+        {
+          "name": "Rig",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "RigModel: forward kinematics, centre of mass"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "writes root_position (balanced hips) and the Spine / Spine2 joints (trunk lean for the hands); the legs and arms it solves on a copy"
+        },
+        {
+          "name": "GaitCommand",
+          "access": [
+            "create"
+          ],
+          "when": "tick",
+          "note": "only through gaitRig's get_or_emplace"
+        },
+        {
+          "name": "GaitParams",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "balance_*, crouch_time, hand_reach, hand_support, trunk_reach, trunk_return, velocity_smoothing"
+        },
+        {
+          "name": "GaitState",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads the feet, hip_centre, com_target, pivot, reach, fold, low, omega; writes trunk_reach and the hands' deficit, and releases a planted hand that is out of reach (contact, from_*, t, wait)"
+        },
+        {
+          "name": "BalanceState",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "get_or_emplace; every field"
+        },
+        {
+          "name": "IKChain",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "the legs' and the enabled arms' joints, pole_rest, limits, yield"
+        },
+        {
+          "name": "IKTarget",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "the legs' and arms' goals (position, rotation, pole) and the arms' enabled flag"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: body file (body); no rig while it is missing or has no body"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "height of the ground under the centre of mass; groundField() emplaces a level PlaneField at y = 0 when the world has none"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/GaitBalance.md"
+    },
+    {
+      "name": "GaitChecks",
+      "class": "GaitChecksSys",
+      "file": "src/logic/agents/gait.cpp",
+      "header": "src/logic/agents/gait.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "After BodySync: measures the physics bodies against the ground, the footprints, the palm prints and the joint limits, and keeps this tick's values and the worst since the settle time in GaitReport.",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: the first entity with it is the rig entity"
+        },
+        {
+          "name": "Rig",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "RigModel: limits (IK and body file), foot and palm geometry"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "create"
+          ],
+          "when": "tick",
+          "note": "only through ensureRig"
+        },
+        {
+          "name": "GaitCommand",
+          "access": [
+            "create"
+          ],
+          "when": "tick",
+          "note": "only through gaitRig's get_or_emplace"
+        },
+        {
+          "name": "GaitParams",
+          "access": [
+            "create"
+          ],
+          "when": "tick",
+          "note": "only through gaitRig's get_or_emplace"
+        },
+        {
+          "name": "GaitState",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "feet and hands: contact, prints, landed, planted_now; time, low, hip_centre, centre, ground_version"
+        },
+        {
+          "name": "BalanceState",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "try_get: capture error, centre of mass error, outside, lateral margin, com, offset"
+        },
+        {
+          "name": "GaitReport",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "get_or_emplace; every field"
+        },
+        {
+          "name": "IKChain",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "legs' and arms' last solve: residuals, limit_excess, yielded, solved"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "built, and state (RagdollState: segment positions and rotations after BodySync); also via ensureRig"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "distance of the sole and palm corners to the surface; groundField() emplaces a level PlaneField at y = 0 when the world has none"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/GaitChecks.md"
+    },
+    {
+      "name": "Fabrik",
+      "class": "FabrikSys",
+      "file": "src/logic/agents/ik.cpp",
+      "header": "src/logic/agents/ik.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Solves every IKChain that has enabled IKTargets in one batch (FABRIK on positions, pole, joint limits that may yield) and writes the joint angles into the rig's RigPose.",
+      "components": [
+        {
+          "name": "HumanBotSpawn",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig"
+        },
+        {
+          "name": "Rig",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig; the RigModel of the chain's rig"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "create",
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "ensureRig; the chain's joints are overwritten (blended when the total weight is under 1)"
+        },
+        {
+          "name": "IKTarget",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "enabled targets with weight > 0 and a valid chain, grouped per chain"
+        },
+        {
+          "name": "IKChain",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads rig, joints, pole_rest, limits, yield; writes solved, iterations, position_error, rotation_error, limit_excess, yielded"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "ensureRig: body file (body); no rig while it is missing or has no body"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/Fabrik.md"
+    },
+    {
+      "name": "RigPoseApply",
+      "class": "RigPoseApplySys",
+      "file": "src/logic/agents/ik.cpp",
+      "header": "src/logic/agents/ik.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [],
+      "summary": "Forward kinematics of every RigPose onto the kinematic Jolt bodies of the world's HumanBot (MoveKinematic, or a teleport).",
+      "components": [
+        {
+          "name": "Rig",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "the RigModel for forward kinematics"
+        },
+        {
+          "name": "RigPose",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "reads the pose; clears teleport"
+        }
+      ],
+      "context": [
+        {
+          "name": "HumanBot",
+          "access": [
+            "read"
+          ],
+          "when": "tick",
+          "note": "built, kinematic, bodies (one Jolt body per segment)"
+        },
+        {
+          "name": "PhysicsWorld",
+          "access": [
+            "readwrite"
+          ],
+          "when": "tick",
+          "note": "body interface: MoveKinematic / SetPositionAndRotation of the bot's bodies"
+        }
+      ],
+      "side_effects": [
+        "Moves the HumanBot's Jolt bodies: MoveKinematic over the tick, or SetPositionAndRotation (activating them) when RigPose::teleport is set or h <= 0",
+        "Logs one error per process (function static) when the HumanBot is not kinematic, and does nothing then"
+      ],
+      "doc": "systems/RigPoseApply.md"
+    },
+    {
+      "name": "GroundPlane",
+      "class": "GroundPlaneSys",
+      "file": "src/logic/agents/ground_field.cpp",
+      "header": "src/logic/agents/ground_field.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [
+        "pitch",
+        "roll"
+      ],
+      "summary": "Makes a tilted plane through the origin the world's ground field (std::shared_ptr<GroundField> context variable).",
+      "components": [],
+      "context": [
+        {
+          "name": "GroundField",
+          "access": [
+            "create",
+            "write"
+          ],
+          "when": "preinit",
+          "note": "insert_or_assign of a new PlaneField(pitch, roll): replaces any field already there"
+        }
+      ],
+      "side_effects": [],
+      "doc": "systems/GroundPlane.md"
+    },
+    {
+      "name": "GroundTerrain",
+      "class": "GroundTerrainSys",
+      "file": "src/logic/agents/ground_field.cpp",
+      "header": "src/logic/agents/ground_field.h",
+      "scope": "World",
+      "needs_renderer": false,
+      "params": [
+        "seed"
+      ],
+      "summary": "Makes the marching cubes terrain the world's ground field: a TerrainField over the world's TerrainGenerator (made with the seed when there is none).",
+      "components": [],
+      "context": [
+        {
+          "name": "TerrainGenerator",
+          "access": [
+            "create",
+            "read"
+          ],
+          "when": "preinit",
+          "note": "std::shared_ptr<TerrainGenerator>: the existing one is shared (WorldTerrain's), else one is emplaced with `seed`"
+        },
+        {
+          "name": "GroundField",
+          "access": [
+            "create",
+            "write"
+          ],
+          "when": "preinit",
+          "note": "insert_or_assign of a new TerrainField(generator, MarchingCubes)"
+        }
+      ],
+      "side_effects": [
+        "The TerrainField samples the generator and meshes 4^3-cube blocks lazily on queries, caching up to 4096 blocks (cleared when full)"
+      ],
+      "doc": "systems/GroundTerrain.md"
+    }
+  ],
+  "consumers": [],
+  "components": [
+    {
+      "name": "GaitCommand",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "scene_name": "GaitCommand",
+      "summary": "What the kinematic walker is asked to do: speed, heading and where it starts.",
+      "fields": [
+        {
+          "name": "speed",
+          "type": "float",
+          "doc": "m/s, horizontal, default 1.36; scene: must not be negative"
+        },
+        {
+          "name": "heading",
+          "type": "float",
+          "doc": "radians about +y, 0 walks toward -z; scene: degrees"
+        },
+        {
+          "name": "start",
+          "type": "glm::vec2",
+          "doc": "x, z where it stands at the first tick; scene: [x, z]"
+        }
+      ],
+      "notes": "On the rig entity (the one with HumanBotSpawn). Scenes declare it next to HumanBotSpawn (ik_world, ik_demo_world); gaitRig() get_or_emplaces it with the defaults otherwise. GaitRoutes rewrites start and heading per route; tests change it between ticks."
+    },
+    {
+      "name": "GaitParams",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "scene_name": "GaitParams",
+      "summary": "The gait's laws and shapes. Angles in radians, lengths in metres; scene keys in degrees for angles.",
+      "fields": [
+        {
+          "name": "step_factor",
+          "type": "float",
+          "doc": "1.11: step length / leg length = step_factor * Froude^step_exponent"
+        },
+        {
+          "name": "step_exponent",
+          "type": "float",
+          "doc": "0.42"
+        },
+        {
+          "name": "max_stride_time",
+          "type": "float",
+          "doc": "1.6 s: the longest stride (slow walking shortens the step)"
+        },
+        {
+          "name": "stance_share",
+          "type": "float",
+          "doc": "0.62: share of the stride a foot is down, at reference_speed"
+        },
+        {
+          "name": "stance_share_rate",
+          "type": "float",
+          "doc": "-0.055 per m/s: change of stance_share with speed (not a scene key)"
+        },
+        {
+          "name": "reference_speed",
+          "type": "float",
+          "doc": "1.36 m/s (not a scene key)"
+        },
+        {
+          "name": "step_width",
+          "type": "float",
+          "doc": "0.14 m between the sole centres' paths"
+        },
+        {
+          "name": "flat_start",
+          "type": "float",
+          "doc": "0.16: share of stance at which the heel rocker ends (not a scene key)"
+        },
+        {
+          "name": "heel_off",
+          "type": "float",
+          "doc": "0.5: share of stance at which the toe rocker starts (not a scene key)"
+        },
+        {
+          "name": "strike_angle",
+          "type": "float",
+          "doc": "0.26 rad: sole pitch at heel strike at reference_speed; scene degrees"
+        },
+        {
+          "name": "toe_angle",
+          "type": "float",
+          "doc": "1.05 rad: sole pitch at toe-off at reference_speed; scene degrees"
+        },
+        {
+          "name": "swing_lift",
+          "type": "float",
+          "doc": "0.03 m: extra ankle arc"
+        },
+        {
+          "name": "swing_clearance",
+          "type": "float",
+          "doc": "0.025 m: least gap between the swinging sole and the ground"
+        },
+        {
+          "name": "swing_level",
+          "type": "float",
+          "doc": "0.6: share of the swing by which the sole has turned to its landing pitch (not a scene key)"
+        },
+        {
+          "name": "replan_until",
+          "type": "float",
+          "doc": "0.6: share of the swing during which the landing is still replanned (not a scene key)"
+        },
+        {
+          "name": "max_heel_rise",
+          "type": "float",
+          "doc": "1.4 rad: most the toe rocker pitches the sole (not a scene key)"
+        },
+        {
+          "name": "heel_drop_rate",
+          "type": "float",
+          "doc": "2.5 rad/s: how fast a heel raised beyond the stride's pitch comes down (not a scene key)"
+        },
+        {
+          "name": "ankle_margin",
+          "type": "float",
+          "doc": "0.035 rad: the heel rises when the ankle is this close to its dorsiflexion stop (not a scene key)"
+        },
+        {
+          "name": "knee_follow",
+          "type": "float",
+          "doc": "0.5: in a turn the knee points this share of the way from the pelvis' forward to the foot's (not a scene key)"
+        },
+        {
+          "name": "knee_out",
+          "type": "float",
+          "doc": "0.5: the knee points this share of the way from the rest forward to the foot's toes"
+        },
+        {
+          "name": "ankle_roll_extra",
+          "type": "float",
+          "doc": "0 rad: added to the ankles' IK swing limit about the foot's long axis; scene degrees"
+        },
+        {
+          "name": "ankle_yaw_extra",
+          "type": "float",
+          "doc": "0 rad: added to the ankles' IK swing limit about the sole normal; scene degrees"
+        },
+        {
+          "name": "yield_limits",
+          "type": "bool",
+          "doc": "true: a leg (or arm) whose limits make it miss its print solves again without them"
+        },
+        {
+          "name": "leg_extension",
+          "type": "float",
+          "doc": "0.992: share of thigh + shank a leg stretches to"
+        },
+        {
+          "name": "hip_height",
+          "type": "float",
+          "doc": "1: hips over the ankles in mid stance, as a share of that reach"
+        },
+        {
+          "name": "bob",
+          "type": "float",
+          "doc": "0.035 m: hip sink at each double support at reference_speed (not a scene key)"
+        },
+        {
+          "name": "crouch_time",
+          "type": "float",
+          "doc": "0.35 s: how fast the hips settle to the crouch the last step needed (not a scene key)"
+        },
+        {
+          "name": "pelvis_yaw",
+          "type": "float",
+          "doc": "0.07 rad amplitude (not a scene key)"
+        },
+        {
+          "name": "pelvis_list",
+          "type": "float",
+          "doc": "0.035 rad amplitude (not a scene key)"
+        },
+        {
+          "name": "counter_rotation",
+          "type": "float",
+          "doc": "0.6: shoulders turn against the pelvis by this share of its yaw (not a scene key)"
+        },
+        {
+          "name": "lean",
+          "type": "float",
+          "doc": "0.035 rad trunk pitch at reference_speed (not a scene key)"
+        },
+        {
+          "name": "lean_slope_gain",
+          "type": "float",
+          "doc": "0.5: trunk pitch per radian of slope along the heading"
+        },
+        {
+          "name": "arm_swing",
+          "type": "float",
+          "doc": "0.32 rad (not a scene key)"
+        },
+        {
+          "name": "arm_bias",
+          "type": "float",
+          "doc": "0.05 rad (not a scene key)"
+        },
+        {
+          "name": "elbow",
+          "type": "float",
+          "doc": "0.17 rad (not a scene key)"
+        },
+        {
+          "name": "elbow_swing",
+          "type": "float",
+          "doc": "0.2 rad (not a scene key)"
+        },
+        {
+          "name": "acceleration",
+          "type": "float",
+          "doc": "1 m/s2 speeding up"
+        },
+        {
+          "name": "turn_rate",
+          "type": "float",
+          "doc": "0.7 rad/s"
+        },
+        {
+          "name": "min_speed",
+          "type": "float",
+          "doc": "0.05 m/s: below it the walker stands (not a scene key)"
+        },
+        {
+          "name": "slope_slowdown",
+          "type": "float",
+          "doc": "1.5: speed walked = command * exp(-slope_slowdown * |tan slope|)"
+        },
+        {
+          "name": "slope_speed_floor",
+          "type": "float",
+          "doc": "0.25: ... and no less than this share of the command"
+        },
+        {
+          "name": "step_rise",
+          "type": "float",
+          "doc": "0.35 m: ... but slow enough that a step climbs or drops no more than this (0: no cap)"
+        },
+        {
+          "name": "look_ahead",
+          "type": "float",
+          "doc": "0.8 m ahead of the walker where a steeper slope already slows it (not a scene key)"
+        },
+        {
+          "name": "braking",
+          "type": "float",
+          "doc": "2.5 m/s2 slowing down (not a scene key)"
+        },
+        {
+          "name": "max_print_rise",
+          "type": "float",
+          "doc": "0.5 m between a landing and the other foot's print: the step shortens to keep it (not a scene key)"
+        },
+        {
+          "name": "max_print_tilt",
+          "type": "float",
+          "doc": "1.31 rad (75 degrees): steeper ground is stood on at this tilt (not a scene key)"
+        },
+        {
+          "name": "balance_iterations",
+          "type": "int",
+          "doc": "8 (not a scene key)"
+        },
+        {
+          "name": "balance_tolerance",
+          "type": "float",
+          "doc": "3e-4 m (not a scene key)"
+        },
+        {
+          "name": "velocity_smoothing",
+          "type": "float",
+          "doc": "0.08 s: centre of mass velocity filter (not a scene key)"
+        },
+        {
+          "name": "scramble",
+          "type": "bool",
+          "doc": "false: on steep ground the trunk comes down and the hands take holds"
+        },
+        {
+          "name": "scramble_from",
+          "type": "float",
+          "doc": "0.35 rad (20 degrees): slope where the trunk starts coming down; scene degrees"
+        },
+        {
+          "name": "scramble_full",
+          "type": "float",
+          "doc": "0.87 rad (50 degrees): slope where it is fully down; scene degrees"
+        },
+        {
+          "name": "scramble_crouch",
+          "type": "float",
+          "doc": "0.15: hips come down by this share of the legs' reach at full scramble"
+        },
+        {
+          "name": "scramble_shoulder",
+          "type": "float",
+          "doc": "0.3 m: trunk tilts until the shoulders are this far from the ground"
+        },
+        {
+          "name": "scramble_lean",
+          "type": "float",
+          "doc": "1.5 rad: most trunk tilt; scene degrees"
+        },
+        {
+          "name": "scramble_past",
+          "type": "float",
+          "doc": "0.5 rad: no further than this past lying along the slope (not a scene key)"
+        },
+        {
+          "name": "scramble_forward",
+          "type": "float",
+          "doc": "0.45 m: most the centre of mass target moves up the slope (not a scene key)"
+        },
+        {
+          "name": "scramble_spine",
+          "type": "float",
+          "doc": "0.42 rad each of the two spine joints bends for the tilt; the pelvis tips for the rest (not a scene key)"
+        },
+        {
+          "name": "hand_plant_reach",
+          "type": "float",
+          "doc": "0.86: a hold no further from the shoulder than this share of the arm (not a scene key)"
+        },
+        {
+          "name": "hand_reach",
+          "type": "float",
+          "doc": "0.97: a hold is kept until the arm stretches to this share (not a scene key)"
+        },
+        {
+          "name": "hand_behind",
+          "type": "float",
+          "doc": "0.12 m behind the shoulder from where a hand moves on (not a scene key)"
+        },
+        {
+          "name": "hand_over",
+          "type": "float",
+          "doc": "0.35 rad outside its limits from where a hand moves on (not a scene key)"
+        },
+        {
+          "name": "hand_hold",
+          "type": "float",
+          "doc": "0.4 s held before a hand may move on (not a scene key)"
+        },
+        {
+          "name": "hand_time",
+          "type": "float",
+          "doc": "0.3 s to reach a hold or go back to the swing"
+        },
+        {
+          "name": "hand_lift",
+          "type": "float",
+          "doc": "0.05 m off the ground on the way (not a scene key)"
+        },
+        {
+          "name": "hand_max_tilt",
+          "type": "float",
+          "doc": "1.48 rad (85 degrees): steeper ground is held at this tilt (not a scene key)"
+        },
+        {
+          "name": "trunk_reach",
+          "type": "float",
+          "doc": "0.35 rad: most further trunk lean so that a planted hand stays in reach; scene degrees"
+        },
+        {
+          "name": "trunk_return",
+          "type": "float",
+          "doc": "0.4 s for that lean to go once no hand asks for it (not a scene key)"
+        },
+        {
+          "name": "hand_support",
+          "type": "float",
+          "doc": "0.1: centre of mass target moves this share of the way to each planted palm"
+        }
+      ],
+      "notes": "On the rig entity. The scene loader reads only the keys marked as scene keys (unknown keys are errors) and converts the angle keys from degrees; the other fields keep their defaults. gaitRig() get_or_emplaces the defaults when the scene has none. ankle_roll_extra / ankle_yaw_extra are applied once, when GaitFootIK sets up the legs."
+    },
+    {
+      "name": "GaitState",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "scene_name": null,
+      "summary": "The kinematic walk's running state: clock, followed command, laws of the tick, both feet (FootState) and, scrambling, both hands (HandState).",
+      "fields": [
+        {
+          "name": "started, feet_ready",
+          "type": "bool",
+          "doc": "GaitBase set up the gait; GaitFootIK set up the feet and their chains"
+        },
+        {
+          "name": "time",
+          "type": "double",
+          "doc": "seconds since the start"
+        },
+        {
+          "name": "phase",
+          "type": "float",
+          "doc": "stride phase 0..1, 0 at the left heel strike; footPhase(i) adds 0.5 for the right"
+        },
+        {
+          "name": "speed, heading",
+          "type": "float",
+          "doc": "the command followed at the allowed rates, slowed by the slope"
+        },
+        {
+          "name": "wanted_speed",
+          "type": "float",
+          "doc": "what speed is heading for"
+        },
+        {
+          "name": "moving",
+          "type": "bool",
+          "doc": "command or speed over min_speed"
+        },
+        {
+          "name": "centre",
+          "type": "glm::vec3",
+          "doc": "the walker's reference point on the ground"
+        },
+        {
+          "name": "ground_version",
+          "type": "uint64_t",
+          "doc": "GroundField::version the prints were fitted on"
+        },
+        {
+          "name": "leg_length, reach, fold",
+          "type": "float",
+          "doc": "hip to sole; longest and shortest hip to ankle distance"
+        },
+        {
+          "name": "step_length, stride_time, stance_share, amplitude",
+          "type": "float",
+          "doc": "this tick's gait laws"
+        },
+        {
+          "name": "omega",
+          "type": "float",
+          "doc": "sqrt(g / centre of mass height)"
+        },
+        {
+          "name": "capture_offset",
+          "type": "float",
+          "doc": "the heel lands this far behind the extrapolated centre of mass"
+        },
+        {
+          "name": "sway",
+          "type": "float",
+          "doc": "lateral offset of the centre of mass target along the walker's right"
+        },
+        {
+          "name": "slope_pitch, slope_roll",
+          "type": "float",
+          "doc": "ground along and across the heading (filtered, 0.3 s)"
+        },
+        {
+          "name": "steepness",
+          "type": "float",
+          "doc": "tan of the steepest slope under or just ahead"
+        },
+        {
+          "name": "lean",
+          "type": "float",
+          "doc": "trunk pitch (filtered)"
+        },
+        {
+          "name": "hip_centre",
+          "type": "glm::vec3",
+          "doc": "between the hip joints, before GaitBalance"
+        },
+        {
+          "name": "pivot",
+          "type": "glm::vec3",
+          "doc": "the same point in the pelvis frame"
+        },
+        {
+          "name": "com_target",
+          "type": "glm::vec2",
+          "doc": "x, z target of the centre of mass"
+        },
+        {
+          "name": "foot",
+          "type": "std::array<FootState, 2>",
+          "doc": "left, right: geometry, chain and target entities, stance, contact, current and next Footprint, rocker angles, reliefs, lift, segment pose, knee pole"
+        },
+        {
+          "name": "hands_ready",
+          "type": "bool",
+          "doc": "GaitHandIK set up the arms"
+        },
+        {
+          "name": "hand",
+          "type": "std::array<HandState, 2>",
+          "doc": "left, right: geometry, chain and target entities, contact (Free, Reaching, Planted, Releasing), prints, t, grip, held, wait, deficit, segment pose, elbow pole"
+        },
+        {
+          "name": "low",
+          "type": "float",
+          "doc": "0 upright, 1 as low as the steepest ground brings the trunk"
+        },
+        {
+          "name": "tilt",
+          "type": "glm::vec2",
+          "doc": "radians the pelvis and trunk tilt toward the slope (along heading, to the right)"
+        },
+        {
+          "name": "forward",
+          "type": "float",
+          "doc": "m the centre of mass target moves up the slope at low = 1"
+        },
+        {
+          "name": "shoulder_gap",
+          "type": "float",
+          "doc": "m from the shoulders to the ground"
+        },
+        {
+          "name": "uphill",
+          "type": "glm::vec3",
+          "doc": "horizontal unit vector up the slope, zero on level ground"
+        },
+        {
+          "name": "trunk_reach",
+          "type": "glm::vec3",
+          "doc": "the trunk's lean for the hands, a world rotation vector (GaitBalance)"
+        }
+      ],
+      "notes": "On the rig entity; get_or_emplaced by every gait system. Written by GaitBase (clock, laws, scrambling), GaitFootIK (feet), GaitHandIK (hands), GaitBalance (trunk_reach, hand deficits and releases). GaitRoutes replaces it with a fresh one (and destroys the leg chain and target entities) to start a new route. Read by GaitChecks and the GaitView viewer system."
+    },
+    {
+      "name": "BalanceState",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "scene_name": null,
+      "summary": "What GaitBalance found: the balanced centre of mass, its velocity and extrapolation, the hip crouch and lift, the support hull and capture measures.",
+      "fields": [
+        {
+          "name": "valid",
+          "type": "bool",
+          "doc": "filled at least once"
+        },
+        {
+          "name": "com, velocity",
+          "type": "glm::vec3",
+          "doc": "centre of mass of the solved pose and its filtered velocity"
+        },
+        {
+          "name": "xcom",
+          "type": "glm::vec3",
+          "doc": "extrapolated centre of mass on the ground: com + velocity / omega"
+        },
+        {
+          "name": "ground",
+          "type": "float",
+          "doc": "height of the ground under the centre of mass"
+        },
+        {
+          "name": "lead",
+          "type": "float",
+          "doc": "m xcom is ahead of the reference point (GaitFootIK plans landings with it)"
+        },
+        {
+          "name": "error",
+          "type": "float",
+          "doc": "m left between the centre of mass and its target"
+        },
+        {
+          "name": "iterations",
+          "type": "int",
+          "doc": "balance passes this tick"
+        },
+        {
+          "name": "crouch",
+          "type": "float",
+          "doc": "m the hips sit under their nominal height"
+        },
+        {
+          "name": "bias",
+          "type": "float",
+          "doc": "m of crouch held through the stride"
+        },
+        {
+          "name": "deficit, wanted",
+          "type": "float",
+          "doc": "most reach this step lacked so far; what bias settles to"
+        },
+        {
+          "name": "lift",
+          "type": "float",
+          "doc": "m the hips are held up so the knees do not fold past their stop (scrambling)"
+        },
+        {
+          "name": "lift_room, lift_room_step",
+          "type": "float",
+          "doc": "least reach left over the hips in the last step, and in this one so far"
+        },
+        {
+          "name": "offset",
+          "type": "glm::vec3",
+          "doc": "where the hips ended, from where GaitBase put them (read by GaitBase, GaitFootIK, GaitHandIK on the next tick)"
+        },
+        {
+          "name": "support",
+          "type": "std::vector<glm::vec2>",
+          "doc": "convex hull (x, z) of the soles' last and next prints and the planted palms"
+        },
+        {
+          "name": "outside",
+          "type": "float",
+          "doc": "m the centre of mass is outside the hull"
+        },
+        {
+          "name": "lateral_margin",
+          "type": "float",
+          "doc": "m from xcom to the stance foot's outer edge"
+        },
+        {
+          "name": "captured",
+          "type": "bool",
+          "doc": "a heel struck on this tick"
+        },
+        {
+          "name": "capture_error",
+          "type": "float",
+          "doc": "m along the heading between that heel and xcom - capture_offset"
+        }
+      ],
+      "notes": "On the rig entity; get_or_emplaced by GaitBalance. GaitRoutes removes it when it restarts the gait."
+    },
+    {
+      "name": "GaitReport",
+      "kind": "component",
+      "file": "src/logic/agents/gait.h",
+      "scene_name": null,
+      "summary": "Measures of the walk on the physics bodies: this tick's values and the worst since `settle` seconds (GaitChecks).",
+      "fields": [
+        {
+          "name": "settle",
+          "type": "double",
+          "doc": "2 s: worst values are kept from this time"
+        },
+        {
+          "name": "ticks, steps",
+          "type": "int",
+          "doc": "ticks measured; heel strikes"
+        },
+        {
+          "name": "contact_error / max_contact_error",
+          "type": "float",
+          "doc": "m between a planted sole point and the ground"
+        },
+        {
+          "name": "penetration / max_penetration",
+          "type": "float",
+          "doc": "m any sole point is under the ground"
+        },
+        {
+          "name": "slip / max_slip",
+          "type": "float",
+          "doc": "m a planted sole point moved since it was planted"
+        },
+        {
+          "name": "sole_angle / max_sole_angle",
+          "type": "float",
+          "doc": "radians between a flat sole and its footprint"
+        },
+        {
+          "name": "limit_excess / max_limit_excess",
+          "type": "float",
+          "doc": "radians outside the IK limits"
+        },
+        {
+          "name": "body_limit_excess / max_body_limit_excess",
+          "type": "float",
+          "doc": "radians outside the body file's limits"
+        },
+        {
+          "name": "worst_joint",
+          "type": "int",
+          "doc": "joint furthest outside the body file's limits"
+        },
+        {
+          "name": "ik_position / max_ik_position, ik_rotation / max_ik_rotation",
+          "type": "float",
+          "doc": "residual of the stance legs, m and radians"
+        },
+        {
+          "name": "swing_ik_position / max_swing_ik_position, swing_ik_rotation / max_swing_ik_rotation",
+          "type": "float",
+          "doc": "residual of the swing legs"
+        },
+        {
+          "name": "max_relief",
+          "type": "float",
+          "doc": "radians, most heel rise an ankle stop asked for"
+        },
+        {
+          "name": "ik_limit / max_ik_limit",
+          "type": "float",
+          "doc": "radians the IK limits took away (or would have where they yielded)"
+        },
+        {
+          "name": "yielded",
+          "type": "int",
+          "doc": "ticks on which a leg's limits gave way since settle"
+        },
+        {
+          "name": "capture_error / max_capture_error",
+          "type": "float",
+          "doc": "m between a heel strike and where the capture rule puts it"
+        },
+        {
+          "name": "max_com_error, max_outside",
+          "type": "float",
+          "doc": "worst BalanceState::error and outside"
+        },
+        {
+          "name": "min_lateral_margin",
+          "type": "float",
+          "doc": "least BalanceState::lateral_margin"
+        },
+        {
+          "name": "max_gap",
+          "type": "float",
+          "doc": "m, the least flat ground a foot stood on (Footprint::gap)"
+        },
+        {
+          "name": "mean_speed",
+          "type": "float",
+          "doc": "m/s of the centre of mass since settle"
+        },
+        {
+          "name": "planted, is_planted",
+          "type": "std::array<std::array<...,4>,2>",
+          "doc": "where each sole corner was planted"
+        },
+        {
+          "name": "settle_com, settle_time",
+          "type": "glm::vec3, double",
+          "doc": "centre of mass and time at settle (-1 before)"
+        },
+        {
+          "name": "hand_contact_error / max_..., hand_penetration / max_..., hand_slip / max_...",
+          "type": "float",
+          "doc": "the same for planted palm corners"
+        },
+        {
+          "name": "hand_ik_position / max_..., hand_ik_rotation / max_...",
+          "type": "float",
+          "doc": "residual of the arms of planted hands"
+        },
+        {
+          "name": "max_arm_limit",
+          "type": "float",
+          "doc": "radians the arms' limits took away, or gave"
+        },
+        {
+          "name": "hand_ticks, hand_holds",
+          "type": "std::array<int, 2>",
+          "doc": "ticks each palm was planted, holds it took, since settle"
+        },
+        {
+          "name": "max_low",
+          "type": "float",
+          "doc": "most GaitState::low"
+        },
+        {
+          "name": "min_hip_height",
+          "type": "float",
+          "doc": "m of the hips over the reference point, least"
+        },
+        {
+          "name": "hand_planted, hand_is_planted",
+          "type": "std::array<std::array<...,4>,2>",
+          "doc": "where each palm corner was planted"
+        }
+      ],
+      "notes": "On the rig entity; get_or_emplaced by GaitChecks. Read by tests (IK/GAIT, TW.9/10), GaitView and GaitRoutes (which resets is_planted and settle_time per route)."
+    },
+    {
+      "name": "IKChain",
+      "kind": "component",
+      "file": "src/logic/agents/ik.h",
+      "scene_name": null,
+      "summary": "A chain of a rig's joints from root to tip, each one's child the next one's parent, and the residuals of its last solve. One entity per chain.",
+      "fields": [
+        {
+          "name": "rig",
+          "type": "entt::entity",
+          "doc": "the entity with Rig and RigPose"
+        },
+        {
+          "name": "name",
+          "type": "std::string",
+          "doc": "\"left leg\", \"right arm\", ..."
+        },
+        {
+          "name": "joints",
+          "type": "std::vector<int>",
+          "doc": "joint indices root to tip; the target position is for the last joint's anchor, the rotation for its child segment"
+        },
+        {
+          "name": "pole_rest",
+          "type": "glm::vec3",
+          "doc": "where the inner joints point at the rest pose (zero: no pole)"
+        },
+        {
+          "name": "limits",
+          "type": "bool",
+          "doc": "true: clamp to the RigModel's joint limits"
+        },
+        {
+          "name": "yield",
+          "type": "bool",
+          "doc": "false: with limits, solve again without them when the tip misses by more than 0.5 mm / 0.2 degrees"
+        },
+        {
+          "name": "solved",
+          "type": "bool",
+          "doc": "solved this tick (Fabrik)"
+        },
+        {
+          "name": "iterations",
+          "type": "int",
+          "doc": "FABRIK passes"
+        },
+        {
+          "name": "position_error",
+          "type": "float",
+          "doc": "m between tip anchor and target"
+        },
+        {
+          "name": "rotation_error",
+          "type": "float",
+          "doc": "radians between tip segment and target"
+        },
+        {
+          "name": "limit_excess",
+          "type": "float",
+          "doc": "radians the limits took away, or would have (yielded), worst joint"
+        },
+        {
+          "name": "yielded",
+          "type": "bool",
+          "doc": "the limits gave way on this solve"
+        }
+      ],
+      "notes": "Created by its owner (GaitFootIK for the legs, GaitHandIK for the arms) on a fresh entity; Fabrik writes the solve fields. GaitRoutes destroys the leg chains when it restarts the gait."
+    },
+    {
+      "name": "IKTarget",
+      "kind": "component",
+      "file": "src/logic/agents/ik.h",
+      "scene_name": null,
+      "summary": "What a system wants from an IKChain. Any number per chain: among the enabled ones the highest priority wins, equal priorities blend by weight, a total weight under 1 blends the solution with the pose it started from.",
+      "fields": [
+        {
+          "name": "chain",
+          "type": "entt::entity",
+          "doc": "the IKChain entity"
+        },
+        {
+          "name": "position",
+          "type": "glm::vec3",
+          "doc": "world, of the tip joint's anchor"
+        },
+        {
+          "name": "rotation",
+          "type": "glm::quat",
+          "doc": "world, of the tip segment"
+        },
+        {
+          "name": "use_rotation",
+          "type": "bool",
+          "doc": "true"
+        },
+        {
+          "name": "pole",
+          "type": "glm::vec3",
+          "doc": "world direction; zero: the chain's rest pole carried by the root's parent"
+        },
+        {
+          "name": "weight",
+          "type": "float",
+          "doc": "1"
+        },
+        {
+          "name": "priority",
+          "type": "int",
+          "doc": "0"
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "doc": "true"
+        },
+        {
+          "name": "owner",
+          "type": "std::string",
+          "doc": "the system that updates it"
+        }
+      ],
+      "notes": "One entity per target. Created and written by GaitFootIK (owner \"GaitFootIK\") and GaitHandIK (owner \"GaitHandIK\"); read by Fabrik and GaitBalance."
+    },
+    {
+      "name": "RigPose",
+      "kind": "component",
+      "file": "src/logic/agents/rig_pose.h",
+      "scene_name": null,
+      "summary": "A rig's pose as joint angles: the pelvis segment's world pose and one rotation per joint in the joint's constraint frame (X twist, Y plane, Z normal), identity at the rest pose.",
+      "fields": [
+        {
+          "name": "root_position",
+          "type": "glm::vec3",
+          "doc": "pelvis segment, world"
+        },
+        {
+          "name": "root_rotation",
+          "type": "glm::quat",
+          "doc": "pelvis segment, world"
+        },
+        {
+          "name": "joint",
+          "type": "std::vector<glm::quat>",
+          "doc": "one per joint of the body file"
+        },
+        {
+          "name": "teleport",
+          "type": "bool",
+          "doc": "true: the next RigPoseApply sets the bodies instead of moving them"
+        }
+      ],
+      "notes": "On the rig entity (the one with HumanBotSpawn), emplaced at the body file's spawn pose by ensureRig. GaitBase writes pelvis, trunk, head and arms; GaitBalance the hips' position and the spine; Fabrik the IK chains; RigPoseApply puts it on the bodies."
+    },
+    {
+      "name": "Rig",
+      "kind": "component",
+      "file": "src/logic/agents/rig_pose.h",
+      "scene_name": null,
+      "summary": "The rig of a world: a shared RigModel (kinematic tree of the HumanBot's body file, without Jolt: forward kinematics, joint conversions, limits, centre of mass).",
+      "fields": [
+        {
+          "name": "model",
+          "type": "std::shared_ptr<RigModel>",
+          "doc": "segments, joints (parents-first order), constraint frames, anchors, IK limits (limits, may be enlarged) and body_limits, mass fractions"
+        }
+      ],
+      "notes": "Emplaced by ensureRig() on the first HumanBotSpawn entity once the HumanBot context variable has a body (AgentFactory must run first in the fixed list); called by every gait system, Fabrik and GaitRoutes. GaitFootIK enlarges the ankles' IK limits on the model."
+    },
+    {
+      "name": "GroundField",
+      "kind": "context",
+      "file": "src/logic/agents/ground_field.h",
+      "scene_name": null,
+      "summary": "The ground as a density function and surface queries (density, below, top, height), what the kinematic walk plants its feet on with no collider. Context variable std::shared_ptr<GroundField>.",
+      "fields": [
+        {
+          "name": "density(p)",
+          "type": "float",
+          "doc": "> 0 inside the ground"
+        },
+        {
+          "name": "below(from, distance)",
+          "type": "std::optional<Hit>",
+          "doc": "first surface straight below `from` within `distance`: point and normal"
+        },
+        {
+          "name": "top(x, z)",
+          "type": "std::optional<Hit>",
+          "doc": "highest surface at (x, z)"
+        },
+        {
+          "name": "height(x, z, from_y, fallback)",
+          "type": "float",
+          "doc": "surface height looking down 64 m from from_y"
+        },
+        {
+          "name": "version",
+          "type": "uint64_t",
+          "doc": "counts changes of the ground (PlaneField::setTilt): planted feet are refitted"
+        }
+      ],
+      "notes": "Implementations: PlaneField (tilted plane: pitch about +x, roll about +z, degrees) and TerrainField (marching cubes of the TerrainGenerator samples on blocks of 4^3 cubes, meshed on first use, cache of 4096 blocks; the same triangles the renderer and colliders use). Set in preinit by GroundPlane or GroundTerrain (insert_or_assign); groundField() emplaces a level PlaneField at y = 0 when none was made. Also read (ctx().find) by HumanBot (heights), WalkRoutes/GaitRoutes, the animal gait, herds, steering, AnimalLineup, and the viewers (GaitView changes the plane's tilt live)."
+    }
+  ]
+}
