@@ -63,4 +63,4 @@ After `WorldStepper` (this frame's poses), before `VRControl` (which places the 
 
 ## Tests
 
-`tests/onnx/vr_roller.cpp`: SR.18 (order and params in the scene, lean variables reach it). `leanSpeed` and `steerSphere` are covered in `tests/unit/sphere_roller.cpp`. Not run in a headset.
+`tests/onnx/vr_roller.cpp`: SR.18 (order and params in the scene, lean variables reach it). `leanSpeed` is covered in `tests/unit/sphere_roller.cpp`; SR.19 and SR.20 drive the shipped policy through `steerSphere` with player-like commands. Not run in a headset.
