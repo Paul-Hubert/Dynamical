@@ -1,0 +1,156 @@
+{
+  "name": "AnimalLineup",
+  "kind": "system",
+  "class": "AnimalLineupSys",
+  "sources": [
+    "src/logic/animals/animal_lineup.h:40",
+    "src/logic/animals/animal_lineup.cpp:19",
+    "src/logic/animals/animal_lineup.cpp:67",
+    "src/logic/animals/animal_lineup.cpp:164",
+    "src/logic/animals/animal_lineup.cpp:189"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "species",
+      "type": "string[]",
+      "default": "all the library",
+      "description": "library ids to show"
+    },
+    {
+      "name": "origin",
+      "type": "[x, z]",
+      "default": "most level ground within 400 m, + 7 m in z",
+      "description": "middle of the first row"
+    },
+    {
+      "name": "camera",
+      "type": "bool",
+      "default": "true",
+      "description": "puts the desktop camera 8 m in front of the first row, 3 m up"
+    },
+    {
+      "name": "per_row",
+      "type": "int",
+      "default": "10",
+      "description": "animals per row (at least 1)"
+    },
+    {
+      "name": "gap",
+      "type": "float",
+      "default": "1",
+      "description": "metres between two animals and between rows"
+    },
+    {
+      "name": "clips",
+      "type": "string",
+      "default": "all",
+      "description": "`all` (each clip in turn), a kind (`walk`, `idle`, `run`, `eat`, `rest`, `trot`, `other`), a clip name, or `none` (bind pose: no clip matches)"
+    },
+    {
+      "name": "seconds",
+      "type": "float",
+      "default": "4",
+      "description": "how long a looping clip is held (rounded to whole cycles)"
+    },
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "180",
+      "description": "degrees about +Y; 180 faces +Z, toward the camera"
+    }
+  ],
+  "summary": "Lays the animals of the library out in rows on the ground, smallest in front, each cycling through its clips (scene `animals_test`).",
+  "functionality": "A viewer for the animal library.\n\n**init** (src/logic/animals/animal_lineup.cpp:67). The species are the `species` ids (unknown ones warned and skipped) or every entry of the library. The ground is the context's `GroundField`, else a `TerrainField` over the `TerrainGenerator`; without an `origin` the origin is `levelGround(generator, (12, 14)) + (0, 7)` and is logged. With `camera` the `Camera` is put at the origin + 8 m in z, 3 m over the ground, yaw 0, pitch -0.25. Species are sorted by `max(length, height)` (small first) and laid out in rows of `per_row` going toward -Z; each animal takes `max(width, 0.3 length) + gap` of the row, a row is as deep as its longest animal. Each animal's species is loaded; its position is put on the ground (`ground->top`, else the generator's surface height) and lifted by `-min.y` when its feet are near y = 0. One entity per animal: `Transform` (yaw `yaw`), `Animal` (species) and `AnimalShow` with the clip list: every clip that matches `clips` (all, the kind, or the name), with the species' plain role clip of that kind moved first. Each animal is logged with its position, height and clip count.\n\n**tick** (src/logic/animals/animal_lineup.cpp:164). For each `Animal` + `AnimalShow` with clips: `left -= dt`; when it runs out (or no clip has started), the next clip of the list is played (`Animal::play(clip, 0.25)`, `rate = 1`) and held for a whole number of cycles closest to `seconds` when it loops, or its duration + 0.5 s when it does not.",
+  "lifecycle": {
+    "preinit": "Creates the `Animal`, `AnimalPose`, `AnimalShow`, `Transform` storages (src/logic/animals/animal_lineup.cpp:60).",
+    "init": "Chooses species and origin, moves the camera, creates one entity per animal in rows (src/logic/animals/animal_lineup.cpp:67).",
+    "tick": "Advances each animal's show to its next clip when the current one has been held long enough (src/logic/animals/animal_lineup.cpp:164)."
+  },
+  "expected_behavior": [
+    "One entity per selected species whose files load, on the ground, smallest animals in the first row (nearest the camera).",
+    "Each animal cycles through its matching clips forever; with `clips=none` (or no match) it stays in the bind pose.",
+    "Positions are deterministic for a library and a terrain seed (the origin search is deterministic)."
+  ],
+  "ordering": "Before `AnimalAnimation` (it calls `Animal::play`). After `PlayerControl` so the camera move at init is not overwritten. Scene: `animals_test`.",
+  "components": [
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "position on the ground and yaw at init"
+    },
+    {
+      "name": "Animal",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "view"
+      ],
+      "notes": "emplaced with `species`; each tick reads `clip`, `species` and calls `play()`, sets `rate`"
+    },
+    {
+      "name": "AnimalShow",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "view"
+      ],
+      "notes": "clip list, index and time left"
+    },
+    {
+      "name": "AnimalPose",
+      "access": "read",
+      "ops": [],
+      "notes": "storage created in preinit only"
+    }
+  ],
+  "context": [
+    {
+      "name": "AnimalLibrary",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache"
+    },
+    {
+      "name": "Camera",
+      "access": "write",
+      "ops": [
+        "find"
+      ],
+      "notes": "position, yaw and pitch set at init when `camera`"
+    },
+    {
+      "name": "GroundField",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`std::shared_ptr<GroundField>`: heights of the animals"
+    },
+    {
+      "name": "TerrainGenerator",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`std::shared_ptr<TerrainGenerator>`: `levelGround`, fallback heights and `TerrainField`"
+    }
+  ],
+  "side_effects": [
+    "Creates one entity per animal at init (never destroyed)",
+    "Loads every selected species' files at init",
+    "Logs the origin and each animal's position; warns about unknown ids",
+    "Moves the desktop camera"
+  ],
+  "tests": [],
+  "docs": [
+    "docs/animals.md#engine"
+  ]
+}

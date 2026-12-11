@@ -1,0 +1,53 @@
+{
+  "name": "HerdStats",
+  "kind": "context",
+  "header": "src/logic/animals/herd.h:79",
+  "registered_as": "",
+  "summary": "Context variable written by `Herds` every tick: counts of herds and animals and a `HerdInfo` per herd.",
+  "description": "`HerdInfo` (src/logic/animals/herd.h:69): `cell` (the world cell of the herd), `kind` (name of its kind), `centre` (mean of its animals' positions on the ground, world m), `extent` (radius around the centre holding them, m), `animals`, `travelling`.",
+  "fields": [
+    {
+      "name": "herds",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "herds alive"
+    },
+    {
+      "name": "animals",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "members"
+    },
+    {
+      "name": "moving",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "members walking"
+    },
+    {
+      "name": "travelling",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "herds on their way to another place"
+    },
+    {
+      "name": "list",
+      "type": "std::vector<HerdInfo>",
+      "default": "empty",
+      "description": "one per herd"
+    }
+  ],
+  "lifecycle": "Emplaced by `Herds` in preinit, reset and filled every tick.",
+  "other_accessors": [
+    {
+      "where": "src/view/systems/debug_menu.cpp:217",
+      "access": "read",
+      "notes": "herd counts in the Animals section"
+    },
+    {
+      "where": "src/view/camera_walk.cpp:275",
+      "access": "read",
+      "notes": "`CameraWalk` turns toward the nearest herd"
+    }
+  ]
+}

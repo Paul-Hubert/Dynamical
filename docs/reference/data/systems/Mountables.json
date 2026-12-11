@@ -1,0 +1,165 @@
+{
+  "name": "Mountables",
+  "kind": "system",
+  "class": "MountablesSys",
+  "sources": [
+    "src/logic/player/mount.h:82",
+    "src/logic/player/mount.cpp:65"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "species",
+      "type": "string | [string]",
+      "default": "[\"horse\"]",
+      "description": "ids of the library's species that can be ridden"
+    },
+    {
+      "name": "range",
+      "type": "float",
+      "default": "40",
+      "description": "metres: a Mountable within this distance of a Rider (or ridden) gets its kinematic collider"
+    },
+    {
+      "name": "walk",
+      "type": "float",
+      "default": "2",
+      "description": "walk speed asked of a kinematic animal = this x its walk clip's speed"
+    },
+    {
+      "name": "run",
+      "type": "float",
+      "default": "2.4",
+      "description": "run speed = this x its run (or trot) clip's speed, at least 1.6 x the walk speed"
+    }
+  ],
+  "summary": "Gives the animals of the listed species a `Mountable` measured once per species on its skin (saddle, carrying joint, trunk box, speeds), and a kinematic collider body while a rider is around.",
+  "functionality": "**Measuring a species** (`shape()`, src/logic/player/mount.cpp:95, cached per species index): loads the skinned geometry from the animal library (`AnimalLibrary::loadGeometry`; a failure logs a warning and the species is not mountable). The hips are taken from `analyseGait` on its walk clip when valid (and at least 10 % of the length apart), else +-0.2 length around the middle. The saddle's z is 60 % of the way from the hind to the fore hips; its height is the highest skin vertex within a band (6 % of the length) and near the spine (30 % of the width), or 0.75 x height if implausible. The joint with the largest skin weight over the top of that band is the one that carries the saddle (`joint`, `joint_local` = saddle in its bind frame). The trunk box spans the hips +-10 % of the length, its half width the widest skin in the band, its centre at 0.74 x saddle height. Speeds: `walk x` walk clip speed (or 0.6 x length), `run x` run (or trot) clip speed, at least 1.6 x walk. Logs the result.\n\n**Each frame** (src/logic/player/mount.cpp:171):\n\n1. `Animal` entities without `Mountable` or `AnimalSkin` whose species id is listed get the species' `Mountable`. `AnimalBotProxy` entities of a listed species get it too, with the joint dropped if the proxy has no `AnimalPose`, and the speeds of its policy (`walk_speed`, max(`top_speed`, walk)).\n2. For every `Mountable` + `Transform`: near = ridden, or within `range` of any `Rider`'s `Transform`. A near one without a collider gets a new entity with `Transform`, `MountCollider{mount}`, `Ungrabbable` and a kinematic box `RigidBody` (half extents x the animal's scale, friction 0.4); a far one's collider entity is destroyed.\n3. Collider transforms are set to the animal's trunk centre and rotation (the kinematic body follows its Transform).\n\nAn `on_destroy<Mountable>` listener destroys the collider entity.",
+  "lifecycle": {
+    "preinit": "Creates the storages it uses; connects on_destroy<Mountable>.",
+    "tick": "Adds Mountables, makes / drops / moves collider entities.",
+    "finish": "Disconnects on_destroy<Mountable>."
+  },
+  "expected_behavior": [
+    "Every Animal of a listed species (not an AnimalSkin) and every matching AnimalBotProxy gets a Mountable on the first frame its shape can be measured.",
+    "A Mountable has a collider entity iff it is ridden or a Rider is within range.",
+    "Collider entities carry MountCollider, Ungrabbable and a kinematic RigidBody and are destroyed with their Mountable.",
+    "Species whose geometry cannot be loaded are never retried (wanted = 0)."
+  ],
+  "ordering": "After `AnimalAnimation` and `AnimalGait` (pose of the frame) and the spawners / `AnimalBotSteer` (Animal / proxy entities), before `RigidBody` (bodies of new colliders) and `Physics`. Used by `player_horse`, `player_deer`.",
+  "components": [
+    {
+      "name": "Animal",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "species"
+    },
+    {
+      "name": "AnimalBotProxy",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "species, walk_speed, top_speed"
+    },
+    {
+      "name": "AnimalSkin",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "exclude filter: a ragdoll's drawn skin is not mountable"
+    },
+    {
+      "name": "AnimalPose",
+      "access": "read",
+      "ops": [
+        "all_of"
+      ],
+      "notes": "whether a proxy has a skeleton"
+    },
+    {
+      "name": "Mountable",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "emplace",
+        "get",
+        "on_destroy"
+      ],
+      "notes": "emplaced; rider read; collider written"
+    },
+    {
+      "name": "Rider",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "positions of the riders"
+    },
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get",
+        "emplace"
+      ],
+      "notes": "animal transforms read; collider transforms emplaced and written"
+    },
+    {
+      "name": "MountCollider",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "collider entities"
+    },
+    {
+      "name": "Ungrabbable",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "on collider entities"
+    },
+    {
+      "name": "RigidBody",
+      "access": "write",
+      "ops": [
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "kinematic box of the collider"
+    }
+  ],
+  "context": [
+    {
+      "name": "AnimalLibrary",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`animalLibrary(reg)`: emplaced and loaded from disk if missing; entries, species, directory"
+    }
+  ],
+  "side_effects": [
+    "Reads the skinned geometry of each listed species from resources/animals (once)",
+    "Creates and destroys collider entities",
+    "Logs a line per measured species, warnings on load failure"
+  ],
+  "tests": [
+    "MOUNT.* tests/unit/mount.cpp (uses a Mountable without the library)",
+    "HERD.2 tests/unit/animals.cpp"
+  ],
+  "docs": [
+    "docs/players.md",
+    "docs/animals.md"
+  ]
+}

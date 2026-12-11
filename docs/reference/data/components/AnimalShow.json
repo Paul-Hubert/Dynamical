@@ -1,0 +1,30 @@
+{
+  "name": "AnimalShow",
+  "kind": "component",
+  "header": "src/logic/animals/animal_lineup.h:24",
+  "registered_as": "",
+  "summary": "On an animal of the lineup (scene `animals_test`): the clips it plays one after the other.",
+  "description": "`AnimalLineup` builds the list at init from its `clips` param (the plain role clip of the asked kind first) and each tick, when `left` runs out, plays the next one: a looping clip is held a whole number of cycles near `seconds`, a one-shot clip its duration + 0.5 s.",
+  "fields": [
+    {
+      "name": "clips",
+      "type": "std::vector<int>",
+      "default": "empty",
+      "description": "clip indices of the species; empty: the bind pose"
+    },
+    {
+      "name": "at",
+      "type": "size_t",
+      "default": "0",
+      "description": "index of the current clip in `clips`"
+    },
+    {
+      "name": "left",
+      "type": "float",
+      "default": "0",
+      "description": "seconds of the current clip left"
+    }
+  ],
+  "lifecycle": "Emplaced by `AnimalLineup` at init next to `Transform` and `Animal`; lives as long as the entity.",
+  "other_accessors": []
+}

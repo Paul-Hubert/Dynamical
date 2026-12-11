@@ -1,0 +1,42 @@
+{
+  "name": "HerdAnimal",
+  "kind": "component",
+  "header": "src/logic/animals/herd.h:61",
+  "registered_as": "",
+  "summary": "On each animal of a herd: which herd kind and cell it belongs to, whether it is walking and how fast.",
+  "description": "Written by `Herds` for whoever looks at the animals. While a member is steered (`AnimalSteer` / `SteeredWalk`), `moving` is false and `speed` 0.",
+  "fields": [
+    {
+      "name": "herd",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "index of its herd's kind in `HerdDefinition::kinds`"
+    },
+    {
+      "name": "cell",
+      "type": "glm::ivec2",
+      "default": "0",
+      "description": "the world cell its herd is anchored to"
+    },
+    {
+      "name": "moving",
+      "type": "bool",
+      "default": "false",
+      "description": "walking toward its place in the herd"
+    },
+    {
+      "name": "speed",
+      "type": "float",
+      "default": "0",
+      "description": "m/s over the ground"
+    }
+  ],
+  "lifecycle": "Emplaced by `Herds` when a herd spawns; destroyed with the entity when the herd despawns, or removed alone when the member is steered at that time (it outlives its herd).",
+  "other_accessors": [
+    {
+      "where": "src/logic/animals/steer.cpp:75",
+      "access": "read",
+      "notes": "`SteeredWalk` checks whether a steered animal belongs to a herd"
+    }
+  ]
+}

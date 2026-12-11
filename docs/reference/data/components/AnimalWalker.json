@@ -1,0 +1,77 @@
+{
+  "name": "AnimalWalker",
+  "kind": "component",
+  "header": "src/logic/animals/gait_scene.h:21",
+  "registered_as": "",
+  "summary": "An animal that walks a path of its own (straight, circle, figure of eight, weave, or free), moved over the ground by `stepWalker`.",
+  "description": "`stepWalker(walker, transform, length, sole, ground, dt)` (src/logic/animals/gait_scene.cpp:52) turns the yaw by `walkerCurvature` x distance, moves along the heading at `speed`, sets the height to the mean of the ground under the animal and 0.3 lengths ahead and behind, the pitch to the slope between them (eased), and writes the `Transform`. `walkerCurvature` (src/logic/animals/gait_scene.cpp:39): Straight 0, Circle 1/r, Eight +1/r then -1/r every 2 pi r metres, Weave sin(travelled / 1.5 r) / r, Free `turn`. Also embedded in `SteeredWalk` (Free path) and `GaitWalk`.",
+  "fields": [
+    {
+      "name": "path",
+      "type": "AnimalWalker::Path",
+      "default": "Circle",
+      "description": "Straight, Circle, Eight, Weave, Free (turn set by whoever drives it)"
+    },
+    {
+      "name": "speed",
+      "type": "float",
+      "default": "1",
+      "description": "m/s"
+    },
+    {
+      "name": "radius",
+      "type": "float",
+      "default": "4",
+      "description": "metres: of the circle, of each loop of the eight, of the bends of the weave"
+    },
+    {
+      "name": "turn",
+      "type": "float",
+      "default": "0",
+      "description": "radians per metre, to the left (Free)"
+    },
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "0",
+      "description": "heading, radians about +Y (0 looks down -Z); taken from the Transform on the first step"
+    },
+    {
+      "name": "travelled",
+      "type": "float",
+      "default": "0",
+      "description": "metres"
+    },
+    {
+      "name": "height",
+      "type": "float",
+      "default": "0",
+      "description": "ground height under the animal (world y)"
+    },
+    {
+      "name": "pitch",
+      "type": "float",
+      "default": "0",
+      "description": "radians, the slope it leans with"
+    },
+    {
+      "name": "placed",
+      "type": "bool",
+      "default": "false",
+      "description": "false until the first step"
+    }
+  ],
+  "lifecycle": "Emplaced by `AnimalWalkers` at init; lives as long as the entity.",
+  "other_accessors": [
+    {
+      "where": "src/logic/animals/steer.cpp:100",
+      "access": "readwrite",
+      "notes": "`SteeredWalk::walker` (a Free walker) stepped by SteeredWalk"
+    },
+    {
+      "where": "src/logic/animals/gait_dataset.cpp:229",
+      "access": "readwrite",
+      "notes": "demonstrations walk a Free walker"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "name": "PlayerViewpoint",
+  "kind": "system",
+  "class": "PlayerViewpointSys",
+  "sources": [
+    "src/logic/player/player_systems.h:193",
+    "src/logic/player/player_body.cpp:294"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "After Physics, puts the desktop `Camera` at the eyes of the `DesktopView` player (or behind it with `ThirdPerson`) and the `VRRig` so that the tracked head sits on the `VRBody`.",
+  "functionality": "`preinit` emplaces the `Camera` context variable when missing (src/logic/player/player_body.cpp:294).\n\nEach frame (src/logic/player/player_body.cpp:298), for every entity with `DesktopView`, `Transform` and `PlayerView`: `Camera::position` = the interpolated `Transform` position (the eyes), moved by `(0, height, 0) - forward` x `distance` when it has a `ThirdPerson`; `Camera::yaw`/`pitch` = the view's. (With several, the last one wins.)\n\nIf the `VRRig` context variable exists, for every entity with `Transform`, `VRBody` and `VRTracking`: `VRRig::yaw` = `VRBody::yaw`, `VRRig::position` = body position - rotation x `VRBody::head` (the stage origin that puts the tracked head at the body), and `stick_locomotion` = false so `VRControl` does not move it too.",
+  "lifecycle": {
+    "preinit": "Emplaces Camera if missing.",
+    "tick": "Camera from the DesktopView player; VRRig from the VRBody player."
+  },
+  "expected_behavior": [
+    "With a DesktopView player the camera position equals its Transform position (first person).",
+    "VRRig.stick_locomotion is false whenever a VR player exists."
+  ],
+  "ordering": "Last of `pre`, after `Physics` (which interpolates the Transforms), before rendering. Its presence also makes `PlayerControl` idle (it does nothing while a `DesktopView` exists). Used by `player_fps`, `player_vr`, `player_horse`, `player_deer`.",
+  "components": [
+    {
+      "name": "DesktopView",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "filter"
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "eyes"
+    },
+    {
+      "name": "PlayerView",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "yaw, pitch, forward()"
+    },
+    {
+      "name": "ThirdPerson",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "distance, height"
+    },
+    {
+      "name": "VRBody",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "yaw, head"
+    },
+    {
+      "name": "VRTracking",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "filter"
+    }
+  ],
+  "context": [
+    {
+      "name": "Camera",
+      "access": "write",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "position, yaw, pitch"
+    },
+    {
+      "name": "VRRig",
+      "access": "write",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "yaw, position, stick_locomotion = false"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "PLAYER.* tests/unit/player.cpp"
+  ],
+  "docs": [
+    "docs/players.md"
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "name": "SphereView",
+  "kind": "system",
+  "class": "SphereViewSys",
+  "sources": [
+    "src/view/sphere_view.h:17",
+    "src/view/sphere_view.cpp:43",
+    "src/view/sphere_view.cpp:76",
+    "src/view/sphere_view.cpp:178"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [
+    {
+      "name": "world",
+      "type": "int",
+      "default": "0",
+      "description": "Index of the world to follow (clamped)."
+    },
+    {
+      "name": "distance",
+      "type": "float",
+      "default": "5.0",
+      "description": "Camera distance behind the sphere (m)."
+    },
+    {
+      "name": "height",
+      "type": "float",
+      "default": "2.6",
+      "description": "Camera height above the sphere (m)."
+    },
+    {
+      "name": "side",
+      "type": "float",
+      "default": "0.5",
+      "description": "Radians the camera swings to the side of the motion."
+    },
+    {
+      "name": "smoothing",
+      "type": "float",
+      "default": "1.5",
+      "description": "Rate (1/s) at which the viewing direction follows the motion."
+    },
+    {
+      "name": "arrow_scale",
+      "type": "float",
+      "default": "0.6",
+      "description": "Metres of bar per m/s."
+    },
+    {
+      "name": "camera",
+      "type": "bool",
+      "default": "true",
+      "description": "false: leaves the desktop camera alone (no Follow checkbox)."
+    },
+    {
+      "name": "bars",
+      "type": "bool",
+      "default": "true",
+      "description": "Draw the target and velocity bars."
+    }
+  ],
+  "summary": "Follows one world's rolling sphere agent with the desktop camera, draws target/velocity bars and rotation dots as host model entities, and shows a `Sphere roller` panel.",
+  "functionality": "Host viewer of the sphere roller scenes (docs/physical-agents/sphere-roller.md). The constructor reads its params; `follow` starts equal to `camera`.\n\n`tick` (`sphere_view.cpp:76`): clamps `world` to the existing worlds and takes the first entity of that world with `SphereAgent`, `Transform`, `RigidBody`. Its drawn pose is interpolated between the last two ticks with `WorldStepperState::alpha` when it has a `PhysicsPose`. The horizontal velocity comes from the Jolt body (`PhysicsWorld::bodies().GetLinearVelocity`) when the body is created; the target velocity from `SphereAgent::targetVelocity()`.\n\n- **Follow camera** (when `follow`): the viewing direction eases (`1 - exp(-smoothing dt)`) toward the horizontal velocity (or the agent's heading below 0.5 m/s); the eye sits `distance` m behind (turned `side` rad about Y) and `height` m above; it is pulled in front of static geometry in the way (`castStatic` from the look point) and kept 0.5 m above the ground (`groundBelow`); the `Camera` aims 0.3 m above the sphere.\n- **Markers**: up to five host entities (created lazily with `Transform` + `ModelRenderable` of `resources/models/primitives/box.gltf`, only when `ModelManager` exists): a green bar for the target velocity and an orange one for the horizontal velocity, from just above the sphere, `arrow_scale` m per m/s (scale 0 when `bars` is off or the vector is tiny); three white dots on the sphere's surface that turn with it, hidden when the camera is inside the sphere.\n- **Panel** `Sphere roller`: policy file and step or error (`PolicySources`, ONNX builds), world index, target speed, speed, error, reward (`AgentIO` of the world), decisions (steered or out of the maximum), Follow and Bars checkboxes, a world slider. It also collapses the `Dynamical`, `Worlds` and `Frame time` windows on first use.\n\n`finish` destroys the marker entities.",
+  "lifecycle": {
+    "tick": "Reads the sphere in the chosen world, moves the camera, updates the marker entities, draws the panel.",
+    "finish": "Destroys the marker entities."
+  },
+  "expected_behavior": [
+    "Does nothing without worlds or without a sphere agent in the world.",
+    "With `camera` false it never writes `Camera` (another system owns it).",
+    "Marker entities are reused across frames and removed at finish."
+  ],
+  "ordering": "After `WorldStepper` (poses of this frame's ticks, `alpha`) and `PlayerControl`. In `vr_roller` it runs with `camera` false after DesktopRoller. Scenes: `sphere_view`, `sphere_view_heuristic`, `wheel_view`, `vr_roller`.",
+  "components": [
+    {
+      "name": "SphereAgent",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World registry: `targetVelocity()`, `heading`, `speed`, `decisions`, `max_decisions`, `steered`."
+    },
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get",
+        "emplace"
+      ],
+      "notes": "World: sphere pose (read). Host: marker entities created and positioned."
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: `half_extent.x` (radius), `created()`, `body` id."
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: previous/current pose for interpolation."
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "Host marker entities: model and per-frame tint."
+    }
+  ],
+  "context": [
+    {
+      "name": "Worlds",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "The followed world."
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "World context: body velocity, `castStatic`, `groundBelow`."
+    },
+    {
+      "name": "WorldStepperState",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`alpha`."
+    },
+    {
+      "name": "Camera",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "find"
+      ],
+      "notes": "Written when following; read to hide the dots from inside."
+    },
+    {
+      "name": "AgentIO",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "World context: `reward`."
+    },
+    {
+      "name": "PolicySources",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Host context (ONNX builds): the policy loaded for this world."
+    },
+    {
+      "name": "ModelManager",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Loads the box primitive."
+    }
+  ],
+  "side_effects": [
+    "Creates up to 5 host entities (destroyed at finish).",
+    "ImGui window `Sphere roller`; collapses other windows on first use."
+  ],
+  "tests": [
+    "SR.18 (`tests/onnx/vr_roller.cpp`)"
+  ],
+  "docs": [
+    "docs/physical-agents/sphere-roller.md"
+  ]
+}

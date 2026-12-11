@@ -1,0 +1,131 @@
+{
+  "name": "VRHands",
+  "kind": "system",
+  "class": "VRHandsSys",
+  "sources": [
+    "src/logic/player/player_systems.h:103",
+    "src/logic/player/vr_player.cpp:116"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "At the physics rate, turns each VR hand's last trusted controller state into its `BodyDrive` target, teleports a hand too far from its target, and passes the legs' forces on to the hands.",
+  "functionality": "Its `tick` is empty; everything happens in the step it adds to `FixedSteps::before` (src/logic/player/vr_player.cpp:121). For every entity with `Hand`, `BodyDrive` and `Transform` whose player is valid and has `VRBody`, `VRTracking` and `PlayerLegs`, and whose own and player's bodies exist:\n\n1. **Collision group**: once the player has a group (`PlayerLegs::group`) and the hand body none, the hand gets sub group `left_hand` or `right_hand` (does not collide with the player's body nor what it holds).\n2. **Controller**: when focused, not on pose hold and the controller pose is valid, the `Hand` stores it: position relative to `VRBody::head`, rotation, velocity, angular velocity, grip, trigger; `tracked` = true. Otherwise the last trusted values stand.\n3. **Target**: `BodyDrive::anchor` = the player; tracked: position, rotation, velocity, angular velocity are the stored ones turned by the play-area yaw (`VRBody::rotation()`); untracked: the `rest` pose and no velocity.\n4. **Failsafe**: if the hand's body is more than `Hand::failsafe` (1 m) from player position + drive position, it is teleported there (`SetPositionAndRotation`), given the player's velocity plus the drive's, its `PhysicsPose` reset to the target, and `Hand::teleports` incremented (Grab then lets go).\n5. **Legs' forces** (Unity's ApplyForcesToHands): the hand gets `PlayerLegs::applied_force x hand mass / player mass` so the drive does not have to carry it along.",
+  "lifecycle": {
+    "preinit": "Caches PhysicsWorld; adds its step to FixedSteps::before.",
+    "tick": "Nothing.",
+    "finish": "Removes its step from FixedSteps."
+  },
+  "expected_behavior": [
+    "A hand never stays more than failsafe metres from its target after a step; each teleport increments Hand::teleports (PLAYER.5).",
+    "Before the controller is ever tracked, the hand is driven to its rest pose.",
+    "While VRBody::pose_hold the drive target keeps the last trusted controller state."
+  ],
+  "ordering": "Step order: after `PlayerLegs` (applied_force of this step) and before `Grab` and `BodyDrives` (which reads the target in the same step). Frame order: after `VRBody`. Used by `player_vr`.",
+  "components": [
+    {
+      "name": "Hand",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "player, side, rest, failsafe read; tracked, position, rotation, velocity, angular_velocity, grip, trigger, teleports written"
+    },
+    {
+      "name": "BodyDrive",
+      "access": "write",
+      "ops": [
+        "view"
+      ],
+      "notes": "anchor, position, rotation, velocity, angular_velocity"
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "view filter only"
+    },
+    {
+      "name": "VRBody",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "of the player: head, pose_hold, rotation()"
+    },
+    {
+      "name": "VRTracking",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "of the player: focused, hands[side]"
+    },
+    {
+      "name": "PlayerLegs",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "of the player: group, applied_force"
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "write",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "reset to the target on teleport"
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "`playerBodyId()` (src/logic/player/body_drive.cpp:15): the Jolt BodyID of an entity's body (`body`, `created()`)"
+    }
+  ],
+  "context": [
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+    },
+    {
+      "name": "FixedSteps",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
+    },
+    {
+      "name": "PlayerCollision",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"
+    }
+  ],
+  "side_effects": [
+    "Teleports hand bodies and sets their velocities (failsafe)",
+    "Adds forces to hand bodies",
+    "Sets hand bodies' collision groups"
+  ],
+  "tests": [
+    "PLAYER.4, PLAYER.5, PLAYER.9 tests/unit/player.cpp"
+  ],
+  "docs": [
+    "docs/players.md"
+  ]
+}

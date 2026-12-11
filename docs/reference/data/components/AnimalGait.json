@@ -1,0 +1,101 @@
+{
+  "name": "AnimalGait",
+  "kind": "component",
+  "header": "src/logic/animals/gait.h:88",
+  "registered_as": "",
+  "summary": "On an animal that walks procedurally whenever it plays a walk, trot or run clip: the style of its walk and the state of its feet.",
+  "description": "`AnimalGait` (the system) reads how the entity's `Transform` moves and makes the pose: the clip in place, bent along the curve of the path, feet planted through leg IK, the clip's rate matching the ground speed. `style` is a `GaitStyle` (src/logic/animals/gait.h:59), the 17 parameters of a way of walking: `stride` (1, step length vs the clip's), `step_height` (1, foot lift vs the clip's), `clearance` (0 m, minimum lift), `soft_depth` (0 m, how deep feet sink), `sink_time` (0.12 s), `exit_vertical` (0.8), `entry_vertical` (0.5), `exit_part` (0.3), `body_sink` (0.7 of soft_depth), `crouch` (0 m), `spread` (0 m, feet further out), `bend` (1, follows the path's arc), `max_bend` (40 deg between hind and fore legs), `head_lead` (0.6), `bank` (0.5 of the balancing lean), `turn_step` (1), `ik` (1: feet planted; 0: the clip as it is). `GaitStyle::parse` reads them from JSON (the `style` params of `Herds`/`AnimalWalkers`, demonstration ranges), `names()`/`values()` give the fixed order demonstrations are labelled with.\n\nAll other fields are written by the system. World positions are metres.",
+  "fields": [
+    {
+      "name": "style",
+      "type": "GaitStyle",
+      "default": "GaitStyle{}",
+      "description": "the way of walking (see description); replaced by `GaitStyleOverride` when that is on"
+    },
+    {
+      "name": "feet",
+      "type": "std::vector<AnimalGait::Foot>",
+      "default": "empty",
+      "description": "per leg of the gait model: `planted`, `placed`, `position` (world: where planted or where it left), `target` (world: where it will land), `now` (world: the foot joint), `ground` (height under it), `since` (seconds since landing)"
+    },
+    {
+      "name": "model",
+      "type": "int",
+      "default": "-1",
+      "description": "clip index the gait model came from; -1: no gait this frame"
+    },
+    {
+      "name": "weight",
+      "type": "float",
+      "default": "0",
+      "description": "0: the clip, 1: the procedural walk (ramps over 0.3 s)"
+    },
+    {
+      "name": "phase",
+      "type": "float",
+      "default": "0",
+      "description": "0..1 in the cycle"
+    },
+    {
+      "name": "period",
+      "type": "float",
+      "default": "0",
+      "description": "seconds of a cycle now: the clip's stretched to the speed"
+    },
+    {
+      "name": "speed",
+      "type": "float",
+      "default": "0",
+      "description": "m/s along the heading, measured"
+    },
+    {
+      "name": "turn",
+      "type": "float",
+      "default": "0",
+      "description": "rad/s, measured"
+    },
+    {
+      "name": "bend",
+      "type": "float",
+      "default": "0",
+      "description": "radians between the hind and fore legs"
+    },
+    {
+      "name": "drop",
+      "type": "float",
+      "default": "0",
+      "description": "metres (model space) the body came down for its legs to reach"
+    },
+    {
+      "name": "last_position",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "Transform position at the last call"
+    },
+    {
+      "name": "last_yaw",
+      "type": "float",
+      "default": "0",
+      "description": "heading at the last call"
+    },
+    {
+      "name": "started",
+      "type": "bool",
+      "default": "false",
+      "description": "false: feet are re-placed under the body at the next call"
+    }
+  ],
+  "lifecycle": "Emplaced by `Herds` (with `procedural`), `AnimalWalkers` (with `procedural`) and `MountSpawn`; destroyed with the entity. Its presence tells `Herds` and `SteeredWalk` not to set the clip rate themselves.",
+  "other_accessors": [
+    {
+      "where": "src/logic/player/mount.cpp:527",
+      "access": "write",
+      "notes": "`MountSpawn` emplaces it on the mounts at the spawn"
+    },
+    {
+      "where": "src/logic/animals/gait_walk.h:65",
+      "access": "readwrite",
+      "notes": "`GaitWalk` holds one outside any registry (bodies, demonstrations, tests)"
+    }
+  ]
+}

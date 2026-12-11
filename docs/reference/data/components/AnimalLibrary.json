@@ -1,0 +1,52 @@
+{
+  "name": "AnimalLibrary",
+  "kind": "context",
+  "header": "src/logic/animals/animal.h:119",
+  "registered_as": "",
+  "summary": "Context variable: the index of the generated animal library (`resources/animals/library.json`) and a cache of the species loaded from it.",
+  "description": "Obtained through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154), which emplaces it and loads `animalsDirectory()` (`./resources/animals` when it has a `library.json`, else the source tree's `resources/animals`) on first use, logging the count or a warning. `species(index)` loads `species/<id>.json`, the skeleton from `<id>.bin` and the clips `<id>.anim` on the calling (main) thread on first use and caches the `AnimalSpecies`; a failure is logged once and returns null thereafter. `loadSpecies` and `loadGeometry` are static and thread-safe (no shared state): the renderer loads vertices on worker threads. Model space: metres, Y up, the animal looks down -Z with its feet around y = 0.",
+  "fields": [
+    {
+      "name": "directory",
+      "type": "std::filesystem::path",
+      "default": "",
+      "description": "the library folder"
+    },
+    {
+      "name": "entries",
+      "type": "std::vector<AnimalLibrary::Entry>",
+      "default": "empty",
+      "description": "per species: `id`, `name`, `height`, `length`, `width` (m, standing), `joints`, `triangles` (most detailed lod), `lods`, `clips`, `walk` (name of the walk clip), `walk_speed` (m/s)"
+    },
+    {
+      "name": "loaded",
+      "type": "std::vector<std::shared_ptr<const AnimalSpecies>> (private)",
+      "default": "",
+      "description": "species loaded so far"
+    },
+    {
+      "name": "failed",
+      "type": "std::vector<bool> (private)",
+      "default": "",
+      "description": "species whose files could not be read"
+    }
+  ],
+  "lifecycle": "Emplaced lazily by `animalLibrary(reg)` (AnimalAnimation preinit and every animal system); never removed. Entries may also be filled by hand (tests).",
+  "other_accessors": [
+    {
+      "where": "src/renderer/passes/animal_pass.cpp:155",
+      "access": "readwrite",
+      "notes": "species to draw and their geometry (`loadGeometry` on taskflow)"
+    },
+    {
+      "where": "src/logic/player/mount.cpp:108",
+      "access": "read",
+      "notes": "geometry of a mount to find its saddle"
+    },
+    {
+      "where": "src/logic/animals/steer.cpp:82",
+      "access": "readwrite",
+      "notes": "species of steered animals"
+    }
+  ]
+}

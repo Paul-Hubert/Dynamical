@@ -1,0 +1,87 @@
+{
+  "path": "src/logic/animals",
+  "summary": "The animals of the Tautavel library in the engine, in two families. **Kinematic animals** (host registry): an `Animal` plays baked clips (`AnimalAnimation`), a procedural walk bends and plants them (`AnimalGait`), and scene systems place and move them (`Herds`, `HerdWatch`, `AnimalLineup`, `AnimalWalkers`, plus `SteeredWalk` for ridden animals); `AnimalPass` draws them. **Physical animals** (world registries, for training): any animal whose walk clip `analyseGait` can read gets a generated ragdoll body (`animal_body`), an RL agent `AnimalBot` with its systems (`animal_agent`), a walk command process shared with its demonstrations (`gait_walk`, `gait_dataset`), and a host proxy that riders can steer (`steer`).",
+  "details": "**Data.** `tools/animal_import.py` + `tools/animal_build.py` generate `resources/animals/` (git ignored): `library.json` (index) and per species `species/<id>.json` (skeleton, materials, lods, clips, role clips), `.bin` (36-byte `AnimalVertex`es, indices, inverse bind and rest pose) and `.anim` (keys). `AnimalLibrary` (context, `animalLibrary(reg)`) loads species on first use into `AnimalSpecies`, which samples clips (`sample`), composes joints (`worldMatrices`) and skins (`skinMatrices`). Model space: metres, Y up, looking down -Z, feet near y = 0.\n\n**Kinematic pipeline, per frame (host `pre`):** placement systems (`AnimalLineup` rows of every species, `AnimalWalkers` animals on test paths, `Herds` world-anchored streamed herds, `SteeredWalk` (steer.cpp) animals steered by a rider, `MountSpawn` in logic/player) emplace `Transform` + `Animal` (+ `AnimalGait`, `AnimalWalker`, `HerdAnimal`, `AnimalShow`), move the `Transform` over the ground (`GroundField`, else `TerrainField` over the `TerrainGenerator`) and choose clips with `Animal::play`; then `AnimalAnimation` advances clips and writes `AnimalPose` (taskflow); then `AnimalGait` turns gait clips into the procedural walk (`analyseGait` once per clip, cached in `GaitModels`; `proceduralWalk` per frame) and sets the clip rate; the renderer's `AnimalPass` draws `Transform` + `Animal` + `AnimalPose` and fills `AnimalStats`. `HerdWatch` and `CameraWalk` (src/view) move the camera using `HerdStats` / `HerdSys*`. All six of this folder's kinematic systems plus `SteeredWalk`/`AnimalBotSteer` are registered by `registerAnimals()` / `registerAnimalSteer()`.\n\n**Physical pipeline (world scope, docs/physical-agents/reports/animal-agents.md):** `animal_body.exe` (tools) calls `generateAnimalBody` on the library mesh, clips and gait model and writes `resources/animals/bodies/<id>.body.json`. In a training world `AnimalFactory` builds the ragdoll from `AnimalSpawn` on the shared ragdoll code (logic/agents/ragdoll), `AnimalTask` drives a `WalkCommand` (gait_walk) drawn from `GaitRanges` (gait_dataset), `AnimalDrive@act` applies actions, `AnimalSync`, `AnimalTermination`, `AnimalRewards@observe`, `AnimalObservation@observe`, `AnimalEpisode@observe` close the loop through `AgentIO`; `AnimalGaitPlayer` plays `proceduralWalk` on the kinematic body to record GAIL demonstrations, `AnimalChecks` verifies them. The procedural walk is the bridge between the two families: `GaitWalk` runs exactly what `AnimalAnimation` + `AnimalWalkers` + `AnimalGait` do, without a registry. In the host, `AnimalBotSteer` (steer.cpp) mirrors a world's ragdoll as an `AnimalBotProxy` so a rider can steer it with `AnimalSteer`.\n\n**Entry points:** scenes `animals_test`, `animals_gait`, `forest_herds`, `forest_herds_watch`, `tautavel_walk`, `player_horse`, `player_deer`, `animal_*`; tools `herd_video.py`, `train_animal.py`, `gait_dataset` and `animal_body` executables. Tests: `ANIMAL.*`, `HERD.*` (tests/unit/animals.cpp), `AGAIT.*` (tests/unit/animal_gait.cpp), `AA.*` (tests/unit/animal_agents.cpp).",
+  "files": [
+    {
+      "file": "animal.h",
+      "role": "Library data types (`AnimalVertex`, `JointPose`, `AnimalClip`, `AnimalMaterial`, `AnimalLod`, `AnimalSpecies`), the `AnimalLibrary` context variable, components `Animal` and `AnimalPose`, `AnimalStats`, `AnimalAnimationSys`, `evaluate`"
+    },
+    {
+      "file": "animal.cpp",
+      "role": "Library loading (`library.json`, species json/bin/anim, geometry with range checks), clip sampling and blending, joint and skin matrices, `Animal::play`, `AnimalAnimation` (taskflow pose evaluation)"
+    },
+    {
+      "file": "animal_lineup.h",
+      "role": "`AnimalShow` component, `AnimalLineupSys`, `levelGround()` (most level place within 400 m)"
+    },
+    {
+      "file": "animal_lineup.cpp",
+      "role": "`AnimalLineup` (rows of every species cycling clips, scene animals_test), `levelGround`, and `registerAnimals()` registering AnimalAnimation, AnimalGait, AnimalWalkers, AnimalLineup, HerdWatch, Herds"
+    },
+    {
+      "file": "gait.h",
+      "role": "Procedural walk types: `GaitLeg`, `GaitModel`, `GaitStyle` (17 parameters), `AnimalGait` component, `GaitStyleOverride` and `GaitModels` context variables, `analyseGait`, `proceduralWalk`, `AnimalGaitSys`"
+    },
+    {
+      "file": "gait.cpp",
+      "role": "`analyseGait` (legs and stances read from a clip with no knowledge of the animal), `GaitStyle` JSON, `proceduralWalk` (body bent along the path, bank, feet planted and swung, soft ground, CCD leg IK), `AnimalGait` system"
+    },
+    {
+      "file": "gait_scene.h",
+      "role": "`AnimalWalker` component (path kinds), `walkerCurvature`, `stepWalker`, `AnimalWalkersSys`"
+    },
+    {
+      "file": "gait_scene.cpp",
+      "role": "Path following on the ground (`stepWalker`), `AnimalWalkers` system (scene animals_gait, camera orbit)"
+    },
+    {
+      "file": "herd.h",
+      "role": "Herd definition types (`HerdKind`, `HerdParams`, `HerdDefinition`), `HerdAnimal` component, `HerdInfo`/`HerdStats`, `HerdSys` (also the `HerdSys*` context variable), `HerdWatchSys`"
+    },
+    {
+      "file": "herd.cpp",
+      "role": "Definition parsing, deterministic per-cell herds, streaming around the viewer, herd and member behaviour (grazing, travelling, separation, trunk avoidance, ground following, letting steered animals go), `HerdWatch` camera"
+    },
+    {
+      "file": "steer.h",
+      "role": "Riding interface (detailed by another agent): `AnimalSteer` (heading, speed, run), `SteeredWalk` + `SteeredWalkSys` (kinematic animals walk where steered), `AnimalBotProxy` + `AnimalBotSteerSys` (host stand-in of a world's physical animal), `AnimalSkin` tag, `headingOf`"
+    },
+    {
+      "file": "steer.cpp",
+      "role": "`SteeredWalk` and `AnimalBotSteer` systems, `registerAnimalSteer()`"
+    },
+    {
+      "file": "animal_body.h",
+      "role": "Physical bodies (detailed by another agent): `AnimalBodyOptions` (overrides), `generateAnimalBody` (bodies, shapes, masses, joint axes, limits, drives from the library mesh and gait), the loaded `AnimalBody`"
+    },
+    {
+      "file": "animal_body.cpp",
+      "role": "The body generator and loader (`resources/animals/bodies/<id>.body.json`)"
+    },
+    {
+      "file": "animal_agent.h",
+      "role": "Physical animal agents (detailed by another agent): `AnimalParams`, `AnimalSpawn` (registered component), `AnimalBot` (world context or component), orders and `AnimalMode`, rating, the world systems AnimalFactory, AnimalDrive, AnimalSync, AnimalTask, AnimalTermination, AnimalRewards, AnimalObservation, AnimalEpisode, AnimalSoftGround, AnimalGaitPlayer (`AnimalWalkState`), AnimalChecks (`AnimalDemoChecks`)"
+    },
+    {
+      "file": "animal_agent.cpp",
+      "role": "Ragdoll build, drives, observations, rewards, episodes, soft ground, demonstration recording and checks for any `AnimalBot`; registers the world systems and `AnimalSpawn`"
+    },
+    {
+      "file": "gait_walk.h",
+      "role": "(detailed by another agent) `WalkCommand` (speed/turn/heading drawn from `GaitRanges`, shared by the task and the demonstrations), `drawCommand`/`startCommand`/`stepCommand`/`commandKind`, `drawStyle`, `GaitWalk` (one procedural walker without a registry)"
+    },
+    {
+      "file": "gait_walk.cpp",
+      "role": "Implementation of the walk command process and `GaitWalk`"
+    },
+    {
+      "file": "gait_dataset.h",
+      "role": "(detailed by another agent) `GaitRanges` (distributions over styles, speeds, turns, idle/run), `GaitDemoOptions`/`GaitDemoResult`, `writeGaitDemos`"
+    },
+    {
+      "file": "gait_dataset.cpp",
+      "role": "Range parsing and the demonstration writer (`<species>_<gait>.json` + `.bin`, used by the `gait_dataset` tool and AGAIT.5)"
+    }
+  ]
+}

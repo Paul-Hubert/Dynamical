@@ -1,0 +1,24 @@
+{
+  "name": "HerdSys",
+  "kind": "context",
+  "header": "src/logic/animals/herd.h:97",
+  "registered_as": "",
+  "summary": "Context variable `HerdSys*`: the scene's `Herds` system itself, so others can ask what herd a cell has without spawning it.",
+  "description": "Published by `Herds` in preinit (`insert_or_assign<HerdSys*>(this)`). Public queries: `all()` (the live herds with their members), `def()` (the parsed `HerdDefinition`: `HerdParams` and `HerdKind`s), `describe(cell, herd)` (the deterministic herd of a cell, or false), `nearest(kind, from, reach, home)` (home of the nearest herd of a kind name). The pointer is valid as long as the system lives.",
+  "fields": [
+    {
+      "name": "(pointer)",
+      "type": "HerdSys*",
+      "default": "this",
+      "description": "the Herds system"
+    }
+  ],
+  "lifecycle": "Set by `Herds` preinit; not removed when the system finishes.",
+  "other_accessors": [
+    {
+      "where": "src/view/camera_walk.cpp:95",
+      "access": "read",
+      "notes": "`CameraWalk::herdsBy` scores lines by the herds along them (`def`, `describe`)"
+    }
+  ]
+}

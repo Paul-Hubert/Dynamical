@@ -1,0 +1,135 @@
+{
+  "name": "DesktopRoller",
+  "kind": "system",
+  "class": "RollerPlayerSys",
+  "sources": [
+    "src/view/roller_player.h:32",
+    "src/view/roller_player.cpp:21",
+    "src/view/roller_player.cpp:85",
+    "src/view/roller_player.cpp:104"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [
+    {
+      "name": "world",
+      "type": "int",
+      "default": "0",
+      "description": "World whose sphere is ridden (`vr_roller` passes 1)."
+    },
+    {
+      "name": "stick_speed",
+      "type": "float",
+      "default": "3.0",
+      "description": "m/s with shift; 2/3 of it without."
+    },
+    {
+      "name": "eye_height",
+      "type": "float",
+      "default": "1.6",
+      "description": "Eyes above the floor (m)."
+    },
+    {
+      "name": "floor_smoothing",
+      "type": "float",
+      "default": "10.0",
+      "description": "1/s, easing of the floor height."
+    },
+    {
+      "name": "deadzone, lean_speed, lean_range, lean_deadzone, head_top",
+      "type": "",
+      "default": "as VRRoller",
+      "description": "Read and validated but unused by the desktop player."
+    }
+  ],
+  "summary": "The desktop player rides a world's trained sphere: WASD relative to the camera steers it, and the desktop camera sits `eye_height` above the sphere's top.",
+  "functionality": "`RollerPlayerSys` (`src/view/roller_player.cpp`) is registered twice: `VRRoller` (`Player::VR`) and `DesktopRoller` (`Player::Desktop`), each normally on its own world (a player whose locomotion is one world's trained, steered sphere; docs/physical-agents/sphere-roller.md). The constructor reads the params and, when `lean_deadzone`/`lean_range` are not `0 < deadzone < range`, logs an error and uses 0.01/0.08.\n\n`tick` (`roller_player.cpp:104`): takes the first entity of world `world` with `SphereAgent`, `Transform`, `RigidBody` (returns if the world or sphere is missing) and calls `steerSphere(agent, command)`, which writes `goal_speed` (horizontal speed of the command) and `goal_heading` (when moving) on the agent; the trained policy in the world then rolls the sphere toward that goal on the next ticks. It then computes the player's **floor**: the bottom of the sphere (centre interpolated with `WorldStepperState::alpha` from `PhysicsPose`, minus `half_extent.x`), snapped on the first frame or after a jump of more than 2 m (respawn), else eased with `1 - exp(-floor_smoothing dt)` so bumps do not shake the view.\n\n**Desktop specifics.** The command (`desktopCommand`, `roller_player.cpp:85`) is zero when `Input` or `Camera` is missing or ImGui wants the keyboard; otherwise W/S/D/A add the camera's horizontal forward (`-sin yaw, 0, -cos yaw`) and `right()`; the normalized sum times `stick_speed`, times 2/3 unless SPRINT (shift) is held. PlayerControl still turns the camera (right mouse), this system only sets its position: (sphere x, floor + `eye_height`, sphere z). `init` does nothing for the desktop player.",
+  "lifecycle": {
+    "tick": "WASD command -> `steerSphere`; places the desktop camera on the sphere."
+  },
+  "expected_behavior": [
+    "WASD alone gives 2/3 of `stick_speed`, with shift the full speed.",
+    "The camera position (not its orientation) is overwritten every frame."
+  ],
+  "ordering": "After `PlayerControl` (it overrides the camera position but keeps the look) and `WorldStepper`. Only in `vr_roller` (world 1).",
+  "components": [
+    {
+      "name": "SphereAgent",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: `goal_speed`, `goal_heading` via `steerSphere`."
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: sphere position."
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: radius."
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: interpolation."
+    }
+  ],
+  "context": [
+    {
+      "name": "Worlds",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "The ridden world."
+    },
+    {
+      "name": "WorldStepperState",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`alpha`."
+    },
+    {
+      "name": "Input",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "FORWARD/BACKWARD/LEFT/RIGHT/SPRINT bits."
+    },
+    {
+      "name": "Camera",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "Yaw and `right()` read; position written."
+    }
+  ],
+  "side_effects": [
+    "Logs an error on invalid lean parameters."
+  ],
+  "tests": [
+    "SR.18 (`tests/onnx/vr_roller.cpp`)"
+  ],
+  "docs": [
+    "docs/physical-agents/sphere-roller.md"
+  ]
+}

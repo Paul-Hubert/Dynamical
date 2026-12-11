@@ -1,0 +1,162 @@
+{
+  "name": "VRRoller",
+  "kind": "system",
+  "class": "RollerPlayerSys",
+  "sources": [
+    "src/view/roller_player.h:32",
+    "src/view/roller_player.cpp:21",
+    "src/view/roller_player.cpp:41",
+    "src/view/roller_player.cpp:46",
+    "src/view/roller_player.cpp:104"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [
+    {
+      "name": "world",
+      "type": "int",
+      "default": "0",
+      "description": "World whose sphere is ridden."
+    },
+    {
+      "name": "deadzone",
+      "type": "float",
+      "default": "0.15",
+      "description": "Stick dead zone."
+    },
+    {
+      "name": "stick_speed",
+      "type": "float",
+      "default": "3.0",
+      "description": "m/s at full stick (training's top target speed)."
+    },
+    {
+      "name": "lean_speed",
+      "type": "float",
+      "default": "3.0",
+      "description": "m/s at full lean."
+    },
+    {
+      "name": "lean_range",
+      "type": "float",
+      "default": "0.08",
+      "description": "m of head offset giving full lean speed."
+    },
+    {
+      "name": "lean_deadzone",
+      "type": "float",
+      "default": "0.01",
+      "description": "m of head offset ignored."
+    },
+    {
+      "name": "head_top",
+      "type": "vec3",
+      "default": "[0, 0.11, 0.09]",
+      "description": "Top of the head in OpenXR view space (over the neck's yaw axis)."
+    },
+    {
+      "name": "eye_height",
+      "type": "float",
+      "default": "1.6",
+      "description": "Unused by the VR player."
+    },
+    {
+      "name": "floor_smoothing",
+      "type": "float",
+      "default": "10.0",
+      "description": "1/s, easing of the floor height."
+    }
+  ],
+  "summary": "The VR player rides a world's trained sphere: left stick or head lean (after pressing A) steers it, and the VR play area is placed on the sphere's top.",
+  "functionality": "`RollerPlayerSys` (`src/view/roller_player.cpp`) is registered twice: `VRRoller` (`Player::VR`) and `DesktopRoller` (`Player::Desktop`), each normally on its own world (a player whose locomotion is one world's trained, steered sphere; docs/physical-agents/sphere-roller.md). The constructor reads the params and, when `lean_deadzone`/`lean_range` are not `0 < deadzone < range`, logs an error and uses 0.01/0.08.\n\n`tick` (`roller_player.cpp:104`): takes the first entity of world `world` with `SphereAgent`, `Transform`, `RigidBody` (returns if the world or sphere is missing) and calls `steerSphere(agent, command)`, which writes `goal_speed` (horizontal speed of the command) and `goal_heading` (when moving) on the agent; the trained policy in the world then rolls the sphere toward that goal on the next ticks. It then computes the player's **floor**: the bottom of the sphere (centre interpolated with `WorldStepperState::alpha` from `PhysicsPose`, minus `half_extent.x`), snapped on the first frame or after a jump of more than 2 m (respawn), else eased with `1 - exp(-floor_smoothing dt)` so bumps do not shake the view.\n\n**VR specifics.** `init` (`roller_player.cpp:41`) sets `VRRig::stick_locomotion = false` so VRControl no longer moves the play area with the left stick. The command (`vrCommand`, `roller_player.cpp:46`) is zero unless `VRInput` has a running, focused session with a valid head pose and `VRRig` exists. A press of A (`primary_pressed` of the right controller) stores the lean origin: the top of the head (`head.position + head.rotation * head_top`, stage space) and enables leaning. With the left stick beyond `deadzone`: direction = stick along the head's horizontal forward/right turned into the world by the rig, speed `stick_speed * (deflection - deadzone) / (1 - deadzone)`. With the stick at rest and leaning: the horizontal offset of the head top from the origin gives the direction (turned by the rig) and `leanSpeed(offset, lean_deadzone, lean_range, lean_speed)` the speed (0 inside the dead zone, logarithmic, `lean_speed` from `lean_range` on).\n\nAfter steering, `VRRig::position` = (sphere x, floor, sphere z); the rig yaw stays the player's (right stick, VRControl).",
+  "lifecycle": {
+    "init": "Turns off VRControl's stick locomotion.",
+    "tick": "VR command -> `steerSphere`; places the play area on the sphere."
+  },
+  "expected_behavior": [
+    "Without a focused VR session the command is zero and the sphere is asked to stop.",
+    "Leaning does nothing until A has been pressed once.",
+    "The rig's y follows the sphere's top smoothly, snapping after a > 2 m jump."
+  ],
+  "ordering": "After `WorldStepper` (this frame's poses) and before `VRControl`, which places the hands in the moved play area. Only in `vr_roller` (world 0).",
+  "components": [
+    {
+      "name": "SphereAgent",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: `goal_speed` and `goal_heading` written by `steerSphere`."
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: sphere position."
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: `half_extent.x` (radius)."
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: interpolation of the sphere position."
+    }
+  ],
+  "context": [
+    {
+      "name": "Worlds",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "The ridden world."
+    },
+    {
+      "name": "WorldStepperState",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`alpha`."
+    },
+    {
+      "name": "VRInput",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Session state, head pose, left thumbstick, A press."
+    },
+    {
+      "name": "VRRig",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "`stick_locomotion` set false at init; `transform()` read; `position` written."
+    }
+  ],
+  "side_effects": [
+    "Logs an error on invalid lean parameters."
+  ],
+  "tests": [
+    "SR.18, SR.19, SR.20 (`tests/onnx/vr_roller.cpp`)"
+  ],
+  "docs": [
+    "docs/physical-agents/sphere-roller.md"
+  ]
+}

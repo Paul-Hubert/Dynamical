@@ -1,0 +1,73 @@
+{
+  "name": "BoxRing",
+  "kind": "system",
+  "class": "BoxRingSys",
+  "sources": [
+    "src/view/systems/system_list.h:30",
+    "src/view/systems/base_scene.cpp:31"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "At init, drops a ring of 12 coloured dynamic boxes on the terrain around the spawn.",
+  "functionality": "Part of the `base` demo (master's SceneSys split in three). `init` (`base_scene.cpp:31`) reads the `std::shared_ptr<TerrainGenerator>` context variable (required: created by `ChunkGenerator` in preinit) and spawns 12 boxes at angles i * 30 deg on a 25 m circle around the origin. Box i has size 1 + (i mod 4) m, its height is the terrain surface + size + 4 m (so it falls), its colour follows the angle, and its rotation is `angleAxis(angle, normalize(1, 1, 0))`.\n\n`spawnBox` (`src/view/spawn.cpp:13`) loads `resources/models/box.gltf` through `ModelManager` and creates an entity with `Transform` (scale = size), `ModelRenderable` (tint) and a dynamic `RigidBody` (half extent size/2, `initial_velocity`); it returns `entt::null` without creating anything if the model is missing.\n\n`tick` and the other stages do nothing.",
+  "lifecycle": {
+    "init": "Spawns the 12 boxes."
+  },
+  "expected_behavior": [
+    "Exactly 12 boxes (if `box.gltf` loads), each above the terrain surface, falling onto it once Physics runs."
+  ],
+  "ordering": "After `ChunkGenerator` (which creates the `TerrainGenerator` in preinit) and before `RigidBody`/`Physics`. Only in `base`.",
+  "components": [
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "Created by `spawnBox`, rotation then set."
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Through `spawnBox`."
+    },
+    {
+      "name": "RigidBody",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Dynamic box bodies through `spawnBox`."
+    }
+  ],
+  "context": [
+    {
+      "name": "TerrainGenerator",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "`std::shared_ptr<TerrainGenerator>`: `surfaceHeight` under each box."
+    },
+    {
+      "name": "ModelManager",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "Loads the box model (through `spawnBox`)."
+    }
+  ],
+  "side_effects": [
+    "Creates 12 entities with dynamic Jolt bodies."
+  ],
+  "tests": [
+    "`T2.4` base system list (`tests/unit/base_scene.cpp`); `tests/capture/base.capture.json`"
+  ],
+  "docs": []
+}

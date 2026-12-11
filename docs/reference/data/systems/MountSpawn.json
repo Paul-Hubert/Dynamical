@@ -1,0 +1,118 @@
+{
+  "name": "MountSpawn",
+  "kind": "system",
+  "class": "MountSpawnSys",
+  "sources": [
+    "src/logic/player/mount.h:152",
+    "src/logic/player/mount.cpp:482"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "species",
+      "type": "string",
+      "default": "\"horse\"",
+      "description": "id of the library's species"
+    },
+    {
+      "name": "count",
+      "type": "int",
+      "default": "3",
+      "description": "animals in the row"
+    },
+    {
+      "name": "position",
+      "type": "[float, float]",
+      "default": "[4, -6]",
+      "description": "x, z of the first one, metres"
+    },
+    {
+      "name": "spacing",
+      "type": "float",
+      "default": "3",
+      "description": "metres along +x between them"
+    },
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "90",
+      "description": "degrees; each animal is turned by -25, 0 or +25 degrees more (i % 3 - 1)"
+    }
+  ],
+  "summary": "Places a row of kinematic animals of one species on the ground at the start, to be ridden.",
+  "functionality": "`init` (src/logic/player/mount.cpp:499) finds the species in the animal library (a warning and nothing when missing). The ground is the `std::shared_ptr<GroundField>` context variable, else a `TerrainField` built from the `std::shared_ptr<TerrainGenerator>` context variable with a new `MarchingCubes`, else none (y = 0). For each of `count` animals at `position + i x spacing` along x it takes the ground's `top(x, z)` height, lifts it by -min.y when the species' model is grounded (its min.y within 20 % of its height of 0), and creates an entity with a `Transform` (yaw + 25 x (i % 3 - 1) degrees), an `Animal` (species, idle clip or else walk, time 0.7 x i) and an `AnimalGait`. The animals stand until a rider's `AnimalSteer` makes `SteeredWalk` walk them; `Mountables` makes them mountable.",
+  "lifecycle": {
+    "preinit": "Creates the storages of Animal, AnimalPose, AnimalGait, Transform.",
+    "init": "Spawns the row of animals.",
+    "tick": "Nothing."
+  },
+  "expected_behavior": [
+    "Exactly `count` Animal entities are created when the species exists, none otherwise."
+  ],
+  "ordering": "Needs `AnimalAnimation` after it (poses) and `AnimalGait` for the procedural walk; before `Mountables`. Used by `player_horse`.",
+  "components": [
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace"
+      ],
+      "notes": "on the ground"
+    },
+    {
+      "name": "Animal",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "species, clip, time"
+    },
+    {
+      "name": "AnimalGait",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "default"
+    }
+  ],
+  "context": [
+    {
+      "name": "AnimalLibrary",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`animalLibrary(reg)` (loads it from disk if missing): find, species (min, max, idle, walk)"
+    },
+    {
+      "name": "GroundField",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "`find<std::shared_ptr<GroundField>>()`: top(x, z)"
+    },
+    {
+      "name": "TerrainGenerator",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "`find<std::shared_ptr<TerrainGenerator>>()`: builds a TerrainField when there is no GroundField"
+    }
+  ],
+  "side_effects": [
+    "Creates `count` animal entities",
+    "May load the animal library from disk",
+    "Logs a warning when the species is missing"
+  ],
+  "tests": [],
+  "docs": [
+    "docs/players.md",
+    "docs/animals.md"
+  ]
+}

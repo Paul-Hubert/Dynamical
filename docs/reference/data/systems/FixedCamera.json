@@ -1,0 +1,51 @@
+{
+  "name": "FixedCamera",
+  "kind": "system",
+  "class": "FixedCameraSys",
+  "sources": [
+    "src/view/fixed_camera.h:12",
+    "src/view/fixed_camera.cpp:9",
+    "src/view/fixed_camera.cpp:14"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [
+    {
+      "name": "pos",
+      "type": "vec3",
+      "default": "[0, 10, 20]",
+      "description": "Camera position (m, world)."
+    },
+    {
+      "name": "look_at",
+      "type": "vec3",
+      "default": "[0, 0, 0]",
+      "description": "Point the camera looks at."
+    }
+  ],
+  "summary": "Places the desktop camera once at init at `pos`, looking at `look_at`.",
+  "functionality": "The constructor (`fixed_camera.cpp:9`) reads `pos` and `look_at` (3-element arrays). `init` (`fixed_camera.cpp:14`) sets `Camera::position = pos`, and pitch/yaw from the normalized direction to `look_at` (`pitch = asin(dir.y)`, `yaw = atan2(-dir.x, -dir.z)`, the engine's -Z-forward convention). `tick` does nothing, so PlayerControl can fly the camera afterwards and captures can still override it.",
+  "lifecycle": {
+    "init": "Sets the camera pose."
+  },
+  "expected_behavior": [
+    "After init the camera is at `pos` and looks toward `look_at`."
+  ],
+  "ordering": "After `PlayerControl`, whose init places the spawn camera first (init runs in list order). Only in `test_boxes_view` (`pos` [0, 38, 50], `look_at` [0, -2, 2]).",
+  "components": [],
+  "context": [
+    {
+      "name": "Camera",
+      "access": "write",
+      "ops": [
+        "get"
+      ],
+      "notes": "Position, yaw and pitch at init."
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "`tests/capture/worlds_boxes.capture.json`, `worlds_stepper.capture.json` (scene `test_boxes_view`)"
+  ],
+  "docs": []
+}

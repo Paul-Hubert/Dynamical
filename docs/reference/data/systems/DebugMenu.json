@@ -1,0 +1,221 @@
+{
+  "name": "DebugMenu",
+  "kind": "system",
+  "class": "DebugMenuSys",
+  "sources": [
+    "src/view/systems/system_list.h:39",
+    "src/view/systems/debug_menu.cpp:35"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "The `Dynamical` ImGui window: frame time, camera, graphics level, terrain/soil/sky/lighting/physics/grass/vegetation/animal statistics and live settings, VR state.",
+  "functionality": "Every `tick` (`debug_menu.cpp:35`) draws one ImGui window, `Dynamical`, placed at (10, 10) on first use. It reads `Settings`, `RenderSettings` and `Camera` (all required) and the optional statistics context variables, and edits settings in place, so changes take effect on the following frames. Sections:\n\n- **Header**: frame time and fps, camera position, a controls hint.\n- **Graphics** combo (`debug_menu.cpp:50`, when `Graphics` has presets): selecting a level sets `Graphics::current`, applies it to `RenderSettings` with `applyGraphicsPreset` and sets `Settings::view_distance`. Ray tracing and texture anisotropy are only read at startup.\n- **Terrain** (`:64`): counts of `ChunkC` (loaded), `ChunkGenerated`, `ChunkReady` (meshed) entities; `Settings::view_distance` slider (256..2048); checkboxes `RenderSettings::terrain`, `grass`, `models`, `soil`.\n- **Soil** (`:80`): `RenderSettings::soil_params` (cover and wavelength of mud/stones/sand, octaves, gain, edge width, grass margin), `scree`, `relief` (soil maps re-bake when these change).\n- **Sky** (`:96`, when `Sky` exists): time of day, day length, season (`declination`), whether the sun or moon is up (`skyLight`); **Torch here** creates an entity with `Transform` 1.5 m in front of the camera and a default `PointLight`; **No torches** destroys every entity with a `PointLight`; torch count.\n- **Lighting** (`:120`, when `LightingStats` exists): chunks/instances/structure memory, bricks and probes, plants near/far; sliders `probe_rays_per_frame`, `rays_per_probe`, checkboxes `far_plants_in_rays`, `far_plants_on_screen`; a tier combo per target (`RenderSettings::lighting[0..1] = Lighting::of(tier)`).\n- **Physics** (`:144`): `PhysicsStats` (bodies, terrain cells/triangles, step and collider times) when present; **Drop 50 boxes** calls `spawnBox` 50 times 15 m in front of the camera.\n- **Grass** (`:160`): every field of `RenderSettings::grass_params` that is tunable (tile size, height, layers, height map noise, patch, normals, wind, curve, colours, species size/shade/overlap, shadow, canopy, silhouette, azimuth dither, top blend, noise).\n- **Vegetation** (`:195`, when `VegetationStats` exists): counts, `RenderSettings::vegetation`, `vegetation_params` (normal maps, subsurface, cull, LOD bias, forced LOD), `tree_shade`.\n- **Animals** (`:213`, when `AnimalStats` exists): counts, `HerdStats` when present, `RenderSettings::animals`; it emplaces `GaitStyleOverride` the first time the section is shown, and **One walk for all** edits `GaitStyleOverride::on` and its `GaitStyle` (planted feet, stride, step height, clearance, soft ground, crouch, spread, bend, head lead, bank), which the procedural walk uses for every animal.\n- **VR** (`:245`): headset state from `VRInput`, play area position (`VRRig`), and a button that sets `Input::VR_RIG` (PlayerControl moves the rig on the next tick).",
+  "lifecycle": {
+    "tick": "Draws the `Dynamical` window and applies the edits to the settings context variables."
+  },
+  "expected_behavior": [
+    "Edits apply immediately to `RenderSettings`/`Settings`/`Sky`/`GaitStyleOverride`; nothing is saved by this system.",
+    "Requires `Settings`, `RenderSettings` and `Camera` in the context (crashes otherwise); every other section is skipped when its context variable is missing."
+  ],
+  "ordering": "After `PlayerControl` (needs `Camera`) and `UI` (ImGui frame). In every desktop scene: `common/desktop.json` lists `Input`, `UI`, `PlayerControl`, `DebugMenu` in `host.pre`, so it is in `base`, `forest`, `forest_walk`, `forest_torch`, `tautavel_walk`, `tautavel_walk_torch`, `forest_herds`, `forest_herds_watch`, `vegetation_test`, `animals_test`, `animals_gait`, `player_fps`, `player_vr`, `player_horse`, `player_deer`, `ik_walk_slope`, `ik_walk_terrain`, the `*_view` scenes (`walker_view`, `walker_terrain_view`, `walker_demo_terrain_view`, `animal_view`, `animal_terrain_view`, `animal_demo_view`, `sandbox_view`, `sphere_view`, `sphere_view_heuristic`, `wheel_view`, `devita_view`, `test_boxes_view`), `rig_anim` and `vr_roller`.",
+  "components": [
+    {
+      "name": "ChunkC",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "Count of loaded chunks."
+    },
+    {
+      "name": "ChunkGenerated",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "Count of generated chunks."
+    },
+    {
+      "name": "ChunkReady",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "Count of meshed chunks."
+    },
+    {
+      "name": "PointLight",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "Counted; a torch is created by the button; all torch entities destroyed by the other."
+    },
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Position of a new torch; boxes from `spawnBox`."
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Boxes dropped through `spawnBox`."
+    },
+    {
+      "name": "RigidBody",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Boxes dropped through `spawnBox`."
+    }
+  ],
+  "context": [
+    {
+      "name": "Settings",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "`view_distance` slider and preset; `vr_mode` shown."
+    },
+    {
+      "name": "RenderSettings",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "Toggles and parameters (terrain, grass, models, soil, soil_params, scree, relief, lighting tiers, probe rays, far plants, grass_params, vegetation, vegetation_params, tree_shade, animals); `applyGraphicsPreset`."
+    },
+    {
+      "name": "Camera",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "Position shown; where torches and dropped boxes go."
+    },
+    {
+      "name": "Graphics",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "Presets listed; `current` set on selection."
+    },
+    {
+      "name": "Sky",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "`time`, `day_length`, `declination` sliders; `skyLight` read."
+    },
+    {
+      "name": "LightingStats",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Ray tracing statistics."
+    },
+    {
+      "name": "PhysicsStats",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Physics statistics."
+    },
+    {
+      "name": "VegetationStats",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Vegetation statistics."
+    },
+    {
+      "name": "AnimalStats",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Animal statistics."
+    },
+    {
+      "name": "HerdStats",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Herd statistics."
+    },
+    {
+      "name": "GaitStyleOverride",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace",
+        "get"
+      ],
+      "notes": "Emplaced on first display of the Animals section; `on` and `style` edited."
+    },
+    {
+      "name": "VRInput",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Headset state."
+    },
+    {
+      "name": "VRRig",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "Play area position shown."
+    },
+    {
+      "name": "Input",
+      "access": "write",
+      "ops": [
+        "get"
+      ],
+      "notes": "Sets the `VR_RIG` bit from the button."
+    },
+    {
+      "name": "ModelManager",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "Through `spawnBox` (box model)."
+    }
+  ],
+  "side_effects": [
+    "ImGui window `Dynamical`.",
+    "Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand."
+  ],
+  "tests": [
+    "Base system list `T2.4` (`tests/unit/base_scene.cpp`)"
+  ],
+  "docs": [
+    "docs/graphics.md",
+    "docs/lighting.md",
+    "docs/ground.md",
+    "docs/grass.md",
+    "docs/vegetation.md",
+    "docs/animals.md"
+  ]
+}

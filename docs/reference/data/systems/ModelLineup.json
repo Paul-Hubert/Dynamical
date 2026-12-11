@@ -1,0 +1,82 @@
+{
+  "name": "ModelLineup",
+  "kind": "system",
+  "class": "ModelLineupSys",
+  "sources": [
+    "src/view/systems/system_list.h:33",
+    "src/view/systems/base_scene.cpp:62"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "At init, lines up every glTF file of `resources/models/` (except `box.gltf`) behind the spawn, scaled to 4 m tall, each with a box collider.",
+  "functionality": "`init` (`base_scene.cpp:62`) iterates `./resources/models` (not its subfolders; errors ignored) for `.gltf`/`.glb` files other than `box.gltf`. Each file is loaded through `ModelManager` (skipped if loading fails); the bounds of its `ModelC` (`min`/`max`, read from the model entity) give a scale of 4 / height. An entity is created at x = -20, -12, -4, ... (8 m apart), z = 15, with y such that the model's lowest point is 2 m above the terrain surface. It gets `Transform` (uniform scale), `ModelRenderable` (no tint) and a dynamic `RigidBody` whose half extent and offset are the scaled bounds (a box collider around the model), so the models drop onto the terrain.\n\nThe order is the directory iteration order of the filesystem.",
+  "lifecycle": {
+    "init": "Creates one dynamic, box-collided model entity per glTF file."
+  },
+  "expected_behavior": [
+    "One entity per loadable glTF file of `resources/models/` (top level, not `box.gltf`), each about 4 m tall."
+  ],
+  "ordering": "After `ChunkGenerator` (TerrainGenerator) and before `RigidBody`/`Physics`. Only in `base`.",
+  "components": [
+    {
+      "name": "ModelC",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "Bounds of each loaded model (on the model entity owned by ModelManager)."
+    },
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Position and scale of each lined-up model."
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Points to the loaded model."
+    },
+    {
+      "name": "RigidBody",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Dynamic body, half extent and offset from the bounds."
+    }
+  ],
+  "context": [
+    {
+      "name": "ModelManager",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "Loads each glTF (creates model entities, uploads GPU buffers)."
+    },
+    {
+      "name": "TerrainGenerator",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "`std::shared_ptr<TerrainGenerator>`: surface height at each slot."
+    }
+  ],
+  "side_effects": [
+    "Reads the `resources/models` directory and glTF files.",
+    "Creates entities with dynamic Jolt bodies.",
+    "GPU uploads of the models (ModelManager)."
+  ],
+  "tests": [
+    "`T2.4` base system list (`tests/unit/base_scene.cpp`); `tests/capture/base.capture.json`"
+  ],
+  "docs": []
+}

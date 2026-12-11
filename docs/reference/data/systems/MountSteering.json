@@ -1,0 +1,105 @@
+{
+  "name": "MountSteering",
+  "kind": "system",
+  "class": "MountSteeringSys",
+  "sources": [
+    "src/logic/player/mount.h:125",
+    "src/logic/player/mount.cpp:380"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "For a riding player, turns its walk axis along the view's yaw into the heading and speed of the animal's `AnimalSteer`.",
+  "functionality": "Each frame (src/logic/player/mount.cpp:380), for every `Rider` + `PlayerView` that rides a valid animal with `AnimalSteer`, `Mountable` and `Transform`: the movement axis comes from `playerInput()`, its length capped at 1. Under 0.1 the speed is set to 0 and the heading stays the last one asked. Otherwise the axis is turned by the view's yaw (as the legs walk: W where the player looks, S behind, A / D to the sides) and `AnimalSteer::yaw` = atan2(-x, -z) of it; `speed` = (`run_speed` with the run button, at least `walk_speed`; else `walk_speed`) x the animal's `Transform::scale.y` x the axis length; `run` = the run button. The view stays free: the animal turns to it.",
+  "lifecycle": {
+    "tick": "Walk axis + view yaw -> AnimalSteer."
+  },
+  "expected_behavior": [
+    "No input: AnimalSteer.speed is 0 and its yaw unchanged.",
+    "The heading asked is within the view's yaw plus the axis' angle (MOUNT.3).",
+    "speed = walk_speed (or run_speed with run) x scale x |axis|."
+  ],
+  "ordering": "After `Mounting` and `LookTurn`, before `SteeredWalk` / `AnimalBotSteer` which act on the AnimalSteer. Used by `player_horse`, `player_deer`.",
+  "components": [
+    {
+      "name": "Rider",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "mount"
+    },
+    {
+      "name": "PlayerView",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "yaw"
+    },
+    {
+      "name": "AnimalSteer",
+      "access": "write",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "yaw, speed, run"
+    },
+    {
+      "name": "Mountable",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "walk_speed, run_speed"
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "scale.y of the animal"
+    },
+    {
+      "name": "ScriptedInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "movement axis, run; through `playerInput()` (src/logic/player/generic_input.cpp:48): `try_get` of the ScriptedInput, else the active device among MouseKeyboardInput, ControllersInput, VRPlayerInput used last"
+    },
+    {
+      "name": "MouseKeyboardInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "movement axis, run (via `playerInput`)"
+    },
+    {
+      "name": "ControllersInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "movement axis, run (via `playerInput`)"
+    },
+    {
+      "name": "VRPlayerInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "movement axis, run (via `playerInput`)"
+    }
+  ],
+  "context": [],
+  "side_effects": [],
+  "tests": [
+    "MOUNT.3 tests/unit/mount.cpp"
+  ],
+  "docs": [
+    "docs/players.md"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "name": "GaitStyleOverride",
+  "kind": "context",
+  "header": "src/logic/animals/gait.h:117",
+  "registered_as": "",
+  "summary": "Context variable: when `on`, every animal with an `AnimalGait` walks with this style (the debug menu's \"One walk for all\").",
+  "description": "`AnimalGait` copies `style` into each animal's `AnimalGait::style` every tick while `on` (the animals keep that style after it is turned off).",
+  "fields": [
+    {
+      "name": "on",
+      "type": "bool",
+      "default": "false",
+      "description": "override active"
+    },
+    {
+      "name": "style",
+      "type": "GaitStyle",
+      "default": "GaitStyle{}",
+      "description": "the style applied to all (17 parameters, see AnimalGait)"
+    }
+  ],
+  "lifecycle": "Emplaced by the debug menu when it shows the Animals section (src/view/systems/debug_menu.cpp:222); never removed.",
+  "other_accessors": [
+    {
+      "where": "src/view/systems/debug_menu.cpp:222",
+      "access": "readwrite",
+      "notes": "checkbox and sliders"
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "name": "Hold",
+  "kind": "system",
+  "class": "HoldSys",
+  "sources": [
+    "src/logic/player/player_systems.h:151",
+    "src/logic/player/grab.cpp:245"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "The FPS hold: interact picks up the dynamic body looked at (a BodyDrive anchored on the player brings it in front of the eyes), interact again drops it, primary throws it, the control axis changes the distance.",
+  "functionality": "**Frame tick** (src/logic/player/grab.cpp:250), for every `Holder` + `PlayerView`: reads interact, primary and the control axis from `playerInput()`; a press is the button down while the stored `was_interact` / `was_primary` was up. A `held` entity that lost its `RigidBody`, `BodyDrive` or `Held` is forgotten. `distance += control axis x wheel_step`, clamped to [`min_distance`, `max_distance`].\n\n- Interact pressed: drop what is held, or `pick()`.\n- Primary pressed with something held: drop it with velocity = view forward x `throw_speed` (8 m/s) + the player body's velocity.\n\n**pick** (src/logic/player/grab.cpp:278): a ray from the eyes along the view, `reach` (3 m) long, ignoring the player's own group. A dynamic body that is an entity, without `Ungrabbable`, `Held`, `Grabbed` or an existing `BodyDrive`, gets a `BodyDrive` (anchor = the player, target = where it is now relative to the eyes, `max_force`/`max_torque` = the holder's 1500 N / 300 N m) and `Held{by = player}`; `held_rotation` stores its rotation in the view's frame; its body joins the player's group as `held_body` (no collision with the player's body).\n\n**drop** (src/logic/player/grab.cpp:310): removes `BodyDrive` and `Held`, clears the body's group, optionally sets its velocity.\n\n**Physics step** (src/logic/player/grab.cpp:325): for each holder with something held, if the drive exists and its error exceeds `break_distance` (1.5 m: stuck behind something) it is dropped; otherwise the drive target is `view.forward() x distance` and `view.rotation() x held_rotation`. The held body deliberately does not receive the legs' forces, so it weighs on the drive.",
+  "lifecycle": {
+    "preinit": "Caches PhysicsWorld; adds its step to FixedSteps::before.",
+    "tick": "Button presses: pick, drop, throw; wheel distance.",
+    "finish": "Removes its step from FixedSteps."
+  },
+  "expected_behavior": [
+    "At most one held body per Holder; the held body carries BodyDrive and Held{by} exactly while held.",
+    "A body more than break_distance from its target is dropped.",
+    "A body too heavy for max_force stays on the ground (PLAYER.9).",
+    "Bodies already driven, grabbed, held or Ungrabbable are never picked."
+  ],
+  "ordering": "After `LookTurn` (view) and the input systems; its step comes before `BodyDrives` so the target is used in the same step. Used by `player_fps`, `player_horse`, `player_deer`.",
+  "components": [
+    {
+      "name": "Holder",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "parameters read; held, held_rotation, distance, was_interact, was_primary written"
+    },
+    {
+      "name": "PlayerView",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "forward() and rotation()"
+    },
+    {
+      "name": "BodyDrive",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get",
+        "remove",
+        "all_of"
+      ],
+      "notes": "made on pick; driven/error read; position/rotation written every step"
+    },
+    {
+      "name": "Held",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "remove",
+        "all_of"
+      ],
+      "notes": "on the held body"
+    },
+    {
+      "name": "Grabbed",
+      "access": "read",
+      "ops": [
+        "all_of"
+      ],
+      "notes": "any_of filter in pick"
+    },
+    {
+      "name": "Ungrabbable",
+      "access": "read",
+      "ops": [
+        "all_of"
+      ],
+      "notes": "any_of filter in pick"
+    },
+    {
+      "name": "PlayerLegs",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "the player's collision group (groupOf)"
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "try_get",
+        "all_of"
+      ],
+      "notes": "body ids, bodyEntity of the ray hit"
+    },
+    {
+      "name": "ScriptedInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "interact, primary, control axis; through `playerInput()` (src/logic/player/generic_input.cpp:48): `try_get` of the ScriptedInput, else the active device among MouseKeyboardInput, ControllersInput, VRPlayerInput used last"
+    },
+    {
+      "name": "MouseKeyboardInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "interact, primary, control axis (via `playerInput`)"
+    },
+    {
+      "name": "ControllersInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "interact, primary, control axis (via `playerInput`)"
+    },
+    {
+      "name": "VRPlayerInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "interact, primary, control axis (via `playerInput`)"
+    }
+  ],
+  "context": [
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+    },
+    {
+      "name": "FixedSteps",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
+    },
+    {
+      "name": "PlayerCollision",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"
+    }
+  ],
+  "side_effects": [
+    "Ray casts",
+    "Changes collision groups of held bodies",
+    "Sets the velocity of thrown bodies"
+  ],
+  "tests": [
+    "PLAYER.8, PLAYER.9 tests/unit/player.cpp"
+  ],
+  "docs": [
+    "docs/players.md"
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "name": "LookTurn",
+  "kind": "system",
+  "class": "LookTurnSys",
+  "sources": [
+    "src/logic/player/player_systems.h:68",
+    "src/logic/player/player_body.cpp:171"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Turns the `PlayerView` of players with a `LookTurn` by the view axis of their input (mouse motion, or a stick at a rate).",
+  "functionality": "For every entity with `LookTurn` and `PlayerView` (src/logic/player/player_body.cpp:171) it asks `playerInput(reg, entity)` for the view axis. When the device reports a delta (`viewIsDelta()`: the mouse, radians already scaled by its sensitivity) the axis is the turn; otherwise (a stick, a scripted value) the turn is axis x `LookTurn::stick_speed` (3 rad/s) x dt. `yaw -= turn.x` (right turns clockwise seen from above, yaw 0 looks down -Z), `pitch += turn.y` clamped to +-1.55 rad.",
+  "lifecycle": {
+    "tick": "View axis -> PlayerView.yaw / pitch."
+  },
+  "expected_behavior": [
+    "Pitch never leaves [-1.55, 1.55] rad.",
+    "A mouse turns by its motion independently of dt; a stick turns at stick_speed rad/s at full deflection."
+  ],
+  "ordering": "After the input systems (`MouseKeyboardInput`, `ControllersInput`), before `Mounting`, `MountSteering`, `PlayerLegs`, `Hold` and `PlayerViewpoint` which read the view. Used by `player_fps`, `player_horse`, `player_deer`.",
+  "components": [
+    {
+      "name": "LookTurn",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "stick_speed"
+    },
+    {
+      "name": "PlayerView",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "yaw, pitch"
+    },
+    {
+      "name": "ScriptedInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "view axis, viewIsDelta; through `playerInput()` (src/logic/player/generic_input.cpp:48): `try_get` of the ScriptedInput, else the active device among MouseKeyboardInput, ControllersInput, VRPlayerInput used last"
+    },
+    {
+      "name": "MouseKeyboardInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "view axis, viewIsDelta (via `playerInput`)"
+    },
+    {
+      "name": "ControllersInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "view axis, viewIsDelta (via `playerInput`)"
+    },
+    {
+      "name": "VRPlayerInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "view axis, viewIsDelta (via `playerInput`)"
+    }
+  ],
+  "context": [],
+  "side_effects": [],
+  "tests": [
+    "MOUNT.* tests/unit/mount.cpp",
+    "PLAYER.8 tests/unit/player.cpp"
+  ],
+  "docs": [
+    "docs/players.md"
+  ]
+}

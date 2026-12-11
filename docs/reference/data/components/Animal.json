@@ -1,0 +1,83 @@
+{
+  "name": "Animal",
+  "kind": "component",
+  "header": "src/logic/animals/animal.h:162",
+  "registered_as": "",
+  "summary": "An animal of the library, next to a `Transform`: which species, which clip it plays and where in it, with a cross fade from the previous clip.",
+  "description": "The kinematic animal. `AnimalAnimation` advances `time` (and the fade) by `dt * rate` and writes the entity's `AnimalPose`; `AnimalPass` draws `Transform` + `Animal` + `AnimalPose` (the `Transform` carries a uniform scale). `play(next, seconds = 0.3)` (src/logic/animals/animal.cpp:390) does nothing when `next` is already the clip; otherwise it moves the current clip, time and rate to `previous*`, restarts `fade` at 0 with `fade_duration = seconds`, sets `clip = next`, `time = 0`. Clip indices are into `AnimalSpecies::clips` (role clips: `idle`, `walk`, `trot`, `run`, `eat`, `rest_clip`). With `in_place` the root motion of the clip is removed: whoever moves the `Transform` moves the animal. The physical animals of the worlds are drawn through an `Animal` marked `AnimalSkin`.",
+  "fields": [
+    {
+      "name": "species",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "index in `AnimalLibrary::entries`"
+    },
+    {
+      "name": "clip",
+      "type": "int",
+      "default": "-1",
+      "description": "index in the species' clips; -1: the bind pose (also set when out of range)"
+    },
+    {
+      "name": "time",
+      "type": "float",
+      "default": "0",
+      "description": "seconds into the clip (wrapped by sampling when it loops, clamped otherwise)"
+    },
+    {
+      "name": "rate",
+      "type": "float",
+      "default": "1",
+      "description": "playback speed; `AnimalGait`, `Herds`, `SteeredWalk` set it to match the ground speed"
+    },
+    {
+      "name": "in_place",
+      "type": "bool",
+      "default": "true",
+      "description": "the clip's motion joint travel is removed"
+    },
+    {
+      "name": "previous",
+      "type": "int",
+      "default": "-1",
+      "description": "clip blended from during a fade"
+    },
+    {
+      "name": "previous_time",
+      "type": "float",
+      "default": "0",
+      "description": "seconds into the previous clip, still advancing"
+    },
+    {
+      "name": "previous_rate",
+      "type": "float",
+      "default": "1",
+      "description": "its playback speed"
+    },
+    {
+      "name": "fade",
+      "type": "float",
+      "default": "0",
+      "description": "seconds since the change"
+    },
+    {
+      "name": "fade_duration",
+      "type": "float",
+      "default": "0",
+      "description": "seconds of the cross fade (smoothstep weight)"
+    }
+  ],
+  "lifecycle": "Emplaced by the systems that place animals (`AnimalLineup`, `AnimalWalkers`, `Herds` at spawn, `MountSpawn`, the ragdoll skin of `AnimalAgentView`); destroyed with the entity (herds despawn their members, `Herds::finish`). Never removed on its own.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/passes/animal_pass.cpp:390",
+      "access": "read",
+      "notes": "`AnimalPass` draws `Transform` + `Animal` + `AnimalPose` (species, lod by screen height)"
+    },
+    {
+      "where": "src/view/animal_view.cpp:71",
+      "access": "write",
+      "notes": "the viewer of the physical animals emplaces an `Animal` as the skin of a world's ragdoll"
+    }
+  ]
+}

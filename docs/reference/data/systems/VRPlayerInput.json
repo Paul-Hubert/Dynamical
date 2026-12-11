@@ -1,0 +1,66 @@
+{
+  "name": "VRPlayerInput",
+  "kind": "system",
+  "class": "VRPlayerInputSys",
+  "sources": [
+    "src/logic/player/player_systems.h:57",
+    "src/logic/player/vr_player.cpp:14"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Copies the headset state of the `VRInput` context variable into the `VRTracking` and `VRPlayerInput` components of every VR player.",
+  "functionality": "Each frame (src/logic/player/vr_player.cpp:14), if the `VRInput` context variable exists (it is written by the renderer's `VRActions`; nothing happens without it) the system advances its own clock by `dt` and, for every entity with `VRBody`, `VRTracking` and `VRPlayerInput`:\n\n- `VRTracking::focused` = `session_running && focused`; the head pose and both hands' pose, linear and angular velocity, grip and trigger are copied (stage space).\n- `VRPlayerInput` gets the raw controller state: `focused`, both thumbsticks, the left thumbstick click, the right hand's primary button (A), both triggers. The component's getters apply Unity's thresholds (sticks past half their travel, triggers past 0.5).\n- `last_action` is set to the system's clock when, focused, a stick is past 0.5, the left click or right A is down, or a trigger is past 0.5: this is what `playerInput()` uses to pick the device used last.",
+  "lifecycle": {
+    "tick": "VRInput -> VRTracking and VRPlayerInput of each VR player; stamps last_action on use."
+  },
+  "expected_behavior": [
+    "Without a VRInput context variable it does nothing (the components keep their previous values).",
+    "Only entities that have all of VRBody, VRTracking and VRPlayerInput are written.",
+    "VRTracking.focused is false unless the session is running and focused; VRPlayerInput.focused mirrors it."
+  ],
+  "ordering": "After the renderer has written VRInput for the frame (start of the frame), before `VRBody`, `VRHands` and anything calling `playerInput`. Used by scene `player_vr`.",
+  "components": [
+    {
+      "name": "VRBody",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "filter: only VR players"
+    },
+    {
+      "name": "VRTracking",
+      "access": "write",
+      "ops": [
+        "view"
+      ],
+      "notes": "focused, head, hands[i].pose / velocity / angular_velocity / grip / trigger"
+    },
+    {
+      "name": "VRPlayerInput",
+      "access": "write",
+      "ops": [
+        "view"
+      ],
+      "notes": "focused, sticks, left_stick_click, right_primary, triggers, last_action"
+    }
+  ],
+  "context": [
+    {
+      "name": "VRInput",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "`find<VRInput>()`: session_running, focused, head, hands (pose, velocities, grip, trigger, thumbstick, thumbstick_click, primary)"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "PLAYER.* tests/unit/player.cpp"
+  ],
+  "docs": [
+    "docs/players.md"
+  ]
+}

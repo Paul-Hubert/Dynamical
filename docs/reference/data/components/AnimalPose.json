@@ -1,0 +1,41 @@
+{
+  "name": "AnimalPose",
+  "kind": "component",
+  "header": "src/logic/animals/animal.h:182",
+  "registered_as": "",
+  "summary": "The pose of an animal this frame: its joints relative to their parents, in model space, and the skinning matrices.",
+  "description": "Written by `AnimalAnimation` (`evaluate`: the clip blended with the one it comes from), then for walking animals the `world` and `skin` arrays are replaced by `AnimalGait` (body bent along the path, feet planted by leg IK); `local` stays the clip's. Model space: metres, Y up, the animal looks down -Z, feet around y = 0; the entity's `Transform` takes it to the world. All three arrays have one entry per joint of the species (parents before children). `skin[i] = world[i] * inverse_bind[i]`.",
+  "fields": [
+    {
+      "name": "local",
+      "type": "std::vector<JointPose>",
+      "default": "empty",
+      "description": "per joint: translation, rotation, scale relative to the parent"
+    },
+    {
+      "name": "world",
+      "type": "std::vector<glm::mat4>",
+      "default": "empty",
+      "description": "per joint: model-space matrix; what attachments (saddle) use"
+    },
+    {
+      "name": "skin",
+      "type": "std::vector<glm::mat4>",
+      "default": "empty",
+      "description": "per joint: matrix taking a bind-pose vertex to the pose (uploaded by AnimalPass)"
+    }
+  ],
+  "lifecycle": "Emplaced by `AnimalAnimation` on any `Animal` without one (also by `AnimalBotSteer` on proxies and by the animal viewer); destroyed with the entity.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/passes/animal_pass.cpp:390",
+      "access": "read",
+      "notes": "skinning matrices copied to the frame's storage buffer"
+    },
+    {
+      "where": "src/view/animal_view.cpp:78",
+      "access": "write",
+      "notes": "pose of a ragdoll's skin written from its segments"
+    }
+  ]
+}

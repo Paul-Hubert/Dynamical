@@ -1,0 +1,18 @@
+{
+  "name": "GaitModels",
+  "kind": "context",
+  "header": "src/logic/animals/gait.h:123",
+  "registered_as": "",
+  "summary": "Context variable: the gait models (`GaitModel`: legs, stance phases, speed, anchors) of the species' gait clips, analysed by `analyseGait` on first use.",
+  "description": "`get(species, clip)` (src/logic/animals/gait.cpp:348) returns the cached model or analyses the clip and logs the result (legs and their stance, or why there is no procedural walk). Keys are `AnimalSpecies` pointers (stable: the library keeps species alive) and clip indices. A `GaitModel` (src/logic/animals/gait.h:41) holds `valid`, `problem`, `clip`, `period` (s), `speed` (m/s its planted feet cover), `ground` (model y), `legs` (`GaitLeg`: chain hip to foot, joints under each, attach joint, touch / lift phases, duty, sole, apex, reach, travel, stand point, 16-sample swing rise, front / left), `hind`/`fore` hip z, `height`, `anchor` (per joint the hip of its leg, or itself).",
+  "fields": [
+    {
+      "name": "models",
+      "type": "std::unordered_map<const AnimalSpecies*, std::unordered_map<int, GaitModel>>",
+      "default": "empty",
+      "description": "per species and clip index"
+    }
+  ],
+  "lifecycle": "Emplaced by `AnimalGait` in preinit when missing; never cleared.",
+  "other_accessors": []
+}

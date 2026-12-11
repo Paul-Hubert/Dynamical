@@ -1,0 +1,64 @@
+{
+  "name": "AnimalStats",
+  "kind": "context",
+  "header": "src/logic/animals/animal.h:189",
+  "registered_as": "",
+  "summary": "Context variable written by `AnimalPass` each frame: how many animals there are, drawn, their triangles and joints, species loaded and loading.",
+  "description": "Read by the debug menu (Animals section) and by captures, which wait for `species_loading == 0` (`animalsReady`).",
+  "fields": [
+    {
+      "name": "animals",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "`Animal` entities"
+    },
+    {
+      "name": "drawn",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "drawn on the desktop target"
+    },
+    {
+      "name": "triangles",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "triangles drawn"
+    },
+    {
+      "name": "joints",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "skinning matrices sent this frame"
+    },
+    {
+      "name": "species_loaded",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "species on the GPU"
+    },
+    {
+      "name": "species_loading",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "asked for and not drawn yet: animals are missing"
+    }
+  ],
+  "lifecycle": "Emplaced by `AnimalPass` (src/renderer/passes/animal_pass.cpp:53) and reset then filled every frame (src/renderer/passes/animal_pass.cpp:319).",
+  "other_accessors": [
+    {
+      "where": "src/renderer/passes/animal_pass.cpp:319",
+      "access": "write",
+      "notes": "filled each frame"
+    },
+    {
+      "where": "src/view/systems/debug_menu.cpp:213",
+      "access": "read",
+      "notes": "Animals section"
+    },
+    {
+      "where": "src/view/capture.cpp:223",
+      "access": "read",
+      "notes": "`animalsReady`: captures wait for loading species"
+    }
+  ]
+}

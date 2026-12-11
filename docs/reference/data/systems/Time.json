@@ -1,0 +1,51 @@
+{
+  "name": "Time",
+  "kind": "system",
+  "class": "TimeSys",
+  "sources": [
+    "src/view/systems/system_list.h:21",
+    "src/view/systems/time.cpp:10",
+    "src/view/systems/time.cpp:18"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "Keeps an in-game calendar clock (`Time` context variable) advanced by a speed factor, with a pause key and a speed panel, and shows the frame time window.",
+  "functionality": "A remnant of the tile-map simulation: an integer game clock in seconds.\n\n`preinit` emplaces `Time` (`time.cpp:10`). Every `tick` (`time.cpp:18`):\n\n- if the `Input::PAUSE` bit (P key) is set, toggles `speed_modifier` between 0 and `last_speed_modifier`, and clears the bit (an edge, not a level);\n- draws a borderless ImGui window `Time` pinned to the top-right corner (`input.screenSize.x - width`), showing the date decoded by `Date` (28-day months, 4 seasons named Spring/Summer/Automn/Winter) and radio buttons for the speed modifier (0, 1, 3, 10, 50); remembers the last non-zero modifier;\n- advances `time.dt = speed * speed_modifier * dt * 10` (integer seconds, truncated; with the default `speed` 60 that is 600 game seconds per real second at modifier 1) and adds it to `time.current`;\n- draws a `Frame time` window with the frame `dt` in ms and fps.\n\nNothing else in the engine reads `Time` today (the sky has its own clock, `Sky`).",
+  "lifecycle": {
+    "preinit": "Emplaces the `Time` context variable.",
+    "tick": "Pause toggle, speed panel, advances `Time::current`, frame time window."
+  },
+  "expected_behavior": [
+    "Pressing P toggles the clock between stopped and the last speed.",
+    "`Time::current` never decreases."
+  ],
+  "ordering": "After `Input` and `UI` (reads `Input`, draws ImGui). Used in `base`, `forest`, `forest_walk`, `forest_torch`, `forest_herds`, `forest_herds_watch`, `tautavel_walk`, `tautavel_walk_torch`, `vegetation_test`, `animals_test`, `animals_gait`, `player_fps`, `player_vr`, `player_horse`, `ik_walk_terrain`, `walker_terrain_view`, `walker_demo_terrain_view`, `animal_terrain_view`, `vr_roller`.",
+  "components": [],
+  "context": [
+    {
+      "name": "Time",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "Emplaced in preinit; `speed_modifier`, `last_speed_modifier`, `dt`, `current` updated each tick."
+    },
+    {
+      "name": "Input",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "Reads and clears the `PAUSE` bit; reads `screenSize` to place its window."
+    }
+  ],
+  "side_effects": [
+    "ImGui windows `Time` and `Frame time`."
+  ],
+  "tests": [
+    "Listed in the base system list test `T2.4` (`tests/unit/base_scene.cpp`)"
+  ],
+  "docs": []
+}
