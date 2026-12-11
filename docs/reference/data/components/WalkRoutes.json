@@ -1,0 +1,78 @@
+{
+  "name": "WalkRoutes",
+  "kind": "component",
+  "header": "src/logic/agents/walk_routes.h:22",
+  "registered_as": "WalkRoutes",
+  "summary": "Where a walker's episodes go on uneven ground: spawn points and target directions are drawn until the ground along the path stays in a slope band.",
+  "description": "On the HumanBotSpawn entity. Scene JSON in degrees (`up`, `down`, `across` each in (0, 80)), `length` > 0, `spawn_radius` >= 0, tries >= 1. Used by `measureRoute`, `inBand`, `drawDirection`, `drawStart` (walk_routes.cpp).",
+  "fields": [
+    {
+      "name": "up",
+      "type": "float",
+      "default": "0.349066 (20 deg)",
+      "description": "steepest climb along a path, rad"
+    },
+    {
+      "name": "down",
+      "type": "float",
+      "default": "0.122173 (7 deg)",
+      "description": "steepest descent, rad"
+    },
+    {
+      "name": "across",
+      "type": "float",
+      "default": "0.209440 (12 deg)",
+      "description": "steepest slope across, rad"
+    },
+    {
+      "name": "length",
+      "type": "float",
+      "default": "12",
+      "description": "m of path ahead that must stay in the band"
+    },
+    {
+      "name": "half_width",
+      "type": "float",
+      "default": "1",
+      "description": "m to each side that must too"
+    },
+    {
+      "name": "clear",
+      "type": "float",
+      "default": "1.5",
+      "description": "m around a spawn point no steeper than the least of the three"
+    },
+    {
+      "name": "centre",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x, z spawn area centre"
+    },
+    {
+      "name": "spawn_radius",
+      "type": "float",
+      "default": "1000",
+      "description": "m"
+    },
+    {
+      "name": "direction_tries",
+      "type": "int",
+      "default": "96",
+      "description": "golden-angle directions tried from a point"
+    },
+    {
+      "name": "spawn_tries",
+      "type": "int",
+      "default": "20000",
+      "description": "points tried for a spawn"
+    }
+  ],
+  "lifecycle": "From the scene (`humanbot_terrain_world`, `ik_demo_world`); copied into HumanBot::routes by AgentFactory; read by GaitRoutes.",
+  "other_accessors": [
+    {
+      "where": "src/logic/animals/animal_agent.cpp:651",
+      "access": "read",
+      "notes": "animal walkers on terrain"
+    }
+  ]
+}

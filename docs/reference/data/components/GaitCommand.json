@@ -1,0 +1,36 @@
+{
+  "name": "GaitCommand",
+  "kind": "component",
+  "header": "src/logic/agents/gait.h:25",
+  "registered_as": "GaitCommand",
+  "summary": "What the kinematic walker is asked to do: speed, heading and starting point.",
+  "description": "Scene JSON `{ speed, heading (degrees), start: [x, z] }`, speed >= 0. Heading 0 walks toward -z.",
+  "fields": [
+    {
+      "name": "speed",
+      "type": "float",
+      "default": "1.36",
+      "description": "m/s, horizontal"
+    },
+    {
+      "name": "heading",
+      "type": "float",
+      "default": "0",
+      "description": "radians about +y (JSON degrees)"
+    },
+    {
+      "name": "start",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x, z where it stands at the first tick"
+    }
+  ],
+  "lifecycle": "From the scene or get_or_emplace by the gait systems; GaitRoutes rewrites `start` and `heading` at each route.",
+  "other_accessors": [
+    {
+      "where": "src/view/gait_view.cpp:94",
+      "access": "read",
+      "notes": "gait debug view"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "name": "WalkerView",
+  "kind": "system",
+  "class": "WalkerViewSys",
+  "sources": [
+    "src/view/walker_view.h:16",
+    "src/view/walker_view.cpp:16",
+    "src/view/walker_view.cpp:25"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [
+    {
+      "name": "world",
+      "type": "int",
+      "default": "0",
+      "description": "World to view."
+    },
+    {
+      "name": "distance",
+      "type": "float",
+      "default": "4.0",
+      "description": "Camera distance (m)."
+    },
+    {
+      "name": "height",
+      "type": "float",
+      "default": "1.2",
+      "description": "Camera height (m; terrain mode: height - 1 above the focus plus the place's lift)."
+    },
+    {
+      "name": "side",
+      "type": "float",
+      "default": "1.0",
+      "description": "Side factor (flat: x offset multiplier; terrain: multiplies the azimuth sign)."
+    },
+    {
+      "name": "azimuth",
+      "type": "float",
+      "default": "75",
+      "description": "Degrees from behind the walker (terrain mode)."
+    },
+    {
+      "name": "camera",
+      "type": "bool",
+      "default": "true",
+      "description": "Drive the desktop camera."
+    }
+  ],
+  "summary": "Follows a world's physical human walker (`HumanBot`) with the desktop camera (terrain-aware on a ground field) and shows a `Walker` panel.",
+  "functionality": "`tick` (`walker_view.cpp:25`) needs `Worlds`, the world `world`, and a built `HumanBot` in its registry context. The focus is the pelvis (`state.position[body->spine]`) eased at 6/s; the walker's heading is toward `HumanBot::target`. When the pelvis jumps more than 6 m (a new episode elsewhere) the camera snaps.\n\n- **With a ground field** (`HumanBot::ground`, the terrain scenes): the view heading eases toward the walker's heading (1/s). Nine candidate places (behind the walker swung `side * (azimuth + turn)` degrees to one side or the other, lifted 0 to 4 m) are tried in order; a place is clear when 15 samples along the lines from the eye to each foot and to the focus stay above the ground (`GroundField::below`). The first clear place is kept while it stays clear, with a return to the first place as soon as it is clear again. The eye eases toward it (2.5/s, snapping when far), is kept 0.4 m above the ground, and looks 0.25 m below the focus.\n- **Without** (flat scenes): the eye is at `focus + (distance * side, height, 0.35 distance)` looking 0.1 m above the focus.\n\nPanel `Walker`: tick and decisions, target speed, speed (spine velocity), head height and its kill threshold (`dying_height_factor * est0`), reward (`AgentIO`, required) and episode return, and with a ground field the slope along and across the heading under the pelvis.\n\nThe header comment mentions a target marker; the code draws none.",
+  "lifecycle": {
+    "tick": "Camera after the walker; panel."
+  },
+  "expected_behavior": [
+    "Does nothing until the world's `HumanBot` is built.",
+    "With `camera` false the desktop camera is untouched (panel only)."
+  ],
+  "ordering": "After `WorldStepper` and `PlayerControl`. Scenes: `walker_view`, `walker_terrain_view`, `rig_anim`, `devita_view`.",
+  "components": [],
+  "context": [
+    {
+      "name": "Worlds",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "The viewed world."
+    },
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "World context: `built`, `state` positions/velocities, `body` indices, `target`, `target_speed`, `ground`, `tick`, `decisions`, `currentHeight()`, `params.dying_height_factor`, `est0`, `cumulative_reward`."
+    },
+    {
+      "name": "GroundField",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "Through `HumanBot::ground`: `below` for visibility and slope."
+    },
+    {
+      "name": "AgentIO",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "World context: `reward`."
+    },
+    {
+      "name": "Camera",
+      "access": "write",
+      "ops": [
+        "get"
+      ],
+      "notes": "Position, yaw, pitch when `camera`."
+    }
+  ],
+  "side_effects": [
+    "ImGui window `Walker`."
+  ],
+  "tests": [],
+  "docs": [
+    "docs/physical-agents/reports/terrain-walker.md"
+  ]
+}

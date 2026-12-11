@@ -1,0 +1,28 @@
+{
+  "name": "TrainerActions",
+  "kind": "system",
+  "class": "TrainerActionsSys",
+  "sources": [
+    "src/logic/agents/sphere_roller.h:133"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "The Act-phase placeholder of training templates: does nothing, the training host writes `AgentIO::action` itself.",
+  "functionality": "An empty system (its `tick` has no body). Training templates list it as `TrainerActions@act` to mark the slot where actions come from: in `mode=train` the host (`WorldsEnvironment::step`) writes every agent's `action` / `discrete` before stepping, so nothing needs to happen in the world. Viewer and eval scenes replace the slot (`systems.replace`) with `Policy@act` (one agent per world), `Policies@act` (component agents), or `SphereHeuristic@act`.\n\nListed in almost every agent world template: `common/sphere_world.json`, `sphere_world_hills.json`, `pursuit_world.json`, `sandbox_world.json`, `humanbot_world.json`, `humanbot_terrain_world.json`, `animal_world.json`, `animal_orders_world.json`, `animal_terrain_world.json`, and the scenes built on them.",
+  "lifecycle": {
+    "tick": "Nothing."
+  },
+  "expected_behavior": [
+    "Never changes any state."
+  ],
+  "ordering": "Act phase (first tick of a window), before the systems that read the action.",
+  "components": [],
+  "context": [],
+  "side_effects": [],
+  "tests": [],
+  "docs": [
+    "docs/physical-agents/simulation.md",
+    "docs/action-agents.md"
+  ]
+}

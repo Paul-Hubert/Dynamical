@@ -1,0 +1,142 @@
+{
+  "name": "SandboxObserve",
+  "kind": "system",
+  "class": "SandboxObserveSys",
+  "sources": [
+    "src/logic/sandbox/sandbox.h:257",
+    "src/logic/sandbox/sandbox.cpp:1245"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Observe phase of the sandbox: the minds that are due (or whose animal died) get their reward from the objective and the reward file's terms, their end and observation; every walker gets its reward, end and stacked observation.",
+  "functionality": "Listed as `SandboxObserve@observe` in `common/sandbox_world.json`; runs on the last tick of each window, and alone on a trainer RESET.\n\nOn a RESET (`AgentsReset::requested`) the grass field is made again, the world repopulated (every animal and agent replaced) and `seconds` reset. `Sandbox::windows` counts the windows.\n\nFor every animal in entity order that is alive or dead but not yet `reported`:\n\n**Mind** (when its entity exists, and it is fresh, due by `(windows + phase) % mind_every == 0`, or the animal died): a fresh mind gets reward 0. Otherwise `sandboxSignals` (sandbox.cpp:398) computes the 40 `SandboxSignal`s over the decision (energy, health, age, flags, energy gained / spent, damage, kills, births, falls, speed in walk speeds, time in each mode, feeding, grass under the muzzle and around, muzzle height, distances to the nearest predator, prey, mate, carcass, herd member and grass, herd count, since fed, dt, conceptions, lived, the closing of those distances, mating progress). The shaped reward is the sum of the species' `RewardProgram` terms, each `expression.eval(signals) x rewardScale x file scale`; the reward is `objective + shaped` (objective: +1 a birth for each parent, -1 an early death). Stats `Rewards/<id>/<term>`, `Objective`, `Shaped`, `Life/<id>/Energy`, `Health`, `Feeding`, `Speed`, `Population`, `Mode/<id>/<mode>`, event sums (`Births`, `Conceptions`, `Kills`, `Falls`, `Damage dealt`, aggregation 2), at death `Lifetime`, `Offspring`, `Return`, `Died *`, `Deaths`, and once a window `Sandbox/Grass standing`, `Sandbox/Life scale`. `done` = died, `truncated` = died of old age; `walker_share x reward` is kept for the walker's next step; the objective is cleared. Then the window counters restart and `observeSandboxMind` (sandbox.cpp:484) writes the 39-float vector (itself, its speed in its heading frame, head offsets, muzzle height, grass under the muzzle, stun, the arena's centre, mode one-hot, grass heights at 8 directions at 3 m and 10 m) and the `Interests` buffer (others within sight, seen inside the field of view around the head's direction or heard within `hearing` when moving; nearest first; kind, sex, size, mate availability, or only a rough direction when heard). `requested = true`.\n\n**Walker** (not in puppet worlds, every window): fresh gets reward 0; otherwise `rateAnimal` over the window gives the root, head and mode rewards; reward = `life_reward + root + head + mode` (`death_penalty` after a fall), times `reward_factor`, plus the mind's share. `done` on a fall, a death, a growth, or `walker_episode` seconds; `truncated` unless a fall or an early death. Histogram stats `Walker/<id>/Root Reward`, `Order Reward`, `Head Error`, `Commanded Speed`, `Speed Ratio`, and `Fell` at an end. A fall or a growth marks the animal `restand` (stood up by `Sandbox` at the next window); a time limit starts a new walker episode in place. Then the snapshot of the command (trunk, direction, speed, mode, head), the observation (previous frame + `observeAnimal` frame, non finite values zeroed) and the order sensor (`observeOrder`); `requested = true`. A puppet only snapshots its trunk and is marked `restand` to grow.\n\nA dead animal is then marked `reported`: its agents sent their terminal step.",
+  "lifecycle": {
+    "tick": "Reset when requested; mind and walker reward, end and observation per animal."
+  },
+  "expected_behavior": [
+    "A mind sends a terminal step exactly once, in the window its animal died; `truncated` only for old age.",
+    "Walker episodes are cut every `walker_episode` seconds (truncation) without affecting the animal.",
+    "Mind rewards are the objective plus the scaled reward-file terms; with no reward file only the objective.",
+    "Minds ask for a decision every `mind_every` windows (phase per mind), walkers every window."
+  ],
+  "ordering": "Observe phase, after `SandboxLife`. The host reads the AgentIOs after it; `Sandbox` acts on `reported`, `restand`, `grow` at the next window start.",
+  "components": [
+    {
+      "name": "SandboxAnimal",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "window counters, objective, share, nearest distances, walker episode flags, reported, restand"
+    },
+    {
+      "name": "AnimalBot",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "rating, observation, order sensor, snapshots, previous frame, killed"
+    },
+    {
+      "name": "SandboxMind",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "fresh, phase"
+    },
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "try_get"
+      ],
+      "notes": "mind and walker: reward, done, truncated, stats, observation, sensors, requested"
+    },
+    {
+      "name": "SandboxShape",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "through populate on a RESET (draw)"
+    }
+  ],
+  "context": [
+    {
+      "name": "Sandbox",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "windows, grass, species, params; populate on RESET"
+    },
+    {
+      "name": "AgentsReset",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "the trainer's RESET"
+    },
+    {
+      "name": "WorldClock",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "window length, walker episode ticks"
+    },
+    {
+      "name": "WorldInfo",
+      "access": "read",
+      "ops": [
+        "find",
+        "get"
+      ],
+      "notes": "grass seed on RESET"
+    },
+    {
+      "name": "WorldRng",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "through populate on RESET"
+    },
+    {
+      "name": "AgentEnvParams",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "through spawn on RESET"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "ragdolls rebuilt on RESET"
+    }
+  ],
+  "side_effects": [
+    "On a RESET destroys and recreates every animal, ragdoll and agent",
+    "Pushes trainer stats"
+  ],
+  "tests": [
+    "SANDBOX.* tests/unit/sandbox.cpp",
+    "LIFE.* tests/unit/sandbox.cpp",
+    "EXPR.* tests/unit/sandbox.cpp"
+  ],
+  "docs": [
+    "docs/action-agents.md"
+  ]
+}

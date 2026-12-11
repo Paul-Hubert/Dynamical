@@ -1,0 +1,39 @@
+{
+  "name": "SphereHeuristic",
+  "kind": "system",
+  "class": "SphereHeuristicSys",
+  "sources": [
+    "src/logic/agents/sphere_roller.h:141",
+    "src/logic/agents/sphere_roller.cpp:334"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Act phase: replaces the sphere roller's action with the proportional controller `sphereHeuristic` on the last observation.",
+  "functionality": "When the world's `AgentIO` exists and its observation has the sphere's 16 floats, sets `action = sphereHeuristic(observation)`: the torque `up x (target - velocity)` in the goal frame (target = (0, 0, target speed), velocity's y ignored), gain 1, each component clamped to [-1, 1]. Rolling without slipping, a torque along `up x dv` accelerates the sphere along `dv`. A baseline to compare policies against.\n\nUsed as `SphereHeuristic@act` in `sphere_view_heuristic.scene.json` (replacing `TrainerActions@act`).",
+  "lifecycle": {
+    "tick": "Writes the action from the observation."
+  },
+  "expected_behavior": [
+    "Does nothing for an agent whose observation is not 16 floats."
+  ],
+  "ordering": "Act phase, before `SphereControl` reads the action.",
+  "components": [],
+  "context": [
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "reads observation, writes action"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "SR.* tests/unit/sphere_roller.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/sphere-roller.md"
+  ]
+}

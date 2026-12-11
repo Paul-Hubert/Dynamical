@@ -1,0 +1,48 @@
+{
+  "name": "CameraWalk",
+  "kind": "context",
+  "header": "src/view/camera_walk.h:23",
+  "registered_as": "",
+  "summary": "Where the CameraWalk system's walk is: its line, progress and whether it has started or finished.",
+  "description": "Host context variable. The line starts at `start` (x, z) and goes in `heading` (radians, the `Camera::yaw` convention: 0 toward -Z) for `distance` metres.",
+  "fields": [
+    {
+      "name": "start",
+      "type": "glm::vec2",
+      "default": "(0, 0)",
+      "description": "Start of the line (x, z, m)."
+    },
+    {
+      "name": "heading",
+      "type": "float",
+      "default": "0",
+      "description": "Direction of the line, radians as `Camera::yaw`."
+    },
+    {
+      "name": "distance",
+      "type": "float",
+      "default": "0",
+      "description": "Length of the line (m)."
+    },
+    {
+      "name": "progress",
+      "type": "float",
+      "default": "0",
+      "description": "Metres along the line (projection of the camera position)."
+    },
+    {
+      "name": "started",
+      "type": "bool",
+      "default": "false",
+      "description": "False while the terrain, plants, animals and lighting load; true once routed."
+    },
+    {
+      "name": "finished",
+      "type": "bool",
+      "default": "false",
+      "description": "The walk reached its end."
+    }
+  ],
+  "lifecycle": "Emplaced by `CameraWalkSys::preinit`; start/heading/distance set at init, the rest each tick. Nothing outside the system reads it today (tools watch the log and the profiler messages).",
+  "other_accessors": []
+}

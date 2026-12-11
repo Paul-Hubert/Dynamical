@@ -1,0 +1,39 @@
+{
+  "name": "AgentsReset",
+  "kind": "context",
+  "header": "src/logic/agents/agent_io.h:97",
+  "registered_as": "",
+  "summary": "World flag of worlds whose agents are components: the host asks every agent for a fresh start at the next Observe phase.",
+  "description": "Its presence tells the host the world has (component) agents before any exists. `requested` is set by the host on RESET and consumed by the world's agent systems.",
+  "fields": [
+    {
+      "name": "requested",
+      "type": "bool",
+      "default": "false",
+      "description": "a RESET is pending"
+    }
+  ],
+  "lifecycle": "Emplaced in preinit by the systems of component agents (`Pursuit`, the sandbox).",
+  "other_accessors": [
+    {
+      "where": "src/train/worlds_env.cpp:198",
+      "access": "write",
+      "notes": "sets `requested` on RESET"
+    },
+    {
+      "where": "src/train/worlds_env.cpp:72",
+      "access": "read",
+      "notes": "a world with it has agents"
+    },
+    {
+      "where": "src/logic/sandbox/sandbox.cpp:750",
+      "access": "readwrite",
+      "notes": "created / consumed by the sandbox"
+    },
+    {
+      "where": "src/logic/agents/pursuit.cpp:160",
+      "access": "readwrite",
+      "notes": "created / consumed by pursuit"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "name": "WorldView",
+  "kind": "system",
+  "class": "WorldViewSys",
+  "sources": [
+    "src/view/world_view.h:16",
+    "src/view/world_view.h:27",
+    "src/view/world_view.cpp:33",
+    "src/view/world_view.cpp:43",
+    "src/view/world_view.cpp:50",
+    "src/view/world_view.cpp:189"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [
+    {
+      "name": "worlds",
+      "type": "\"all\" or [int]",
+      "default": "all",
+      "description": "Worlds to draw; any non-array value means all."
+    },
+    {
+      "name": "spacing",
+      "type": "float",
+      "default": "6.0",
+      "description": "Grid spacing between worlds (m)."
+    },
+    {
+      "name": "colors",
+      "type": "[[r, g, b(, a)], ...]",
+      "default": "none",
+      "description": "World i's bodies take `colors[i % n]` instead of their own."
+    }
+  ],
+  "summary": "Mirrors the bodies and shapes of the scene's worlds into host entities (`Transform` + `ModelRenderable` + `WorldViewLink`) laid out on a grid, interpolated between ticks, so the renderer only reads the host registry.",
+  "functionality": "The renderer only reads the host registry; worlds have their own registries. Each `tick` (`world_view.cpp:50`), with `Worlds` and `ModelManager`, for every world (or only the indices in `worlds`), offset by `gridOffset(index, count, spacing)` (`world_view.cpp:43`: a row-major grid of ceil(sqrt(n)) columns centred on the origin, on XZ):\n\n- each created `Ground` of the world becomes a grey slab (box primitive scaled to `Ground::size`, top at `top_y`);\n- each created `RigidBody` with a `Transform` becomes a box (scale `2 * half_extent`), a sphere (`2 * half_extent.x`) or a generated capsule mesh (`ModelManager::add(\"capsule:<radius>:<half height>\", capsuleMesh(...))`); its pose is the `PhysicsPose` interpolated with `WorldStepperState::alpha` when present, plus the rotated `RigidBody::offset`;\n- each `WorldShape` with a `Transform` (drawn-only shapes, e.g. the walker's) the same way, without an offset;\n- the colour is `ModelRef::color` when the source has one, else a hash of its entity id; with `colors`, world i takes `colors[i % n]`.\n\nA host entity is created the first time a (world, source entity) key is seen, with `Transform`, `ModelRenderable` (model and colour fixed at creation) and `WorldViewLink`; afterwards only its `Transform` is updated. Keys not seen this frame (the body went away) have their host entity destroyed. `finish` destroys every host entity.",
+  "lifecycle": {
+    "tick": "Creates/updates/destroys one host entity per world body or shape.",
+    "finish": "Destroys all host entities."
+  },
+  "expected_behavior": [
+    "One host entity per visible world body/shape/ground, removed the frame its source disappears.",
+    "Host `Transform` = world pose (interpolated by `alpha`) + grid offset.",
+    "Model and colour of a host entity do not change after creation."
+  ],
+  "ordering": "In `host.post` (after `WorldStepper` and the systems that move world bodies), before the renderer. Scenes: `test_boxes_view` (spacing 28), `sphere_view`, `sphere_view_heuristic`, `wheel_view`, `vr_roller` (spacing 0, two colours), `walker_view`, `walker_terrain_view`, `walker_demo_terrain_view`, `rig_anim`, `devita_view`, `ik_walk_slope`, `ik_walk_terrain`, `animal_view`, `animal_terrain_view`, `animal_demo_view`, `sandbox_view`, `player_deer`.",
+  "components": [
+    {
+      "name": "Ground",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "World: `created()`, `top_y`, `size`."
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "World: `created()`, `shape`, `half_extent`, `offset`."
+    },
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "emplace",
+        "get"
+      ],
+      "notes": "World: source poses (read). Host: created and written."
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: previous/current pose for interpolation."
+    },
+    {
+      "name": "ModelRef",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: `color`."
+    },
+    {
+      "name": "WorldShape",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "World: `type`, `half_extent`."
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "Host entities."
+    },
+    {
+      "name": "WorldViewLink",
+      "access": "write",
+      "ops": [
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "Host entities: source world and entity."
+    }
+  ],
+  "context": [
+    {
+      "name": "Worlds",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "All world registries."
+    },
+    {
+      "name": "ModelManager",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "`load` primitives, `add` generated capsule meshes (new model entities, GPU uploads)."
+    },
+    {
+      "name": "WorldStepperState",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`alpha`."
+    }
+  ],
+  "side_effects": [
+    "Creates and destroys host entities.",
+    "Generates capsule meshes and uploads them (ModelManager)."
+  ],
+  "tests": [
+    "`tests/capture/worlds_boxes.capture.json`, `worlds_stepper.capture.json`"
+  ],
+  "docs": [
+    "docs/physical-agents/scenes.md"
+  ]
+}

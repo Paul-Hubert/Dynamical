@@ -1,0 +1,113 @@
+{
+  "name": "WorldTerrain",
+  "kind": "system",
+  "class": "WorldTerrainSys",
+  "sources": [
+    "src/physics/physics_sys.h:106",
+    "src/physics/physics_sys.cpp:377",
+    "src/physics/physics_sys.cpp:383",
+    "src/physics/physics_sys.cpp:389",
+    "src/physics/physics_sys.cpp:429"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "seed",
+      "type": "int",
+      "default": "1337",
+      "description": "seed of the world's `TerrainGenerator` (1337 is the seed of base's streamed terrain, so a world and the desktop see the same ground)"
+    },
+    {
+      "name": "margin",
+      "type": "float",
+      "default": "2.0",
+      "description": "metres added on every side of each body's bounds swept over the tick"
+    },
+    {
+      "name": "below",
+      "type": "float",
+      "default": "6.0",
+      "description": "metres added under the bounds, so the ground under a falling body is there"
+    }
+  ],
+  "summary": "Marching cubes ground of a world: TerrainColliders on the world's PhysicsWorld, built synchronously each tick around every dynamic body and ragdoll.",
+  "functionality": "The world-registry counterpart of `TerrainColliders`. In preinit it emplaces a `std::shared_ptr<TerrainGenerator>` with its `seed` (EnTT keeps an existing one) and a `std::shared_ptr<TerrainColliders>` built on the world's `PhysicsWorld`; agents check that variable to know the world has a terrain (`build.cast` in humanbot / animal agents, `SphereRoller` spawning with `TerrainColliders::require` / `surfaceHeight`).\n\nEach tick (`h` = the world's fixed dt) it lists the required boxes:\n- every created dynamic `RigidBody`: its Jolt world bounds swept by `velocity * h`, grown by `margin` on all sides and by `below` downward;\n- the bodies listed in the `TerrainUsers` context variable (the segments of a ragdoll, which are not `RigidBody` components): one box around all of them, swept and grown the same way.\nand calls `TerrainColliders::update(required, {}, tick * dt)` (time from `WorldClock`). Worlds have no `tf::Executor` context variable and no `ChunkMap`, so cells are generated from the generator and meshed inline in sorted order, nothing is prefetched, and cells idle for 5 s of world time are evicted. See the `TerrainColliders` system for the cell mechanics.\n\nIn finish all collider bodies are removed.",
+  "lifecycle": {
+    "preinit": "Emplaces `std::shared_ptr<TerrainGenerator>` (seed) and `std::shared_ptr<TerrainColliders>` on the world's `PhysicsWorld`.",
+    "tick": "Builds the collider cells overlapping every dynamic body and the `TerrainUsers` ragdoll, swept over the tick, grown by margin/below; evicts idle cells.",
+    "finish": "Removes every collider body."
+  },
+  "expected_behavior": [
+    "Before `PhysicsStep`, the terrain under and around every dynamic body and ragdoll is a static mesh collider in the world's Jolt system.",
+    "The ground is identical to the desktop's streamed terrain for the same seed (1337 by default).",
+    "Deterministic: cells are built inline in sorted order, no background work."
+  ],
+  "ordering": "World fixed lane, after `RigidBody` (bodies created) and the systems that publish `TerrainUsers` (humanbot / animal factories), before `PhysicsStep`. Templates: `common/sphere_world.json`, `common/humanbot_terrain_world.json`, `common/animal_terrain_world.json` (used by `sphere_view`, `sphere_view_heuristic`, `vr_roller`, `wheel_view`, walker and animal terrain scenes).",
+  "components": [
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "created dynamic bodies whose bounds and velocity are read from Jolt"
+    }
+  ],
+  "context": [
+    {
+      "name": "TerrainGenerator",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "`std::shared_ptr<TerrainGenerator>(seed)`"
+    },
+    {
+      "name": "TerrainColliders",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "`std::shared_ptr<TerrainColliders>` shared with the world's agents"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "body bounds read; static collider bodies added/removed"
+    },
+    {
+      "name": "WorldClock",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "`tick * dt`: the time used for eviction"
+    },
+    {
+      "name": "TerrainUsers",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "ragdoll body ids that need the ground"
+    }
+  ],
+  "side_effects": [
+    "Adds and removes static Jolt `MeshShape` bodies in the world",
+    "Reads `./resources/mclookup.bin`",
+    "CPU marching cubes and FastNoise2 sampling inline on the world's thread"
+  ],
+  "tests": [
+    "SR.11 tests/unit/sphere_roller.cpp",
+    "TW.* tests/unit/terrain_walker.cpp",
+    "tests/onnx/vr_roller.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/sphere-roller.md",
+    "docs/physical-agents/reports/terrain-walker.md"
+  ]
+}

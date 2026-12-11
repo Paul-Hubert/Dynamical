@@ -1,0 +1,156 @@
+{
+  "name": "VegetationScatter",
+  "kind": "system",
+  "class": "VegetationScatterSys",
+  "sources": [
+    "src/logic/vegetation/vegetation_scatter.h:27",
+    "src/logic/vegetation/vegetation_scatter.cpp:125",
+    "src/logic/vegetation/vegetation_scatter.cpp:136",
+    "src/logic/vegetation/vegetation_scatter.cpp:142",
+    "src/logic/vegetation/vegetation_scatter.cpp:155",
+    "src/logic/vegetation/vegetation_scatter.cpp:200",
+    "src/logic/vegetation/vegetation_scatter.cpp:80"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "per_chunk",
+      "type": "int",
+      "default": "6",
+      "description": "candidate plants per chunk (some are dropped: no surface, too steep)"
+    },
+    {
+      "name": "seed",
+      "type": "uint",
+      "default": "1",
+      "description": "places the plants; also picks the species with `max_species`"
+    },
+    {
+      "name": "scale",
+      "type": "[float, float]",
+      "default": "[0.8, 1.2]",
+      "description": "uniform scale range"
+    },
+    {
+      "name": "max_slope",
+      "type": "float",
+      "default": "35",
+      "description": "degrees: steeper ground gets no plant"
+    },
+    {
+      "name": "categories",
+      "type": "[string]",
+      "default": "[\"tree\"]",
+      "description": "every species of these library categories (ground, shrub, tree)"
+    },
+    {
+      "name": "species",
+      "type": "[string]",
+      "default": "[]",
+      "description": "exactly these species ids (overrides categories)"
+    },
+    {
+      "name": "max_species",
+      "type": "int",
+      "default": "0",
+      "description": "keep this many of the selected species, picked with `seed` (0: all)"
+    }
+  ],
+  "summary": "Test scattering: a few random plants of selected vegetation-library species on every chunk crossing the surface, deterministic per seed and chunk.",
+  "functionality": "**preinit**: `Plant` and `ChunkPlants` storages, `on_destroy<ChunkPlants>` hook. **init**: loads the `VegetationLibrary` and resolves the selection (`selectSpecies`, `src/logic/vegetation/vegetation_scatter.cpp:80`): the listed `species` ids (unknown ones warned), else every species whose category is in `categories`; with `max_species` > 0 a partial Fisher-Yates with `std::mt19937(seed)` keeps that many (sorted) — the same params pick the same species in `VegetationLineup`. Logs the selection.\n\n**tick**: when species are selected and `per_chunk > 0`, every chunk with `ChunkC` + `ChunkVolume`, without `ChunkPlants` and not `ChunkDestroying` is scattered (all of them the same frame). `scatter` emplaces `ChunkPlants`, seeds an `mt19937` with a hash of the chunk position and `seed`, and for each of `per_chunk` candidates draws x, z (in the chunk's own cubes), species, yaw and scale *before* testing anything (so a plant does not depend on the ones before it). It keeps the candidate when the column has a surface inside the chunk's own cubes (densities interpolated in x/z, crossing found between samples in y), the four neighbouring columns one sample away have one too, and the normal from those heights has `y >= cos(max_slope)`. The plant (`Transform` sunk like the forest's, yaw, scale; `Plant{species}`) is listed in `ChunkPlants`. Destroying the chunk destroys its plants. **finish** disconnects the hook.",
+  "lifecycle": {
+    "preinit": "Creates `Plant` and `ChunkPlants` storages, connects `on_destroy<ChunkPlants>`.",
+    "init": "Loads the vegetation library and selects the species.",
+    "tick": "Scatters plants on every new chunk with a volume.",
+    "finish": "Disconnects the destroy hook."
+  },
+  "expected_behavior": [
+    "The same seed gives the same plants on a chunk whatever the load order (VEG.2).",
+    "Plants stand on the surface of their chunk and go away with it (VEG.2).",
+    "No plant on ground steeper than `max_slope`; at most `per_chunk` plants a chunk.",
+    "With no species selected (empty library) nothing happens."
+  ],
+  "ordering": "Host pre tick after `ChunkGenerator` (consumes `ChunkVolume`). Scene: `vegetation_test` (with `per_chunk` 40, `max_species` 6, `categories` [tree]).",
+  "components": [
+    {
+      "name": "ChunkC",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "chunk position: seed and world position"
+    },
+    {
+      "name": "ChunkVolume",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "densities: surface and slope"
+    },
+    {
+      "name": "ChunkDestroying",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "excluded"
+    },
+    {
+      "name": "ChunkPlants",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "emplace",
+        "get",
+        "on_destroy"
+      ],
+      "notes": "marks a scattered chunk and lists its plants; on_destroy destroys them"
+    },
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "plant position, yaw, scale; plants of a destroyed chunk are destroyed"
+    },
+    {
+      "name": "Plant",
+      "access": "write",
+      "ops": [
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "species index"
+    }
+  ],
+  "context": [
+    {
+      "name": "VegetationLibrary",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace",
+        "get"
+      ],
+      "notes": "loaded on first use; categories, ids and heights of the species"
+    }
+  ],
+  "side_effects": [
+    "Creates and destroys plant entities",
+    "Reads `resources/vegetation/library.json` on first use",
+    "Logs the selected species, warnings for unknown ids"
+  ],
+  "tests": [
+    "VEG.2 tests/unit/vegetation.cpp"
+  ],
+  "docs": [
+    "docs/vegetation.md"
+  ]
+}

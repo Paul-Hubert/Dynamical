@@ -1,0 +1,135 @@
+{
+  "path": "src/view",
+  "summary": "The `dynamical` executable's view layer: `Game` (window, renderer, scene, main loop, worlds, captures), the registration of the viewer-only systems and the `ModelRenderable` scene component, and the host systems that need a window or renderer: cameras that follow agents (SphereView, WalkerView, GaitView, AnimalAgentView, SandboxWatch, CameraWalk, FixedCamera), the world stepper and drawer (WorldStepper, WorldView), the sphere-riding players (VRRoller, DesktopRoller) and the device side of the physical players (MouseKeyboardInput, ControllersInput, PlayerModels).",
+  "details": "## Entry point\n\n`src/main.cpp` finds the `resources` folder, starts Jolt, calls `registerSimSystems()` (the headless systems, shared with `dynamical_train`) and `registerViewSystems()` (`register_view.cpp`), then constructs `Game` and calls `Game::start()`, whose return value is the process exit code.\n\n`registerViewSystems` (`register_view.cpp:26`) registers 24 Host-scope systems, all with `needs_renderer` true (so `dynamical_train` refuses scenes that list them): the `DEFINE_SYSTEM` ones of `systems/system_list.h`, `Input`, `UI`, `Terrain` (the renderer's marching cubes system), and the param-taking ones through lambdas (`FixedCamera`, `SandboxWatch`, `CameraWalk`, `SphereView`, `VRRoller`/`DesktopRoller` = one class with a `Player` enum, `AnimalAgentView`, `WalkerView`, `GaitView`, `WorldView`). It also registers the `ModelRenderable` scene component (`path`, `tint`; needs the renderer's `ModelManager`).\n\n## Game (`game.h`, `game.cpp`)\n\n**Constructor** (`game.cpp:34`): creates the host `entt::registry` and its context: `Settings` (parsed from argv and `config.7.json`), the taskflow `tf::Executor` (hardware threads, workers named for the profiler), `RunArgs` (`parseRunArgs`; unknown keys that are not Settings keys are warned about). Under `RunArgs::deterministic()` (captures/probes: a fixed frame dt) it forces a 960x540 window (unless `gpu_times` or `capture_window`), no fullscreen and `vr_mode` 0. It then emplaces `Graphics`: captures and probes ignore the config file's level unless `graphics=` is on the command line; with a level, `loadGraphicsPresets()` reads `resources/graphics.json`, and the preset's `view_distance` and `ray_tracing` apply unless given explicitly (the renderer applies the rest to `RenderSettings`). Last, `FrameClock`.\n\n**start** (`game.cpp:97`):\n\n1. Scene: `RunArgs::scene` (default `base`) with its `var.*` variables; a capture script names its own scene and variables (`Capture::readScene`; a contradicting `scene=` is an error). `loadScene` errors and scenes without a `renderer` block return 1.\n2. `Renderer` is created from the scene's renderer block (Vulkan context, OpenXR, both render targets and the scene's passes; `vr_mode` forced to 0 when the scene says `vr: false`).\n3. A `SystemSet` gets the scene's `host.pre` and `host.post` systems in order (with their phase and name).\n4. **Worlds**: when the scene declares worlds, a `Worlds` context variable is emplaced and `create`d (one `World` per template count, each seeded `worldSeed(RunArgs::seed, index)`, with its own registry, Jolt physics, clock and fixed-lane system set).\n5. preinit: `renderer->preinit()`, host systems, worlds. init: host systems, worlds, `renderer->init()`.\n6. Optional `Capture` (`capture=`) and `Probe` (`probe=`, a CSV of entity poses every `probe_every` frames); a failed setup returns 1.\n7. **Main loop** (`game.cpp:211`), each frame: `renderer->prepare()` (acquire, VR frame wait, input of the headset); stop when `Input::EXIT` is set (it is cleared); `dt` = wall time since the last frame, or `RunArgs::fixed_frame_dt` when deterministic; `FrameClock` dt/time/frame updated; `capture->beginFrame(frame)`; `set->pre_tick(dt)`; `set->post_tick(dt)`; `probe->sample`; `shoot` = a shot is due and the renderer accepted a capture request; `renderer->render()`; on `shoot`, `takeCapture` reads back the desktop image and `Capture::save` writes the PNG (a readback failure is an error). A capture error returns 1; the loop stops when all shots are done (`exit_after_capture`) or after `RunArgs::ticks` frames. `DY_FRAME()` marks the end of a frame for Tracy.\n\nThe worlds are **not** stepped by Game: the `WorldStepper` host system does it inside `pre_tick`, and `WorldView` (post) mirrors their bodies into host entities so the renderer only reads the host registry.\n\n**Destructor** (`game.cpp:267`): worlds' finish, host systems' finish, renderer finish, then the system set is destroyed before the renderer (systems own GPU buffers).\n\n## Capture (`capture.h`, `capture.cpp`)\n\n`Capture` runs a JSON script: `shots` (strictly increasing `frame`, `name`, optional `camera` with `pos`, `look_at`, `offset` from the spawn, `yaw`/`pitch`, `above` = height over the meshed ground under `pos`), an optional `sequence` (`start`, `count`, `every`, `name`: video frames `<name>_00000.png`... after the shots, the camera untouched), `input` events (`key` by SDL scancode name, `button` left/right/middle, `down`, `mouse` position for ImGui, `motion` relative), and `hide_ui` (ImGui alpha 0). The constructor validates everything and creates `capture_dir`.\n\n- `beginFrame(frame)` (before the systems): pushes the frame's scripted SDL events (so `InputSys` sees them as real), remembers the spawn camera on the first frame, and holds the camera of the next shot every frame until it is taken (a shot without a camera leaves it alone). `above` builds a `TerrainField` (the generator's densities meshed like the renderer's) on first use.\n- `due(frame)` (after the systems): false before the shot's frame; while vegetation or animal species load it waits without counting; when `terrainReady` (no `ChunkC` without `ChunkGenerated`, no `ChunkMeshPending`, ignoring `ChunkDestroying`) and `lightingReady` (`LightingStats::settled()`) it is due (a late shot is logged, and a late sequence frame delays all later ones to keep the pace); after `max_wait` (1200) frames of waiting it fails.\n- `save` writes `<capture_dir>/<name>.png` (RGB, stb_image_write) and moves to the next shot.\n\nThe readiness helpers `terrainReady`, `vegetationReady`, `animalsReady`, `lightingReady` are also used by CameraWalk.\n\n## Data flow of the view systems\n\n`Input` -> `UI` (ImGui frame) -> camera/player systems (PlayerControl owns `Camera`; later systems override it) -> simulation/physics systems -> `WorldStepper` (world ticks, `WorldStepperState::alpha`) -> host systems reading world state -> post: `Terrain`, `WorldView` -> renderer.",
+  "files": [
+    {
+      "file": "game.h",
+      "role": "`Game`: host registry, renderer, system set; constructor, `start()` (exit code), destructor."
+    },
+    {
+      "file": "game.cpp",
+      "role": "Settings/RunArgs/Graphics/FrameClock setup, scene loading, renderer and systems creation, worlds, main loop with capture and probe, shutdown order."
+    },
+    {
+      "file": "capture.h",
+      "role": "`Capture` script runner and the `terrainReady`/`vegetationReady`/`animalsReady`/`lightingReady` helpers."
+    },
+    {
+      "file": "capture.cpp",
+      "role": "Capture script parsing, scripted SDL input, shot cameras, readiness waits, PNG writing."
+    },
+    {
+      "file": "register_view.h",
+      "role": "Declares `registerViewSystems()`."
+    },
+    {
+      "file": "register_view.cpp",
+      "role": "Registers the viewer's systems and the `ModelRenderable` scene component."
+    },
+    {
+      "file": "spawn.h",
+      "role": "Declares `spawnBox`."
+    },
+    {
+      "file": "spawn.cpp",
+      "role": "`spawnBox`: a dynamic box entity (Transform, ModelRenderable, RigidBody) from `resources/models/box.gltf`."
+    },
+    {
+      "file": "world_stepper.h",
+      "role": "`WorldStepperState` context variable and `WorldStepperSys`."
+    },
+    {
+      "file": "world_stepper.cpp",
+      "role": "Real-time stepping of the scene's worlds, pause/step panel."
+    },
+    {
+      "file": "world_view.h",
+      "role": "`WorldViewLink` component and `WorldViewSys` (with `gridOffset`)."
+    },
+    {
+      "file": "world_view.cpp",
+      "role": "Mirrors world grounds, bodies and shapes into host model entities."
+    },
+    {
+      "file": "fixed_camera.h",
+      "role": "`FixedCameraSys` declaration and params."
+    },
+    {
+      "file": "fixed_camera.cpp",
+      "role": "Places the camera once at init."
+    },
+    {
+      "file": "sandbox_watch.h",
+      "role": "`SandboxWatchSys` declaration and params."
+    },
+    {
+      "file": "sandbox_watch.cpp",
+      "role": "Camera orbit/tour round the sandbox's animals."
+    },
+    {
+      "file": "camera_walk.h",
+      "role": "`CameraWalk` context variable and `CameraWalkSys` (params, routing state)."
+    },
+    {
+      "file": "camera_walk.cpp",
+      "role": "Line planning over forests/soil/herds, routing around plants (Dijkstra), the camera walk."
+    },
+    {
+      "file": "sphere_view.h",
+      "role": "`SphereViewSys` declaration and params."
+    },
+    {
+      "file": "sphere_view.cpp",
+      "role": "Sphere roller follow camera, velocity bars, rotation dots, panel."
+    },
+    {
+      "file": "roller_player.h",
+      "role": "`RollerPlayerSys` (VRRoller / DesktopRoller) declaration and params."
+    },
+    {
+      "file": "roller_player.cpp",
+      "role": "Player commands (VR stick/lean, desktop WASD) to `steerSphere`; play area or camera on the sphere."
+    },
+    {
+      "file": "animal_view.h",
+      "role": "`AnimalAgentViewSys` declaration and params."
+    },
+    {
+      "file": "animal_view.cpp",
+      "role": "Skins over physical animal ragdolls, scripted orders, chequer, CSV log, camera, panel."
+    },
+    {
+      "file": "walker_view.h",
+      "role": "`WalkerViewSys` declaration and params."
+    },
+    {
+      "file": "walker_view.cpp",
+      "role": "Camera and panel for the physical human walker."
+    },
+    {
+      "file": "gait_view.h",
+      "role": "`GaitViewSys` declaration and params."
+    },
+    {
+      "file": "gait_view.cpp",
+      "role": "Camera, markers and control panel for the kinematic IK walk."
+    },
+    {
+      "file": "player_input.h",
+      "role": "`MouseKeyboardInputSys`, `ControllersInputSys`, `PlayerModelsSys`."
+    },
+    {
+      "file": "player_input.cpp",
+      "role": "Device state into the players' input components; box models for hands and props."
+    },
+    {
+      "file": "components/",
+      "role": "Viewer-side components and context types (`Input`, `Time`, `ModelRenderable`)."
+    },
+    {
+      "file": "systems/",
+      "role": "The original desktop systems (Input, UI, Time, PlayerControl, VRControl, DebugMenu, the base scene's BoxRing/ModelLineup/BoxThrower)."
+    }
+  ]
+}

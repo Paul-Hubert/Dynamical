@@ -1,0 +1,42 @@
+{
+  "name": "WorldStepperState",
+  "kind": "context",
+  "header": "src/view/world_stepper.h:11",
+  "registered_as": "",
+  "summary": "Where the drawn worlds are between their last two ticks (`alpha`), and the state of the Worlds panel (pause, single step, tick count).",
+  "description": "Host context variable published by WorldStepper. `alpha` is the interpolation factor between `PhysicsPose::prev_*` and the current pose used by every host system that draws world bodies.",
+  "fields": [
+    {
+      "name": "alpha",
+      "type": "double",
+      "default": "1.0",
+      "description": "Accumulated time / h after stepping (0..1); 1 while paused."
+    },
+    {
+      "name": "h",
+      "type": "double",
+      "default": "1/60",
+      "description": "Fixed tick length (s), from world 0's `WorldClock::dt`."
+    },
+    {
+      "name": "paused",
+      "type": "bool",
+      "default": "false",
+      "description": "No ticks while true (panel checkbox)."
+    },
+    {
+      "name": "step_once",
+      "type": "bool",
+      "default": "false",
+      "description": "One tick on the next frame while paused (Step button)."
+    },
+    {
+      "name": "ticks",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "Total ticks run by the stepper."
+    }
+  ],
+  "lifecycle": "Emplaced by `WorldStepperSys::preinit`; read with `find` (optional) by WorldView, SphereView, VRRoller, DesktopRoller.",
+  "other_accessors": []
+}

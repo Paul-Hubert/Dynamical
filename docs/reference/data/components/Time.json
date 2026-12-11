@@ -1,0 +1,42 @@
+{
+  "name": "Time",
+  "kind": "context",
+  "header": "src/view/components/time.h:52",
+  "registered_as": "",
+  "summary": "In-game calendar clock (integer seconds) advanced by the Time system with a speed factor.",
+  "description": "Context variable of the host registry. `time_t` here is `dy::time_t` = `uint64_t`. The same header defines `Date` (`time.h:10`), a helper (not a component) that splits seconds into minutes, hours, days (28 a month), months (4 a year, named Spring, Summer, Automn, Winter) and years. Constants: `Time::minute` 60, `hour` 3600, `day` 86400, `month` 28 days, `year` 4 months. One real second at modifier 1 advances `speed * 10` = 600 game seconds. Nothing reads it besides the Time system (the sky has its own clock).",
+  "fields": [
+    {
+      "name": "current",
+      "type": "time_t",
+      "default": "0",
+      "description": "Game seconds since the start."
+    },
+    {
+      "name": "speed",
+      "type": "time_t",
+      "default": "60",
+      "description": "Game seconds per real second (before the x10 of the Time system and the modifier)."
+    },
+    {
+      "name": "speed_modifier",
+      "type": "time_t",
+      "default": "1",
+      "description": "0 (paused), 1, 3, 10 or 50 from the panel."
+    },
+    {
+      "name": "last_speed_modifier",
+      "type": "time_t",
+      "default": "1",
+      "description": "Last non-zero modifier, restored by P."
+    },
+    {
+      "name": "dt",
+      "type": "time_t",
+      "default": "0",
+      "description": "Game seconds added on the last frame."
+    }
+  ],
+  "lifecycle": "Emplaced by `TimeSys::preinit`; updated every frame by `TimeSys::tick`.",
+  "other_accessors": []
+}

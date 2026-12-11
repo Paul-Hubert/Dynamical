@@ -1,0 +1,186 @@
+{
+  "name": "GaitState",
+  "kind": "component",
+  "header": "src/logic/agents/gait.h:181",
+  "registered_as": "",
+  "summary": "The kinematic walk's running state: clock, phase, followed speed and heading, reference point, this tick's gait laws, slope, both feet (FootState) and hands (HandState), scrambling.",
+  "description": "Nested: `FootState` (geometry `FootGeometry`: foot segment, hip/knee/ankle, sole frame and size, toe-out, pole, side; chain and target entities; stance, `FootContact` None/Heel/Flat/Toe, `current` and `next` `Footprint` (sole centre, frame, gap), planned/toe_latched/landed, rocker angles, pitch, relief, reach_relief, extra, lift, from pose, this tick's pose and pole), `HandState` (`HandGeometry` palm + shoulder/elbow/wrist + reach + pole_rest; chain, target; `HandContact` Free/Reaching/Planted/Releasing; current/next prints, from pose, t, grip, planted_now, held, wait, deficit, pose, pole). `footPhase(i)`, `direction()` and `right()` helpers.",
+  "fields": [
+    {
+      "name": "started, feet_ready",
+      "type": "bool",
+      "default": "false",
+      "description": "GaitBase started; GaitFootIK made the legs"
+    },
+    {
+      "name": "time",
+      "type": "double",
+      "default": "0",
+      "description": "s since the start"
+    },
+    {
+      "name": "phase",
+      "type": "float",
+      "default": "0",
+      "description": "of the stride, 0 at the left heel strike"
+    },
+    {
+      "name": "speed, heading",
+      "type": "float",
+      "default": "0",
+      "description": "followed command (m/s, rad)"
+    },
+    {
+      "name": "wanted_speed",
+      "type": "float",
+      "default": "0",
+      "description": "what speed approaches"
+    },
+    {
+      "name": "moving",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "centre",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "reference point on the ground"
+    },
+    {
+      "name": "ground_version",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "GroundField version the prints were fitted on"
+    },
+    {
+      "name": "leg_length, reach, fold",
+      "type": "float",
+      "default": "0.96, 0.84, 0.36",
+      "description": "hip to sole; longest and shortest hip-ankle distance, m"
+    },
+    {
+      "name": "step_length, stride_time, stance_share, amplitude",
+      "type": "float",
+      "default": "0, 1, 0.62, 0",
+      "description": "this tick's laws"
+    },
+    {
+      "name": "omega",
+      "type": "float",
+      "default": "3.1",
+      "description": "sqrt(g / CoM height)"
+    },
+    {
+      "name": "capture_offset",
+      "type": "float",
+      "default": "0",
+      "description": "m the heel lands behind the extrapolated CoM"
+    },
+    {
+      "name": "sway",
+      "type": "float",
+      "default": "0",
+      "description": "m lateral CoM target offset"
+    },
+    {
+      "name": "slope_pitch, slope_roll",
+      "type": "float",
+      "default": "0",
+      "description": "rad along / across the heading"
+    },
+    {
+      "name": "steepness",
+      "type": "float",
+      "default": "0",
+      "description": "tan of the steepest slope under / ahead"
+    },
+    {
+      "name": "lean",
+      "type": "float",
+      "default": "0",
+      "description": "rad trunk lean"
+    },
+    {
+      "name": "hip_centre",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "between the hip joints, before GaitBalance"
+    },
+    {
+      "name": "pivot",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "the same point in the pelvis frame"
+    },
+    {
+      "name": "com_target",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x, z"
+    },
+    {
+      "name": "foot",
+      "type": "std::array<FootState, 2>",
+      "default": "",
+      "description": "left, right"
+    },
+    {
+      "name": "hands_ready",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "hand",
+      "type": "std::array<HandState, 2>",
+      "default": "",
+      "description": "left, right"
+    },
+    {
+      "name": "low",
+      "type": "float",
+      "default": "0",
+      "description": "0 upright, 1 lowest (scrambling)"
+    },
+    {
+      "name": "tilt",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "rad of pelvis + trunk toward the slope (along, right)"
+    },
+    {
+      "name": "forward",
+      "type": "float",
+      "default": "0",
+      "description": "m the CoM target moves up the slope at low = 1"
+    },
+    {
+      "name": "shoulder_gap",
+      "type": "float",
+      "default": "0",
+      "description": "m shoulders to ground"
+    },
+    {
+      "name": "uphill",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "horizontal unit vector up the slope"
+    },
+    {
+      "name": "trunk_reach",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "trunk lean for the hands, world rotation vector"
+    }
+  ],
+  "lifecycle": "get_or_emplace by the gait systems; replaced by a fresh one (old chains/targets destroyed) by GaitRoutes at each route.",
+  "other_accessors": [
+    {
+      "where": "src/view/gait_view.cpp:93",
+      "access": "read",
+      "notes": "draws prints, targets and the CoM"
+    }
+  ]
+}

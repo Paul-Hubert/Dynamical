@@ -1,0 +1,66 @@
+{
+  "name": "SandboxHeuristic",
+  "kind": "system",
+  "class": "SandboxHeuristicSys",
+  "sources": [
+    "src/logic/sandbox/sandbox.h:265",
+    "src/logic/sandbox/sandbox.cpp:1410"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Act phase: the scripted mind `sandboxHeuristic` answers every mind agent that asked for a decision.",
+  "functionality": "For every entity with `SandboxMind` and `AgentIO` that has `requested` and is not `done`, writes the action of `sandboxHeuristic` (sandbox.cpp:606) from its observation alone, then clears `requested` and the stats (as the host would). The scripted minds: deer flee a predator seen within 35% of their sight, graze when hungry (energy < 0.85) where there is grass over 12 cm, otherwise walk to the tallest grass around or to the arena's middle; wolves when hungry (< 0.9) go to and feed on a seen carcass, else chase a seen prey and switch to Attack within 2.5 m; a fed adult (not pregnant) looks for a seen adult of the other sex and goes to Mate mode close to it; otherwise Rest.\n\nNo scene lists it: scenes use the `heuristic` param of `Sandbox` instead, which does the same at the window start for the minds nothing answered (so it can sit behind `Policies`). Kept for tests and custom scenes.",
+  "lifecycle": {
+    "tick": "Answers the minds that asked."
+  },
+  "expected_behavior": [
+    "Never answers a done mind; leaves the walkers alone."
+  ],
+  "ordering": "Act phase, before `Sandbox` turns the minds' actions into orders.",
+  "components": [
+    {
+      "name": "SandboxMind",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "the mind's animal"
+    },
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "observation in; action, discrete out; requested and stats cleared"
+    },
+    {
+      "name": "SandboxAnimal",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "species of the mind's animal"
+    }
+  ],
+  "context": [
+    {
+      "name": "Sandbox",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "species life params"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "SANDBOX.* tests/unit/sandbox.cpp",
+    "LIFE.* tests/unit/sandbox.cpp",
+    "EXPR.* tests/unit/sandbox.cpp"
+  ],
+  "docs": [
+    "docs/action-agents.md"
+  ]
+}

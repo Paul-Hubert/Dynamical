@@ -1,0 +1,42 @@
+{
+  "name": "RigPose",
+  "kind": "component",
+  "header": "src/logic/agents/rig_pose.h:19",
+  "registered_as": "",
+  "summary": "A rig's pose as joint angles: the pelvis segment's world pose and one rotation per joint in its constraint frame (identity at rest).",
+  "description": "Component of the rig entity (the one with HumanBotSpawn). GaitBase writes the root, trunk, head and arms, GaitBalance the root position and trunk lean, Fabrik the limbs; RigPoseApply turns it into body poses through `RigModel::forward`. Joint rotations are in the joint's constraint frame (X twist, Y plane, Z normal).",
+  "fields": [
+    {
+      "name": "root_position",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "world position of the pelvis segment, m"
+    },
+    {
+      "name": "root_rotation",
+      "type": "glm::quat",
+      "default": "identity",
+      "description": "world rotation of the pelvis segment"
+    },
+    {
+      "name": "joint",
+      "type": "std::vector<glm::quat>",
+      "default": "{}",
+      "description": "one per joint of the body file"
+    },
+    {
+      "name": "teleport",
+      "type": "bool",
+      "default": "true",
+      "description": "the next RigPoseApply sets the bodies instead of moving them"
+    }
+  ],
+  "lifecycle": "Emplaced (`RigModel::spawnPose()`) by `ensureRig` (rig_pose.cpp:159) on the first call of Fabrik, a gait system or GaitRoutes; lives with the entity.",
+  "other_accessors": [
+    {
+      "where": "src/view/gait_view.cpp",
+      "access": "read",
+      "notes": "gait debug view (through the rig entity)"
+    }
+  ]
+}

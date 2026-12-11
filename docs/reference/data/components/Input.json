@@ -1,0 +1,94 @@
+{
+  "name": "Input",
+  "kind": "context",
+  "header": "src/view/components/input.h:12",
+  "registered_as": "",
+  "summary": "The desktop window's keyboard, mouse and window state for the frame, written by the `Input` system from SDL events.",
+  "description": "Context variable of the host registry. `on` is a bitset indexed by `Input::Action` (`input.h:15`): FORWARD, BACKWARD, LEFT, RIGHT, PAUSE, RESIZE, MENU, DEBUG, EXIT, BACKSPACE, TAB, ROTATE_RIGHT, ROTATE_LEFT, ANGLE_UP, ANGLE_DOWN, UP, DOWN, SPRINT, VR_RIG, INTERACT, CURSOR. Key bits are levels (set on key down, cleared on key up, scancode table in `src/view/systems/input.cpp:14`); EXIT is set by Escape/window close; consumers that want an edge clear the bit (PAUSE: Time, VR_RIG: PlayerControl, CURSOR: MouseKeyboardInput, EXIT: Game). RESIZE, MENU, DEBUG and the arrow actions have no reader.\n\nThere are three layers of mouse buttons: `mouse*` are raw SDL state; `*Down` are the same filtered by the UI system (false while ImGui wants the mouse); `*Click` are one-frame presses, also cleared by UI over ImGui windows. Coordinates are window pixels.",
+  "fields": [
+    {
+      "name": "text",
+      "type": "std::optional<std::array<char, SDL_TEXTINPUTEVENT_TEXT_SIZE>>",
+      "default": "nullopt",
+      "description": "Pending UTF-8 text input; consumed and cleared by UI."
+    },
+    {
+      "name": "on",
+      "type": "std::bitset<Action::END_ENUM>",
+      "default": "all false",
+      "description": "Action bits (see description)."
+    },
+    {
+      "name": "mousePos",
+      "type": "glm::ivec2",
+      "default": "uninitialised",
+      "description": "Cursor position in window pixels, updated only while focused."
+    },
+    {
+      "name": "mouseWheel",
+      "type": "glm::ivec2",
+      "default": "uninitialised (reset each frame)",
+      "description": "Wheel of the last wheel event this frame (x, y), 0 otherwise."
+    },
+    {
+      "name": "mouseDelta",
+      "type": "glm::ivec2",
+      "default": "uninitialised (reset each frame)",
+      "description": "Relative mouse motion summed over the frame (pixels)."
+    },
+    {
+      "name": "screenSize",
+      "type": "glm::ivec2",
+      "default": "uninitialised",
+      "description": "Window size in pixels."
+    },
+    {
+      "name": "mouseLeft / mouseRight / mouseMiddle",
+      "type": "bool",
+      "default": "false",
+      "description": "Raw button state."
+    },
+    {
+      "name": "leftDown / rightDown / middleDown",
+      "type": "bool",
+      "default": "false",
+      "description": "Button state, false while ImGui wants the mouse (set by UI)."
+    },
+    {
+      "name": "leftClick / rightClick / middleClick",
+      "type": "bool",
+      "default": "false",
+      "description": "Pressed this frame and not over ImGui."
+    },
+    {
+      "name": "focused",
+      "type": "bool",
+      "default": "false",
+      "description": "The window has keyboard focus (SDL focus events)."
+    },
+    {
+      "name": "window_showing",
+      "type": "bool",
+      "default": "true",
+      "description": "False while minimised; the desktop renderer skips the frame."
+    }
+  ],
+  "lifecycle": "Emplaced by `InputSys`'s constructor; lives as long as the registry. `Game::start` requires it (gets it after init to watch EXIT), so every `dynamical` scene lists `Input`.",
+  "other_accessors": [
+    {
+      "where": "src/view/game.cpp:215",
+      "access": "readwrite",
+      "notes": "Game::start reads and clears the EXIT bit to end the main loop."
+    },
+    {
+      "where": "src/renderer/classic_render/classic_render.cpp:134",
+      "access": "read",
+      "notes": "Skips acquiring the swapchain image while `window_showing` is false."
+    },
+    {
+      "where": "src/view/capture.cpp:137",
+      "access": "write",
+      "notes": "Capture pushes SDL events that InputSys turns into Input state (indirect)."
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "name": "Sandbox",
+  "kind": "context",
+  "header": "src/logic/sandbox/sandbox.h:189",
+  "registered_as": "",
+  "summary": "World context variable of the sandbox: rules of life, species, grass, the group map and world counters.",
+  "description": "`LifeParams` (life.h:78) hold arena (half side, m, default 100), life_scale, walker_share, reward_scale (environment parameters lifeScale, walkerShare, rewardScale), mind_every (6 windows), interests (16 rows), wound_threshold (0.01 m/s), kill_impulse (0.25 m/s), weak (0.5), walker_episode (33.3 s), `GrassParams` and the `SpeciesLife` blocks (life.h:21: id, predator, start/min/max, durations starve, feed, adult, gestation, old, heal, mate_time, rot; work, rest_drain, rest_heal, top_speed, turn_radius, feed_speed, graze, carcass_reach, mate_energy, mate_reach, birth_cost, newborn_energy, young_scale, meat, bite, fall_damage, stun, fov, sight, hearing, weapon). Each `SandboxSpecies` (sandbox.h:75) holds its life block, bodies per growth stage with their ages and scales, walker params, gait ranges, `RewardProgram`, behaviour names, weapon segment and counters (born, spawned, starved, killed, aged, kills, falls, lives, lifetime, work, moved, ticks, alive).",
+  "fields": [
+    {
+      "name": "params",
+      "type": "LifeParams",
+      "default": "-",
+      "description": "in force: `base` with the environment parameters applied every window"
+    },
+    {
+      "name": "base",
+      "type": "LifeParams",
+      "default": "-",
+      "description": "as the file (and scene overrides) have them"
+    },
+    {
+      "name": "species",
+      "type": "std::vector<SandboxSpecies>",
+      "default": "-",
+      "description": "in life-file order; `SandboxAnimal::species` indexes it"
+    },
+    {
+      "name": "grass",
+      "type": "GrassField",
+      "default": "-",
+      "description": "grid of grass heights over the arena, eaten and regrowing"
+    },
+    {
+      "name": "by_group",
+      "type": "std::unordered_map<uint32_t, entt::entity>",
+      "default": "{}",
+      "description": "ragdoll collision group -> animal entity (contact attribution)"
+    },
+    {
+      "name": "next_group",
+      "type": "uint32_t",
+      "default": "1",
+      "description": "next ragdoll group"
+    },
+    {
+      "name": "windows",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "observe phases since the start"
+    },
+    {
+      "name": "seconds",
+      "type": "double",
+      "default": "0",
+      "description": "simulated seconds (reset on RESET)"
+    },
+    {
+      "name": "puppet",
+      "type": "bool",
+      "default": "false",
+      "description": "kinematic check world"
+    },
+    {
+      "name": "heuristic",
+      "type": "bool",
+      "default": "false",
+      "description": "scripted minds answer the unanswered"
+    },
+    {
+      "name": "draw",
+      "type": "bool",
+      "default": "false",
+      "description": "shapes for WorldView"
+    },
+    {
+      "name": "rewards_dir",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "folder of the reward files"
+    },
+    {
+      "name": "contacts",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "contact events between two animals so far"
+    },
+    {
+      "name": "blows",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "those that wounded"
+    }
+  ],
+  "lifecycle": "Emplaced and filled by `Sandbox` preinit; grass created at init and again on each trainer RESET; lives as long as the world.",
+  "other_accessors": [
+    {
+      "where": "src/train/sandbox_host.cpp:22",
+      "access": "read",
+      "notes": "mode=eval summary, replay and series; `sandboxWorlds()` detects sandbox scenes"
+    },
+    {
+      "where": "src/view/sandbox_watch.cpp:29",
+      "access": "read",
+      "notes": "viewer: follows an animal"
+    }
+  ]
+}

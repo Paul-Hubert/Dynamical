@@ -1,0 +1,183 @@
+{
+  "name": "GaitView",
+  "kind": "system",
+  "class": "GaitViewSys",
+  "sources": [
+    "src/view/gait_view.h:21",
+    "src/view/gait_view.cpp:46",
+    "src/view/gait_view.cpp:79",
+    "src/view/gait_view.cpp:301"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [
+    {
+      "name": "world",
+      "type": "int",
+      "default": "0",
+      "description": "World to view."
+    },
+    {
+      "name": "distance",
+      "type": "float",
+      "default": "3.4",
+      "description": "Camera distance (m)."
+    },
+    {
+      "name": "height",
+      "type": "float",
+      "default": "1.3",
+      "description": "Camera height (m, height - 1 above the focus plus the place's lift)."
+    },
+    {
+      "name": "azimuth",
+      "type": "float",
+      "default": "75",
+      "description": "Degrees from behind the walker."
+    },
+    {
+      "name": "camera",
+      "type": "bool",
+      "default": "true",
+      "description": "Drive the desktop camera."
+    },
+    {
+      "name": "markers",
+      "type": "bool",
+      "default": "true",
+      "description": "Draw the markers."
+    },
+    {
+      "name": "panel",
+      "type": "bool",
+      "default": "true",
+      "description": "Show the `Gait` panel."
+    }
+  ],
+  "summary": "Viewer and control panel of the kinematic IK walk: a camera that keeps the feet in view, markers (test plane grid, foot and palm prints, IK targets, centre of mass, support outline) as host model entities, and a `Gait` panel that edits the command, the plane tilt and the gait parameters.",
+  "functionality": "Host system of `ik_walk_slope`, `ik_walk_terrain`, `walker_demo_terrain_view` (docs/physical-agents/ik-gait.md).\n\n`tick` (`gait_view.cpp:79`) takes the first entity of world `world` with `GaitState` and `GaitCommand` (optional `BalanceState`, `GaitReport`, `GaitParams`) and the world's ground through `groundField(w)` (the world's `std::shared_ptr<GroundField>` context variable; emplaces a flat `PlaneField` when there is none). If there is no such entity or `state.started` is false every marker is hidden and it returns.\n\n- **Focus**: the centre of mass (`BalanceState::com` when valid, else `GaitState::centre` + 1 m), eased at 5/s; the view heading eases toward `GaitState::heading` (1.5/s).\n- **Camera** (when `camera`, `gait_view.cpp:115`): same candidate-place search as WalkerView (9 places, behind and to the `azimuth` side, then the other side, higher, more behind), clear when the lines to both feet (+0.12 m) and to the focus stay above the ground (15 samples, `GroundField::below`); eased at 2.5/s, snapping on jumps; looks 0.25 m below the focus.\n- **Markers** (when `markers`, `gait_view.cpp:159`), placed by reusing host entities in order (boxes and spheres; `Transform` + `ModelRenderable` of the primitives, created on demand when `ModelManager` exists) and hiding the unused ones (scale 0): on a `PlaneField`, a 24 m tilted slab and metre grid lines (darker every 5 m) fixed to the world; each foot's current print coloured by contact (orange heel, green flat, blue toe, grey swing), its planned landing print (light grey) during swing, its `IKTarget` (yellow sphere); with scrambling, palm prints (green planted, grey reaching) and enabled hand IK targets; the centre of mass (red sphere) with a line to its ground point, the extrapolated centre of mass (magenta), and the support polygon outline (white).\n- **Panel** `Gait` (when `panel`, `gait_view.cpp:227`): sliders write `GaitCommand::speed` (0..2.2 m/s) and `heading`; on a plane, pitch/roll sliders call `PlaneField::setTilt`; follow-camera/markers checkboxes and camera side/distance; read-outs of the walk (speed, slope, stride, contacts, trunk and hands), the balance (crouch, error, iterations, lead, lateral margin, capture error) and the `GaitReport` (contact error, penetration, slip, IK errors, limit use, steps, palm errors). With `GaitParams`: heel strike and toe-off angles, step width, slope slowdown, lean per slope, `yield_limits`, `scramble` and its five parameters are edited live.\n\n`finish` (`gait_view.cpp:301`) destroys the marker entities.",
+  "lifecycle": {
+    "tick": "Camera, markers and the panel (which edits the walker's command and params).",
+    "finish": "Destroys the marker entities."
+  },
+  "expected_behavior": [
+    "Markers not placed this frame have scale 0.",
+    "Panel edits change the walker's `GaitCommand`/`GaitParams` and the plane tilt immediately (the next world tick uses them)."
+  ],
+  "ordering": "After `WorldStepper` (this frame's ticks) and `PlayerControl`. Scenes: `ik_walk_slope`, `ik_walk_terrain`, `walker_demo_terrain_view`.",
+  "components": [
+    {
+      "name": "GaitState",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: started, centre, heading, feet/hands state, prints, contacts, gait read-outs."
+    },
+    {
+      "name": "GaitCommand",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "World: `speed`, `heading` edited from the panel."
+    },
+    {
+      "name": "BalanceState",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: com, xcom, ground, support polygon, balance read-outs."
+    },
+    {
+      "name": "GaitReport",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: error read-outs."
+    },
+    {
+      "name": "GaitParams",
+      "access": "readwrite",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: strike/toe angles, step width, slope slowdown, lean gain, yield_limits, scramble parameters edited."
+    },
+    {
+      "name": "IKTarget",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "World: positions of the feet's and hands' targets (`enabled`)."
+    },
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "Host marker entities."
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "Host marker entities: model and tint."
+    }
+  ],
+  "context": [
+    {
+      "name": "Worlds",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "The viewed world."
+    },
+    {
+      "name": "GroundField",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "World context `std::shared_ptr<GroundField>` via `groundField()` (a `PlaneField` emplaced if missing); `below`, `height`; `PlaneField::setTilt` from the panel."
+    },
+    {
+      "name": "Camera",
+      "access": "write",
+      "ops": [
+        "get"
+      ],
+      "notes": "Position, yaw, pitch when `camera`."
+    },
+    {
+      "name": "ModelManager",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Box and sphere primitives."
+    }
+  ],
+  "side_effects": [
+    "Creates and reuses host marker entities (destroyed at finish).",
+    "ImGui window `Gait`."
+  ],
+  "tests": [
+    "`tests/capture/ik_walk.capture.json`, `ik_scramble.capture.json`; `IK.*`/`GAIT.*` (`tests/unit/ik_gait.cpp`) cover the walk itself."
+  ],
+  "docs": [
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

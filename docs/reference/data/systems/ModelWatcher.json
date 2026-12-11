@@ -1,0 +1,108 @@
+{
+  "name": "ModelWatcher",
+  "kind": "system",
+  "class": "ModelWatcherSys",
+  "sources": [
+    "src/onnx/policy_systems.h:52",
+    "src/onnx/policy_systems.cpp:86",
+    "src/onnx/policy_systems.cpp:131",
+    "src/onnx/policy_systems.cpp:208"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "model",
+      "type": "string",
+      "default": "\"\"",
+      "description": "Spec for every world: `<file.onnx>`, or `latest:<dir>` (newest `<behavior>-<step>.onnx` of dir, polled), optionally `latest:<dir>|<fallback.onnx>`. One path component of dir may contain `*`. Empty: no policy."
+    },
+    {
+      "name": "models",
+      "type": "object",
+      "default": "{}",
+      "description": "`{ \"<world index>\": <spec> }`: per-world overrides of `model`."
+    },
+    {
+      "name": "poll",
+      "type": "float",
+      "default": "2.0",
+      "description": "Seconds (wall clock) between two polls of `latest:` directories."
+    },
+    {
+      "name": "deterministic",
+      "type": "bool",
+      "default": "true",
+      "description": "Run the policies on their mean action (false: sampled, as in training)."
+    }
+  ],
+  "summary": "Viewer host system: loads ONNX policies for the worlds (a file, or the newest checkpoint of a training run, watched for new ones) and injects them as each world's `PolicyHandle`.",
+  "functionality": "The constructor parses the params and emplaces the host's `PolicySources` context variable.\n\nOn its first tick (`first`, policy_systems.cpp:131; host systems init before the worlds configure their agents, hence not in init) it sizes `PolicySources::worlds` to the `Worlds` count, gives each world its spec (override or `model`), groups worlds with the same spec into one *feed*, and loads each feed: a plain file directly; a `latest:` spec from `latest(dir)` (the largest `<name>-<step>.onnx` of dir; with a `*` component, among the matching directories the one whose newest checkpoint was written last), or from its `|fallback` when there is none, or records the error `no <behavior>-<step>.onnx in <dir>` and logs a warning.\n\n`load` (policy_systems.cpp:179) takes the layout from the first world of the feed: its `AgentIO` context variable must exist and have observations, else the error `world N has no agent`. It builds a `PolicyHandle` with `makePolicyHandle` (a `PolicyRunner` for a single vector and continuous actions, a shared `AgentPolicy` otherwise) and `insert_or_assign`s it into every world of the feed, recording file, step (from the file name) and clearing the error in `PolicySources`; a `PolicyError` is recorded as the error and logged.\n\nLater ticks poll: nothing when no feed is `latest:`, nothing in fixed-clock runs (`RunArgs::deterministic()`), and at most every `poll` seconds of wall clock. A newer checkpoint is loaded once two consecutive polls see the same file with the same size and modification time (the trainer may still be writing it).\n\nUsed in `sphere_view`, `sphere_view_heuristic`, `vr_roller`, `wheel_view`, `walker_view`, `walker_terrain_view`, `devita_view`, `animal_view`, `animal_terrain_view`, `player_deer`. Registered only by the mains that link `dynamical_onnx` (`registerPolicySystems`).",
+  "lifecycle": {
+    "tick": "First tick: build the feeds and load. Then poll `latest:` feeds every `poll` seconds and hot-swap stable new checkpoints."
+  },
+  "expected_behavior": [
+    "Worlds sharing a spec share one ONNX session.",
+    "A checkpoint is only loaded after two polls agree on its size and time.",
+    "No polling in deterministic (fixed-clock) runs: the policy is the one found at the start.",
+    "Errors never throw: they are logged and kept in `PolicySource::error`."
+  ],
+  "ordering": "Host system; must tick after the worlds' agents are configured (it waits for its first tick for that). The worlds' `Policy@act` reads the handles it writes.",
+  "components": [],
+  "context": [
+    {
+      "name": "PolicySources",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "host: one PolicySource per world (spec, file, step, error)"
+    },
+    {
+      "name": "Worlds",
+      "access": "read",
+      "ops": [
+        "find",
+        "get"
+      ],
+      "notes": "host: the world registries"
+    },
+    {
+      "name": "RunArgs",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "host: `deterministic()` disables polling"
+    },
+    {
+      "name": "AgentIO",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "world: the layout of the first world of a feed"
+    },
+    {
+      "name": "PolicyHandle",
+      "access": "write",
+      "ops": [
+        "insert_or_assign"
+      ],
+      "notes": "world: the loaded policy, in every world of the feed"
+    }
+  ],
+  "side_effects": [
+    "Reads the filesystem (directory listings, file sizes and times) and ONNX files",
+    "Creates ONNX Runtime sessions",
+    "Writes context variables into world registries",
+    "Logs loads, warnings and errors"
+  ],
+  "tests": [
+    "SR.18-SR.20 tests/onnx/vr_roller.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/inference-and-replay.md"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "ContactRecorderHandle",
+  "kind": "context",
+  "header": "src/logic/agents/humanbot_formulas.cpp:25",
+  "registered_as": "",
+  "summary": "Owns the Jolt ContactImpulseListener that records the solved contacts of each step for EnergyFormulas.",
+  "description": "Defined in an anonymous namespace of humanbot_formulas.cpp. `ContactRecorder::OnContactSolved` appends each `JPH::ContactImpulseReport` (patched Jolt); EnergyFormulas reads and clears them every tick. Training worlds step on one thread, so the vector is not locked.",
+  "fields": [
+    {
+      "name": "recorder",
+      "type": "std::shared_ptr<ContactRecorder>",
+      "default": "",
+      "description": "the listener installed with `PhysicsSystem::SetContactImpulseListener`"
+    }
+  ],
+  "lifecycle": "Emplaced by EnergyFormulas on its first eval tick; lives with the world.",
+  "other_accessors": []
+}

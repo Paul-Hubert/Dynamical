@@ -1,0 +1,129 @@
+{
+  "name": "RigidBody",
+  "kind": "system",
+  "class": "RigidBodySys",
+  "sources": [
+    "src/physics/physics_sys.h:66",
+    "src/physics/physics_sys.cpp:84",
+    "src/physics/physics_sys.cpp:99",
+    "src/physics/physics_sys.cpp:168",
+    "src/physics/physics_sys.cpp:251",
+    "src/physics/physics_sys.cpp:263",
+    "src/physics/height_field.cpp:1"
+  ],
+  "scope": "Both",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Creates the Jolt bodies of new RigidBody, Ground and HeightField components and removes them when the components or entities go away.",
+  "functionality": "The bridge from ECS components to Jolt bodies, for the host registry (base, `dynamical`) and for every world registry. It works on the registry's `PhysicsWorld` context variable (`physicsWorld(reg)`, `src/physics/physics_world.h:139`: created with the default config, a Jolt thread pool, when the host has none; worlds get theirs from the template's `physics` block in `World::World`).\n\n**Static geometry** (`createGrounds`, `src/physics/physics_sys.cpp:99`), run in `init` (so world systems can place bodies on it in their own init) and again at the start of every tick for components added later:\n- every `Ground` not created yet becomes a static Jolt `BoxShape` of `size / 2` half extents whose top face is at `top_y` (centred on X/Z origin), on `PhysicsLayers::static_layer`, with the ground's friction and restitution;\n- every `HeightField` not created yet: when its `wave_list` is empty the waves are drawn (`drawWaves`, `src/physics/height_field.cpp`) from its `seed`, or, when the seed is 0, from one draw of the world's `WorldRng::engine`; the heights are sampled (`sampleHeights`) and a static Jolt `HeightFieldShape` centred on the origin is added.\nThe body id is stored in the component's `body` field; when anything was added the broad phase is optimised once.\n\n**Bodies** (tick): for each `Transform` + `RigidBody` whose `body` is still invalid it builds the shape (sphere of radius `half_extent.x`; capsule of half height `half_extent.y` and radius `half_extent.x`; box of `half_extent` with a convex radius at most half the smallest extent), wrapped in a `RotatedTranslatedShape` when `offset` is non zero. Motion type and layer: Static -> static layer, Dynamic/Kinematic -> `moving_layer`. Settings: friction, restitution, angular damping, `allow_sleeping` from the world config, user data = entity + 1 (so queries can find the entity, `bodyEntity`). Dynamic bodies additionally get: rotation locked (translation DOFs only) when `lock_rotation`, mass overridden (inertia recomputed) when `mass > 0`, `initial_velocity` and `initial_angular_velocity`, `LinearCast` motion quality (no tunnelling through thin terrain triangles) and enhanced internal edge removal. Non-static bodies are activated. Dynamic bodies also get a `PhysicsPose` seeded with the transform (both previous and current), which `Physics`/`PhysicsStep` then advance. A shape or body that fails (invalid shape, out of bodies) logs a warning and its `RigidBody` component is removed so it is not retried every frame.\n\n**Removal**: in preinit it connects to `on_destroy<RigidBody>`, `on_destroy<Ground>` and `on_destroy<HeightField>`: removing the component or destroying its entity removes and destroys the Jolt body and resets `body`. In finish it disconnects and destroys every remaining height field, ground and rigid body (the destructor only disconnects).",
+  "lifecycle": {
+    "preinit": "Gets or creates the registry's `PhysicsWorld`, makes sure `PhysicsStats` exists, connects the on_destroy handlers of `RigidBody`, `Ground` and `HeightField`.",
+    "init": "Creates the static bodies of every `Ground` and `HeightField` present (template entities exist by then).",
+    "tick": "Creates grounds/height fields added since, then a Jolt body for every `Transform` + `RigidBody` without one (plus its `PhysicsPose` when dynamic); removes `RigidBody` from entities whose body could not be made.",
+    "finish": "Disconnects the handlers and removes/destroys every body it made (height fields, grounds, rigid bodies)."
+  },
+  "expected_behavior": [
+    "After a tick every `Transform` + `RigidBody` entity has `created()` true, or has lost its `RigidBody` (with a warning) when Jolt refused it.",
+    "Every dynamic body has a `PhysicsPose`; static and kinematic ones do not get one from this system.",
+    "Destroying an entity or removing its `RigidBody`/`Ground`/`HeightField` removes its Jolt body immediately.",
+    "Changing fields of an already created `RigidBody` (shape, mass, friction...) has no effect: the body is only built once.",
+    "A `HeightField` with `seed` 0 in a world draws its waves from the world RNG, so it varies per world seed; a fixed seed gives the same hills in every world.",
+    "Bodies are created in view iteration order; worlds stay deterministic for a given template and seed (tests S2.2, S2.3)."
+  ],
+  "ordering": "Must run before the step that simulates the bodies: in host scenes it comes after the gameplay systems that add bodies (`BoxThrower`, `PlayerSpawn`, ...) and before `TerrainColliders` and `Physics`; in world templates (`fixed` lane) it is first or near the start, before `WorldTerrain` and `PhysicsStep`. Host scenes: `base`, `forest`, `forest_herds`, `vegetation_test`, `vr_roller`, `player_fps`, `player_vr`, `player_horse`, `player_deer`. World templates: `common/box_world.json`, `common/sphere_world.json`, `common/sphere_world_hills.json`, `common/ik_world.json`, `common/ik_demo_world.json`, `common/rig_world.json`, `common/humanbot_world.json`, `common/humanbot_terrain_world.json`, `common/animal_world.json`, `common/animal_demo_world.json`, `common/animal_orders_world.json`, `common/animal_terrain_world.json`, `common/animal_demo_terrain_world.json`, `common/sandbox_world.json`.",
+  "components": [
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "initial position and rotation of a new body (rotation normalised)"
+    },
+    {
+      "name": "RigidBody",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get",
+        "remove",
+        "on_destroy"
+      ],
+      "notes": "reads the shape/motion/material fields, writes `body`; removed when the body cannot be made; on_destroy removes the Jolt body"
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "write",
+      "ops": [
+        "emplace_or_replace"
+      ],
+      "notes": "seeded with the transform for new dynamic bodies"
+    },
+    {
+      "name": "Ground",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get",
+        "on_destroy"
+      ],
+      "notes": "static box bodies; `body` written"
+    },
+    {
+      "name": "HeightField",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get",
+        "on_destroy"
+      ],
+      "notes": "static height field bodies; `wave_list` drawn when empty, `body` written"
+    }
+  ],
+  "context": [
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "the Jolt system bodies are added to (`physicsWorld(reg)` creates the default one when missing); `config().allow_sleeping`"
+    },
+    {
+      "name": "PhysicsStats",
+      "access": "write",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "created if missing (written by Physics and TerrainColliders)"
+    },
+    {
+      "name": "WorldRng",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "one draw of `engine` for a `HeightField` with seed 0 (worlds only)"
+    }
+  ],
+  "side_effects": [
+    "Adds and removes Jolt bodies (box, sphere, capsule, height field)",
+    "Rebuilds the Jolt broad phase when static geometry was added",
+    "Logs warnings when shapes are invalid or Jolt runs out of bodies"
+  ],
+  "tests": [
+    "S2.1-S2.3 tests/unit/test_boxes.cpp",
+    "S2.4 tests/unit/friction_combine.cpp",
+    "T2.1-T2.2 tests/unit/jolt_runtime.cpp",
+    "tests/unit/world.cpp",
+    "PLAYER.* tests/unit/player.cpp",
+    "tests/golden/base_probe.csv"
+  ],
+  "docs": [
+    "docs/physical-agents/physics.md",
+    "docs/physical-agents/simulation.md",
+    "CLAUDE.md (Physics)"
+  ]
+}

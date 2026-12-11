@@ -1,0 +1,34 @@
+{
+  "name": "AgentEnvParams",
+  "kind": "context",
+  "header": "src/logic/agents/agent_env_params.h:11",
+  "registered_as": "",
+  "summary": "The resolved environment parameters of a world (name -> float), written by the training host between decision windows.",
+  "description": "A world context variable. Absent outside training: agents then keep their params file. The HumanBot reads it at every episode reset (`applyEnvParams`, humanbot.cpp:97: rotationSpring, rotationDamper, maxTorque, torqueFactor, maxAngularVelocity, maxTargetAngularVelocity, totalMass, pushing, pushChance, pushForce, pulling, pullChance, pullForce, collisionPenalty, rewardFactor, randomTarget, randomSpeed, randomInit, randomInitChance, randomize, rootReward, headSpringReward, headDamperReward, winReward, deathPenalty, dyingHeightFactor, lifeReward, dyingReward, dieOnFall, resetOnAlive, maxDyingFrames, arcFrames, continuousSpeed, targetSpeedMin/Max, energyBonusWeight, energyScale, energySpeedEdge, energyMinSpeedFloor, energyVelocitySmoothingTau, positiveEnergyMultiplier, negativeEnergyMultiplier, torqueRateWeight, statsSettleSeconds, targetSpeed) and `applySlope` (slopeAngle, slopeRandom, slopeIncludeLevel, slopeSign, slopeCompensateSpeed, slopeFootReach, slopeLiftMargin). Booleans are values > 0.",
+  "fields": [
+    {
+      "name": "values",
+      "type": "std::map<std::string, float>",
+      "default": "{}",
+      "description": "parameter name (ML-Agents environment parameter) -> value"
+    }
+  ],
+  "lifecycle": "Emplaced or overwritten by the training host (`src/train/train_host.cpp:110`) from the trainer's side channel; never removed.",
+  "other_accessors": [
+    {
+      "where": "src/train/train_host.cpp:110",
+      "access": "write",
+      "notes": "sets `values` from the trainer's environment parameters"
+    },
+    {
+      "where": "src/logic/animals/animal_agent.cpp:45",
+      "access": "read",
+      "notes": "the animal walkers' env params"
+    },
+    {
+      "where": "src/logic/sandbox/sandbox.cpp:75",
+      "access": "read",
+      "notes": "sandbox env params (lifeScale, walkerShare, rewardScale)"
+    }
+  ]
+}

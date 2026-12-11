@@ -1,0 +1,132 @@
+{
+  "name": "SphereObserve",
+  "kind": "system",
+  "class": "SphereObserveSys",
+  "sources": [
+    "src/logic/agents/sphere_roller.h:124",
+    "src/logic/agents/sphere_roller.cpp:273"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Sphere roller, Observe phase: the window's mean reward and end of episode, then the 16-float observation in the goal frame of the live target, which becomes the decision target of the next window.",
+  "functionality": "Listed as `SphereObserve@observe`: runs on the last tick of each decision window, and alone on a trainer RESET.\n\n* When the host asked for a reset (`AgentIO::reset_requested`), clears it and calls `resetSphereEpisode`; with `stagger` the decision counter starts at a random point in `[0, max_decisions)` so that worlds do not all end (and rebuild their ground) together.\n* Otherwise, unless a reset is already pending: `AgentIO::reward` = mean per-tick reward over the window, stat `Sphere/Speed error` (mean horizontal speed error); `decisions++`, and the episode ends when not `steered` and `decisions >= max_decisions`. Every end is a limit (time or bounds), so `done` and `truncated` are both set to `ended`; on an end adds stat `Sphere/Out of bounds`, sets `pending_reset` (the reset happens at the next window, in `SphereControl`) and un-parks the world. The sums are cleared.\n\nThen the observation of the live target (`SphereObs`, all vectors in the goal frame of the live heading): ground normals below the sphere, `probe_distance` ahead along the horizontal velocity (or the target direction when slower than 0.05 m/s), and `probe_distance` ahead along the target direction (ray casts from `radius + 2 m` above, zero without ground); linear velocity; angular velocity; target speed. `decision_target` / `decision_heading` take the live target, and `has_decision` = not ended.",
+  "lifecycle": {
+    "tick": "Reset or reward / end; then observation."
+  },
+  "expected_behavior": [
+    "`done` implies `truncated`: the sphere has no terminal state, only limits.",
+    "After a terminal step the next window starts a new episode (via `pending_reset`).",
+    "The observation always has 16 finite floats; normals are zero where no ground is found."
+  ],
+  "ordering": "Observe phase, after `SphereTask`. The host reads the AgentIO after it.",
+  "components": [
+    {
+      "name": "SphereAgent",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "decisions, ended, pending_reset, sums, decision target"
+    },
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "position for the probes; written by a reset"
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "body id and radius"
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "write",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "through `resetSphereEpisode`"
+    }
+  ],
+  "context": [
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "the world's one agent (context variable, `agentIO(reg)`)"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "velocities, ground probes; body reset on RESET"
+    },
+    {
+      "name": "WorldRng",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "stagger and reset draws"
+    },
+    {
+      "name": "WorldClock",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "through `resetSphereEpisode`"
+    },
+    {
+      "name": "WorldInfo",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "through `resetSphereEpisode`"
+    },
+    {
+      "name": "TerrainColliders",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "through `resetSphereEpisode`"
+    },
+    {
+      "name": "Parked",
+      "access": "write",
+      "ops": [
+        "find"
+      ],
+      "notes": "un-parked when the end is reported"
+    }
+  ],
+  "side_effects": [
+    "Ray casts against the physics world",
+    "Pushes trainer stats",
+    "Resets the Jolt body on a trainer RESET"
+  ],
+  "tests": [
+    "SR.* tests/unit/sphere_roller.cpp",
+    "SR.9, SR.10 tests/protocol/sphere_env.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/sphere-roller.md",
+    "docs/physical-agents/simulation.md"
+  ]
+}

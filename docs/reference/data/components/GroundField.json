@@ -1,0 +1,49 @@
+{
+  "name": "GroundField",
+  "kind": "context",
+  "header": "src/logic/agents/ground_field.h:25",
+  "registered_as": "",
+  "summary": "The ground as a density function and ray-down queries (`std::shared_ptr<GroundField>` world context variable): what the kinematic walk plants its feet on and what walker heights are measured from, with no collider.",
+  "description": "Abstract: `density(p)` (> 0 inside), `below(from, distance)` (first surface straight down, point + normal), `top(x, z)` (highest surface), `height(x, z, from_y, fallback)`, and `version` (counts changes: planted feet are refitted). Implementations: `PlaneField` (pitch about +x, roll about +z, through `origin`; `setTilt` bumps the version) and `TerrainField` (marching cubes of the TerrainGenerator's densities in cached 4^3-cube blocks, the same surface the renderer and colliders build). `groundField(reg)` (ground_field.cpp:114) returns it, emplacing a level PlaneField when none exists.",
+  "fields": [
+    {
+      "name": "version",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "changes of the ground"
+    }
+  ],
+  "lifecycle": "Set in preinit by GroundPlane / GroundTerrain (insert_or_assign), or emplaced lazily by `groundField(reg)`; copied by AgentFactory and the animal systems.",
+  "other_accessors": [
+    {
+      "where": "src/logic/animals/animal_agent.cpp:650",
+      "access": "read",
+      "notes": "animal walkers' heights"
+    },
+    {
+      "where": "src/logic/animals/gait.cpp:619",
+      "access": "read",
+      "notes": "animal procedural walk"
+    },
+    {
+      "where": "src/logic/animals/herd.cpp:188",
+      "access": "read",
+      "notes": "herds on the ground"
+    },
+    {
+      "where": "src/logic/animals/steer.cpp:57",
+      "access": "read",
+      "notes": ""
+    },
+    {
+      "where": "src/logic/player/mount.cpp:511",
+      "access": "read",
+      "notes": ""
+    },
+    {
+      "where": "src/view/gait_view.cpp:98",
+      "access": "readwrite",
+      "notes": "groundField(w)"
+    }
+  ]
+}

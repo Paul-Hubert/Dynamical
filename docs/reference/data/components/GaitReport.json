@@ -1,0 +1,180 @@
+{
+  "name": "GaitReport",
+  "kind": "component",
+  "header": "src/logic/agents/gait.h:245",
+  "registered_as": "",
+  "summary": "GaitChecks' measurements of the kinematic bodies: this tick's values and the worst since `settle` seconds (contact, penetration, slip, sole angle, limits, IK residuals, capture, hands).",
+  "description": "Read by the tests (GAIT.*, TW.*), `ik_check` / `ik_check_terrain` and the gait view. All distances in m, angles in rad.",
+  "fields": [
+    {
+      "name": "settle",
+      "type": "double",
+      "default": "2",
+      "description": "s before maxima are kept"
+    },
+    {
+      "name": "ticks, steps",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "contact_error / max_contact_error",
+      "type": "float",
+      "default": "0",
+      "description": "planted sole point to ground"
+    },
+    {
+      "name": "penetration / max_penetration",
+      "type": "float",
+      "default": "0",
+      "description": "sole point under the ground"
+    },
+    {
+      "name": "slip / max_slip",
+      "type": "float",
+      "default": "0",
+      "description": "planted sole point moved since planted"
+    },
+    {
+      "name": "sole_angle / max_sole_angle",
+      "type": "float",
+      "default": "0",
+      "description": "flat sole vs its print"
+    },
+    {
+      "name": "limit_excess / max_limit_excess",
+      "type": "float",
+      "default": "0",
+      "description": "outside the IK limits"
+    },
+    {
+      "name": "body_limit_excess / max_body_limit_excess",
+      "type": "float",
+      "default": "0",
+      "description": "outside the body file's limits"
+    },
+    {
+      "name": "worst_joint",
+      "type": "int",
+      "default": "-1",
+      "description": ""
+    },
+    {
+      "name": "ik_position, ik_rotation (+ max_)",
+      "type": "float",
+      "default": "0",
+      "description": "stance legs' IK residuals"
+    },
+    {
+      "name": "swing_ik_position, swing_ik_rotation (+ max_)",
+      "type": "float",
+      "default": "0",
+      "description": "swing legs' IK residuals"
+    },
+    {
+      "name": "max_relief",
+      "type": "float",
+      "default": "0",
+      "description": "most heel rise an ankle stop asked"
+    },
+    {
+      "name": "ik_limit / max_ik_limit",
+      "type": "float",
+      "default": "0",
+      "description": "what the IK limits took away"
+    },
+    {
+      "name": "yielded",
+      "type": "int",
+      "default": "0",
+      "description": "ticks a leg's limits gave way since settle"
+    },
+    {
+      "name": "capture_error / max_capture_error",
+      "type": "float",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "max_com_error, max_outside",
+      "type": "float",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "min_lateral_margin",
+      "type": "float",
+      "default": "1",
+      "description": ""
+    },
+    {
+      "name": "max_gap",
+      "type": "float",
+      "default": "0",
+      "description": "least flat ground a foot stood on"
+    },
+    {
+      "name": "mean_speed",
+      "type": "float",
+      "default": "0",
+      "description": "m/s of the CoM since settle"
+    },
+    {
+      "name": "planted, is_planted",
+      "type": "std::array<std::array<glm::vec3|bool, 4>, 2>",
+      "default": "",
+      "description": "where each sole corner was planted"
+    },
+    {
+      "name": "settle_com, settle_time",
+      "type": "glm::vec3, double",
+      "default": "0, -1",
+      "description": ""
+    },
+    {
+      "name": "hand_contact_error, hand_penetration, hand_slip, hand_ik_position, hand_ik_rotation (+ max_)",
+      "type": "float",
+      "default": "0",
+      "description": "palms"
+    },
+    {
+      "name": "max_arm_limit",
+      "type": "float",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "hand_ticks, hand_holds",
+      "type": "std::array<int, 2>",
+      "default": "0",
+      "description": "ticks planted, holds taken since settle"
+    },
+    {
+      "name": "max_low",
+      "type": "float",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "min_hip_height",
+      "type": "float",
+      "default": "10",
+      "description": "m hips over the reference point"
+    },
+    {
+      "name": "hand_planted, hand_is_planted",
+      "type": "std::array<std::array<glm::vec3|bool, 4>, 2>",
+      "default": "",
+      "description": ""
+    }
+  ],
+  "lifecycle": "get_or_emplace by GaitChecks; its planted marks and settle time cleared by GaitRoutes at each route.",
+  "other_accessors": [
+    {
+      "where": "src/view/gait_view.cpp:96",
+      "access": "read",
+      "notes": "gait debug view"
+    }
+  ]
+}

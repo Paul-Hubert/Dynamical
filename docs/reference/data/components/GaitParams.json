@@ -1,0 +1,396 @@
+{
+  "name": "GaitParams",
+  "kind": "component",
+  "header": "src/logic/agents/gait.h:32",
+  "registered_as": "GaitParams",
+  "summary": "The kinematic walk's laws and shapes (stride, rockers, swing, pelvis, command following, slopes, balance, scrambling).",
+  "description": "On the rig entity. Angles in radians, lengths in metres; the scene JSON (gait.cpp:1537) gives angles in degrees and only accepts the fields not marked 'not in JSON'. Emplaced with defaults by `gaitRig` when the scene has none.",
+  "fields": [
+    {
+      "name": "step_factor",
+      "type": "float",
+      "default": "1.11",
+      "description": "step length / leg length = step_factor * Froude^step_exponent"
+    },
+    {
+      "name": "step_exponent",
+      "type": "float",
+      "default": "0.42",
+      "description": ""
+    },
+    {
+      "name": "max_stride_time",
+      "type": "float",
+      "default": "1.6",
+      "description": "s; slow walking shortens the step instead"
+    },
+    {
+      "name": "stance_share",
+      "type": "float",
+      "default": "0.62",
+      "description": "share of the stride a foot is down at reference_speed"
+    },
+    {
+      "name": "stance_share_rate",
+      "type": "float",
+      "default": "-0.055",
+      "description": "per m/s (not in JSON)"
+    },
+    {
+      "name": "reference_speed",
+      "type": "float",
+      "default": "1.36",
+      "description": "m/s (not in JSON)"
+    },
+    {
+      "name": "step_width",
+      "type": "float",
+      "default": "0.14",
+      "description": "m between the sole centres' paths"
+    },
+    {
+      "name": "flat_start",
+      "type": "float",
+      "default": "0.16",
+      "description": "share of stance: heel rocker until here (not in JSON)"
+    },
+    {
+      "name": "heel_off",
+      "type": "float",
+      "default": "0.5",
+      "description": "share of stance: flat until here, then toe rocker (not in JSON)"
+    },
+    {
+      "name": "strike_angle",
+      "type": "float",
+      "default": "0.26",
+      "description": "rad (JSON degrees) sole pitch at heel strike at reference_speed"
+    },
+    {
+      "name": "toe_angle",
+      "type": "float",
+      "default": "1.05",
+      "description": "rad (JSON degrees) sole pitch at toe-off"
+    },
+    {
+      "name": "swing_lift",
+      "type": "float",
+      "default": "0.03",
+      "description": "m extra ankle arc"
+    },
+    {
+      "name": "swing_clearance",
+      "type": "float",
+      "default": "0.025",
+      "description": "m least gap between sole and ground in swing"
+    },
+    {
+      "name": "swing_level",
+      "type": "float",
+      "default": "0.6",
+      "description": "share of the swing by which the sole reaches its landing pitch (not in JSON)"
+    },
+    {
+      "name": "replan_until",
+      "type": "float",
+      "default": "0.6",
+      "description": "share of the swing during which the landing is replanned (not in JSON)"
+    },
+    {
+      "name": "max_heel_rise",
+      "type": "float",
+      "default": "1.4",
+      "description": "rad (not in JSON)"
+    },
+    {
+      "name": "heel_drop_rate",
+      "type": "float",
+      "default": "2.5",
+      "description": "rad/s (not in JSON)"
+    },
+    {
+      "name": "ankle_margin",
+      "type": "float",
+      "default": "0.035",
+      "description": "rad from the dorsiflexion stop where the heel rises (not in JSON)"
+    },
+    {
+      "name": "knee_follow",
+      "type": "float",
+      "default": "0.5",
+      "description": "in a turn the knee points this share from the pelvis' forward to the foot's (not in JSON)"
+    },
+    {
+      "name": "knee_out",
+      "type": "float",
+      "default": "0.5",
+      "description": "the knee points this share from the walker's forward to the toes"
+    },
+    {
+      "name": "ankle_roll_extra",
+      "type": "float",
+      "default": "0",
+      "description": "rad (JSON degrees) added to the ankles' IK swing limit about the foot's long axis"
+    },
+    {
+      "name": "ankle_yaw_extra",
+      "type": "float",
+      "default": "0",
+      "description": "rad (JSON degrees) ... about the sole's normal"
+    },
+    {
+      "name": "yield_limits",
+      "type": "bool",
+      "default": "true",
+      "description": "a planted foot comes first: the IK limits give way"
+    },
+    {
+      "name": "leg_extension",
+      "type": "float",
+      "default": "0.992",
+      "description": "most of thigh + shank a leg stretches to"
+    },
+    {
+      "name": "hip_height",
+      "type": "float",
+      "default": "1",
+      "description": "hips over the ankles in mid stance, share of the reach"
+    },
+    {
+      "name": "bob",
+      "type": "float",
+      "default": "0.035",
+      "description": "m the hips sink at double support (not in JSON)"
+    },
+    {
+      "name": "crouch_time",
+      "type": "float",
+      "default": "0.35",
+      "description": "s for the hips to settle to the crouch (not in JSON)"
+    },
+    {
+      "name": "pelvis_yaw, pelvis_list",
+      "type": "float",
+      "default": "0.07, 0.035",
+      "description": "rad amplitudes at reference_speed (not in JSON)"
+    },
+    {
+      "name": "counter_rotation",
+      "type": "float",
+      "default": "0.6",
+      "description": "shoulders against the pelvis yaw (not in JSON)"
+    },
+    {
+      "name": "lean",
+      "type": "float",
+      "default": "0.035",
+      "description": "rad trunk pitch at reference_speed (not in JSON)"
+    },
+    {
+      "name": "lean_slope_gain",
+      "type": "float",
+      "default": "0.5",
+      "description": "trunk pitch per radian of slope along the heading"
+    },
+    {
+      "name": "arm_swing, arm_bias, elbow, elbow_swing",
+      "type": "float",
+      "default": "0.32, 0.05, 0.17, 0.2",
+      "description": "rad (not in JSON)"
+    },
+    {
+      "name": "acceleration",
+      "type": "float",
+      "default": "1",
+      "description": "m/s2 speeding up"
+    },
+    {
+      "name": "turn_rate",
+      "type": "float",
+      "default": "0.7",
+      "description": "rad/s"
+    },
+    {
+      "name": "min_speed",
+      "type": "float",
+      "default": "0.05",
+      "description": "m/s under which the walker stands (not in JSON)"
+    },
+    {
+      "name": "slope_slowdown",
+      "type": "float",
+      "default": "1.5",
+      "description": "speed = command * exp(-slope_slowdown |tan slope|)"
+    },
+    {
+      "name": "slope_speed_floor",
+      "type": "float",
+      "default": "0.25",
+      "description": "... no less than this share"
+    },
+    {
+      "name": "step_rise",
+      "type": "float",
+      "default": "0.35",
+      "description": "m a step climbs or drops at most (0: no cap)"
+    },
+    {
+      "name": "look_ahead",
+      "type": "float",
+      "default": "0.8",
+      "description": "m ahead where a steeper slope already slows (not in JSON)"
+    },
+    {
+      "name": "braking",
+      "type": "float",
+      "default": "2.5",
+      "description": "m/s2 slowing down (not in JSON)"
+    },
+    {
+      "name": "max_print_rise",
+      "type": "float",
+      "default": "0.5",
+      "description": "m between a landing and the other print (not in JSON)"
+    },
+    {
+      "name": "max_print_tilt",
+      "type": "float",
+      "default": "1.31",
+      "description": "rad steepest stood-on ground (not in JSON)"
+    },
+    {
+      "name": "balance_iterations",
+      "type": "int",
+      "default": "8",
+      "description": "(not in JSON)"
+    },
+    {
+      "name": "balance_tolerance",
+      "type": "float",
+      "default": "3e-4",
+      "description": "m (not in JSON)"
+    },
+    {
+      "name": "velocity_smoothing",
+      "type": "float",
+      "default": "0.08",
+      "description": "s CoM velocity filter (not in JSON)"
+    },
+    {
+      "name": "scramble",
+      "type": "bool",
+      "default": "false",
+      "description": "trunk down and hands on the ground on steep slopes"
+    },
+    {
+      "name": "scramble_from, scramble_full",
+      "type": "float",
+      "default": "0.35, 0.87",
+      "description": "rad (JSON degrees) of slope over which the trunk comes down"
+    },
+    {
+      "name": "scramble_crouch",
+      "type": "float",
+      "default": "0.15",
+      "description": "hips lowered by this share of the reach at full scramble"
+    },
+    {
+      "name": "scramble_shoulder",
+      "type": "float",
+      "default": "0.3",
+      "description": "m shoulders-to-ground the trunk tilts for"
+    },
+    {
+      "name": "scramble_lean",
+      "type": "float",
+      "default": "1.5",
+      "description": "rad (JSON degrees) most tilt"
+    },
+    {
+      "name": "scramble_past",
+      "type": "float",
+      "default": "0.5",
+      "description": "rad past lying along the slope (not in JSON)"
+    },
+    {
+      "name": "scramble_forward",
+      "type": "float",
+      "default": "0.45",
+      "description": "m the CoM target moves up the slope at most (not in JSON)"
+    },
+    {
+      "name": "scramble_spine",
+      "type": "float",
+      "default": "0.42",
+      "description": "rad each spine joint bends (not in JSON)"
+    },
+    {
+      "name": "hand_plant_reach, hand_reach",
+      "type": "float",
+      "default": "0.86, 0.97",
+      "description": "shares of the arm for taking / keeping a hold (not in JSON)"
+    },
+    {
+      "name": "hand_behind",
+      "type": "float",
+      "default": "0.12",
+      "description": "m behind the shoulder before moving on (not in JSON)"
+    },
+    {
+      "name": "hand_over",
+      "type": "float",
+      "default": "0.35",
+      "description": "rad outside limits before moving on (not in JSON)"
+    },
+    {
+      "name": "hand_hold",
+      "type": "float",
+      "default": "0.4",
+      "description": "s held before moving on (not in JSON)"
+    },
+    {
+      "name": "hand_time",
+      "type": "float",
+      "default": "0.3",
+      "description": "s to reach a hold or go back"
+    },
+    {
+      "name": "hand_lift",
+      "type": "float",
+      "default": "0.05",
+      "description": "m off the ground on the way (not in JSON)"
+    },
+    {
+      "name": "hand_max_tilt",
+      "type": "float",
+      "default": "1.48",
+      "description": "rad (not in JSON)"
+    },
+    {
+      "name": "trunk_reach",
+      "type": "float",
+      "default": "0.35",
+      "description": "rad (JSON degrees) the trunk leans further for a planted hand"
+    },
+    {
+      "name": "trunk_return",
+      "type": "float",
+      "default": "0.4",
+      "description": "s for that lean to go (not in JSON)"
+    },
+    {
+      "name": "hand_support",
+      "type": "float",
+      "default": "0.1",
+      "description": "CoM target moves this share toward each planted palm"
+    }
+  ],
+  "lifecycle": "From the scene (`ik_world`: `{scramble}`, `ik_demo_world`: `{slope_slowdown: 0, step_rise: 0, yield_limits: false}`) or get_or_emplace by the gait systems; read only by them.",
+  "other_accessors": [
+    {
+      "where": "src/view/gait_view.cpp:97",
+      "access": "read",
+      "notes": "gait debug view"
+    }
+  ]
+}

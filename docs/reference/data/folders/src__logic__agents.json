@@ -1,0 +1,103 @@
+{
+  "path": "src/logic/agents",
+  "summary": "The physical agents of the training worlds: the HumanBot walker on Jolt (ragdoll, act / observe systems, rewards, energy books), the kinematic walk that records its demonstrations (procedural gait + FABRIK inverse kinematics on a ground field), walk routes on the marching cubes terrain, the shared agent interface with the training host (AgentIO), the ragdoll builder shared with the animals, and two small fixtures (sphere_roll, pursuit). Every system here is World scope: it runs in a world registry's fixed lane.",
+  "details": "**Agent interface.** `AgentIO` (agent_io.h) is what the training host (`src/train/worlds_env.cpp`, `train_host.cpp`) and policy inference (`src/onnx/`) exchange with a world: a context variable for one-agent worlds (HumanBot, sphere roller, animal walker) or a component for worlds of many agents (pursuit, sandbox, with the `AgentsReset` flag). `AgentEnvParams` carries the trainer's environment parameters into the world.\n\n**HumanBot walker** (humanbot.*, humanbot_energy.cpp, humanbot_formulas.cpp, humanbot_assets.*, ragdoll.*; docs/physical-agents/agent-runtime.md). Templates `common/humanbot_world.json` and `common/humanbot_terrain_world.json` list the fixed lane: `RigidBody`, (`WorldTerrain`, `GroundTerrain`), `AgentFactory` (builds the `HumanBot` context variable and the ragdoll from `HumanBotSpawn`), `TrainerActions@act` (sphere_roller.cpp: action from the host or a policy), `DriveTargets@act` (actions -> swing-twist motors), `Disturbances`, `PhysicsStep`, `BodySync` (Jolt -> `HumanBot::state`), `Energy`, `EnergyFormulas`, `Task` (target re-placement), `Termination` (fall parks the world, time truncation), `DeVitaStepStat`, then the observe phase `Rewards@observe` (reset or reward + stats), `Observation@observe` (snapshot + 2 x 138 observation), `Episode@observe` (done, pending reset). Body, params and pose-track files are loaded by humanbot_assets.cpp (Unity export converted to the engine frame). `rig_world` replaces the actions with `TrackActions` playing a `PoseTrackPlayer` track on kinematic bodies (demonstrations from Unity clips).\n\n**Kinematic walk** (gait.*, ik.*, rig_pose.*, ground_field.*; docs/physical-agents/ik-gait.md). On the `HumanBotSpawn` entity, `ensureRig` adds `Rig` (RigModel: the body's kinematic tree) and `RigPose` (joint angles). Lane of `common/ik_world.json`: `GaitBase` (clock, command, pelvis/trunk/arms) -> `GaitFootIK` (footprints, swing; leg `IKChain` / `IKTarget` entities) -> `GaitHandIK` (scrambling holds; arm chains) -> `GaitBalance` (pelvis height and CoM placement, `BalanceState`) -> `Fabrik` (solves every chain with targets into the RigPose) -> `RigPoseApply` (MoveKinematic of the kinematic HumanBot bodies) -> `PhysicsStep` -> `BodySync` -> `GaitChecks` (`GaitReport`) -> `Observation@observe`. The ground is a `GroundField` context variable: `GroundPlane` (tilted plane) or `GroundTerrain` (marching cubes of the TerrainGenerator), made in preinit.\n\n**Routes** (walk_routes.*; docs/physical-agents/reports/terrain-walker.md). `WalkRoutes` bounds slopes along and across a path; `drawStart` / `drawDirection` are used by the HumanBot's reset and `Task` on terrain, and by `GaitRoutes`, which turns the kinematic walk into recorded demonstration episodes (`common/ik_demo_world.json`: walker_demo_gait, walker_demo_terrain) by setting `AgentIO::recordable` / `done`.\n\n**Entry points.** `registerHumanBot`, `registerIK`, `registerGroundField`, `registerGait`, `registerWalkRoutes` (called from `src/scene/system_registry.cpp:199`), plus the sphere roller's and pursuit's own register functions. The ragdoll builder (`buildRagdollParts`) and `WorldShape`, `AgentIO`, `GroundField`, `WalkRoutes` are reused by `src/logic/animals/` and `src/logic/sandbox/`.",
+  "files": [
+    {
+      "file": "agent_env_params.h",
+      "role": "`AgentEnvParams` world context variable: the trainer's environment parameters"
+    },
+    {
+      "file": "agent_io.h",
+      "role": "`AgentIO` (context variable or component), `AgentSensor`, `AgentStat`, `AgentsReset`, `agentIO(reg)`: the agent/host interface"
+    },
+    {
+      "file": "gait.h",
+      "role": "kinematic walk components (`GaitCommand`, `GaitParams`, `GaitState`, `BalanceState`, `GaitReport`, foot/hand geometry and state) and the five gait systems"
+    },
+    {
+      "file": "gait.cpp",
+      "role": "GaitBase, GaitFootIK, GaitHandIK, GaitBalance, GaitChecks; foot/hand geometry, footprint fitting, foot poses; component registration of GaitCommand and GaitParams"
+    },
+    {
+      "file": "ground_field.h",
+      "role": "`GroundField` interface, `PlaneField`, `TerrainField`, `groundField(reg)`, GroundPlane and GroundTerrain systems"
+    },
+    {
+      "file": "ground_field.cpp",
+      "role": "plane and marching cubes ground fields (block cache, ray-down queries), GroundPlane / GroundTerrain preinit, registration"
+    },
+    {
+      "file": "humanbot.h",
+      "role": "`HumanBot` context variable and its books, `HumanBotSpawn`, `WorldShape`, `PoseTrackPlayer`, observation layout constants, the HumanBot system classes"
+    },
+    {
+      "file": "humanbot.cpp",
+      "role": "AgentFactory, DriveTargets, Disturbances, BodySync, Task, Termination, Rewards, Observation, Episode, TrackActions; episode reset, env params, observation `observeV2`, registration"
+    },
+    {
+      "file": "humanbot_assets.h",
+      "role": "body (`BodyDef`, `SegmentDef`, `JointDef`, `ShapeDef`), pose track (`PoseTrack`) and params (`AgentParams`) definitions; Unity-to-engine frame conversion"
+    },
+    {
+      "file": "humanbot_assets.cpp",
+      "role": "JSON loaders `loadBody` / `parseBody`, `loadTrack`, `loadParams` / `parseParams`, `fileSha256`"
+    },
+    {
+      "file": "humanbot_energy.cpp",
+      "role": "Energy and DeVitaStepStat systems, `applySlope` (tilts the flat ground per episode), their registration"
+    },
+    {
+      "file": "humanbot_formulas.cpp",
+      "role": "EnergyFormulas system (eval): Lagrangian, recursive Newton-Euler and drive work with Jolt verification; contact impulse recorder"
+    },
+    {
+      "file": "ik.h",
+      "role": "`IKChain`, `IKTarget`, `IKGoal`, `IKSolve`, `fabrik`, `solveChain`, Fabrik and RigPoseApply systems"
+    },
+    {
+      "file": "ik.cpp",
+      "role": "FABRIK with pole, chain solve to joint rotations with limits and yielding, Fabrik batch system, RigPoseApply"
+    },
+    {
+      "file": "ragdoll.h",
+      "role": "`RagdollBuild`, `RagdollParts`, `buildRagdollParts`, `destroyRagdollParts`, `ragdollInertia`"
+    },
+    {
+      "file": "ragdoll.cpp",
+      "role": "Jolt bodies and swing-twist motor constraints of a BodyDef, shared by the HumanBot and the animal agents"
+    },
+    {
+      "file": "rig_pose.h",
+      "role": "`RigPose`, `Rig`, `RigModel` (kinematic tree, limits, forward kinematics), swing-twist helpers, `ensureRig`"
+    },
+    {
+      "file": "rig_pose.cpp",
+      "role": "RigModel construction, forward kinematics, rest/spawn poses, limit clamping and enlarging, centre of mass, `ensureRig`"
+    },
+    {
+      "file": "walk_routes.h",
+      "role": "`WalkRoutes`, `RouteSlope`, `RouteStart`, `GaitRoute`, route drawing functions, GaitRoutes system"
+    },
+    {
+      "file": "walk_routes.cpp",
+      "role": "`measureRoute`, `inBand`, `drawDirection`, `drawStart`; GaitRoutes (demonstration episodes of the kinematic walk); WalkRoutes component registration"
+    },
+    {
+      "file": "sphere_roller.h",
+      "role": "sphere_roll fixture (docs/physical-agents/sphere-roller.md): sphere agent component and systems, `TrainerActions`"
+    },
+    {
+      "file": "sphere_roller.cpp",
+      "role": "SphereControl, SphereTask, SphereObserve, SphereHeuristic, TrainerActions (writes the world AgentIO's action from the host or a policy)"
+    },
+    {
+      "file": "pursuit.h",
+      "role": "pursuit fixture (docs/action-agents.md): chasers and runners as component agents, no physics"
+    },
+    {
+      "file": "pursuit.cpp",
+      "role": "Pursuit and PursuitObserve systems"
+    }
+  ]
+}

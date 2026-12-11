@@ -1,0 +1,18 @@
+{
+  "name": "SandboxShape",
+  "kind": "component",
+  "header": "src/logic/sandbox/sandbox.h:151",
+  "registered_as": "",
+  "summary": "On the entity of a drawn body of a sandbox animal (draw mode), next to its Transform, WorldShape and ModelRef.",
+  "description": "Links a viewer shape to its animal; `SandboxLife` moves it to its segment every tick.",
+  "fields": [
+    {
+      "name": "animal",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "the animal whose segment it draws"
+    }
+  ],
+  "lifecycle": "Created by `makeShapes` when `Sandbox::draw` (spawn, growth); destroyed with the animal or before new shapes after a growth.",
+  "other_accessors": []
+}

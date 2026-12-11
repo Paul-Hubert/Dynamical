@@ -1,0 +1,36 @@
+{
+  "name": "PursuitField",
+  "kind": "context",
+  "header": "src/logic/agents/pursuit.h:68",
+  "registered_as": "",
+  "summary": "World context variable of the pursuit: its parameters and counters.",
+  "description": "Holds the `PursuitParams` (pursuit.h:25) the `Pursuit` system parsed (field, chasers, runners, catch_radius, speed, sprint, turn_rate, stamina_drain, stamina_gain, chaser_decisions, runner_decisions, runner_every, alive_reward, others, runners_still, approach_reward; see the system's params for units and defaults) and world counters.",
+  "fields": [
+    {
+      "name": "params",
+      "type": "PursuitParams",
+      "default": "(defaults of PursuitParams)",
+      "description": "the scene's parameters"
+    },
+    {
+      "name": "windows",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "decision windows observed (PursuitObserve)"
+    },
+    {
+      "name": "catches",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "runners caught since the world began"
+    },
+    {
+      "name": "births",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "runners born to replace ended ones"
+    }
+  ],
+  "lifecycle": "Emplaced by `Pursuit` in preinit; lives as long as the world.",
+  "other_accessors": []
+}

@@ -1,0 +1,48 @@
+{
+  "name": "GaitRoute",
+  "kind": "component",
+  "header": "src/logic/agents/walk_routes.h:66",
+  "registered_as": "",
+  "summary": "The route the kinematic walker is recording (GaitRoutes): episode count, the drawn start and direction, and the recording window.",
+  "description": "On the rig entity.",
+  "fields": [
+    {
+      "name": "episode",
+      "type": "int",
+      "default": "0",
+      "description": "routes started so far"
+    },
+    {
+      "name": "found",
+      "type": "bool",
+      "default": "false",
+      "description": "drawn in the slope band"
+    },
+    {
+      "name": "from",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "start point on the ground"
+    },
+    {
+      "name": "direction",
+      "type": "glm::vec3",
+      "default": "(0, 0, -1)",
+      "description": "horizontal"
+    },
+    {
+      "name": "start_tick",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "WorldClock tick of the route's start"
+    },
+    {
+      "name": "warm_ticks",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "recorded from start_tick + warm_ticks"
+    }
+  ],
+  "lifecycle": "get_or_emplace by GaitRoutes; updated at each route start.",
+  "other_accessors": []
+}

@@ -1,0 +1,117 @@
+{
+  "name": "VegetationLineup",
+  "kind": "system",
+  "class": "VegetationLineupSys",
+  "sources": [
+    "src/logic/vegetation/vegetation_scatter.h:56",
+    "src/logic/vegetation/vegetation_scatter.cpp:226",
+    "src/logic/vegetation/vegetation_scatter.cpp:235",
+    "src/logic/vegetation/vegetation_scatter.cpp:42"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "categories",
+      "type": "[string]",
+      "default": "[\"tree\"]",
+      "description": "as VegetationScatter"
+    },
+    {
+      "name": "species",
+      "type": "[string]",
+      "default": "[]",
+      "description": "as VegetationScatter"
+    },
+    {
+      "name": "max_species",
+      "type": "int",
+      "default": "0",
+      "description": "as VegetationScatter (same params pick the same species)"
+    },
+    {
+      "name": "seed",
+      "type": "uint",
+      "default": "1",
+      "description": "picks the species with `max_species`"
+    },
+    {
+      "name": "origin",
+      "type": "[float, float]",
+      "default": "[0, -40]",
+      "description": "x, z of the middle of the row"
+    },
+    {
+      "name": "spacing",
+      "type": "float",
+      "default": "4",
+      "description": "metres between two crowns"
+    },
+    {
+      "name": "lods",
+      "type": "bool",
+      "default": "false",
+      "description": "behind each plant, one copy held at each of its levels of detail, then one drawn from the baked volume"
+    }
+  ],
+  "summary": "Places one plant of each selected species in a row on the terrain at init, to compare species (and their levels of detail) side by side.",
+  "functionality": "Only **init** acts (tick is empty). It loads the `VegetationLibrary`, selects species exactly like `VegetationScatter` and needs the `std::shared_ptr<TerrainGenerator>` (does nothing without it). The row is centred on `origin.x`: each species takes `2 * radius + spacing` along +X. For each species it creates the plant at `(x, ground, origin.z)` and, with `lods`, `lods + 1` copies behind it along -Z, each `2 * radius + spacing` further. The ground height comes from `groundHeight` (`src/logic/vegetation/vegetation_scatter.cpp:42`): 30 density samples in a 2x2 column around the heightfield guess, sampled straight from the generator (works before any chunk is loaded), else `surfaceHeight`. The first plant has `Plant::lod = -1` (picks its level by distance), copies have `lod = 0, 1, ...`, and the last copy has `Plant::volume` (-2: drawn from the baked volume of the species). Every position is logged (`VegetationLineup : <id> [level n|volume] at x y z (height m)`). The plants are never destroyed by this system.",
+  "lifecycle": {
+    "init": "Creates the row of plant entities (Transform + Plant) and logs their positions."
+  },
+  "expected_behavior": [
+    "One plant per selected species at the spawn, on the terrain, plus `lods + 1` copies each when `lods` is set.",
+    "The same selection params as `VegetationScatter` select the same species.",
+    "Without a terrain generator or species nothing is created."
+  ],
+  "ordering": "Host; its init needs `ChunkGenerator`'s preinit (the generator). Scene: `vegetation_test` (`lods` from the scene variable, default true).",
+  "components": [
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace"
+      ],
+      "notes": "position on the ground (no rotation, scale 1)"
+    },
+    {
+      "name": "Plant",
+      "access": "write",
+      "ops": [
+        "emplace"
+      ],
+      "notes": "species, and forced level of detail or volume for the copies"
+    }
+  ],
+  "context": [
+    {
+      "name": "VegetationLibrary",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "loaded on first use; radius, lods, height, id of the species"
+    },
+    {
+      "name": "TerrainGenerator",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`std::shared_ptr<TerrainGenerator>`: ground heights"
+    }
+  ],
+  "side_effects": [
+    "Creates plant entities at init",
+    "Logs every plant position",
+    "Reads the vegetation library index on first use"
+  ],
+  "tests": [
+    "tests/unit/vegetation.cpp"
+  ],
+  "docs": [
+    "docs/vegetation.md"
+  ]
+}

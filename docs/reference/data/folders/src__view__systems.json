@@ -1,0 +1,47 @@
+{
+  "path": "src/view/systems",
+  "summary": "The original desktop systems of `dynamical`: input and ImGui, the in-game clock, the free-fly camera, VR locomotion, the debug menu and the base demo scene's systems.",
+  "details": "`system_list.h` declares the simple systems with the `DEFINE_SYSTEM` macro (constructor taking the registry, the four stages, `name()`): `TimeSys`, `PlayerControlSys`, `VRControlSys`, `BoxRingSys`, `ModelLineupSys`, `BoxThrowerSys`, `DebugMenuSys`. `InputSys` and `UISys` have their own headers.\n\nEvery desktop scene starts its `host.pre` with `Input`, `UI`, `PlayerControl`, `DebugMenu` (`resources/scenes/common/desktop.json`): Input fills the `Input` context variable from SDL, UI starts the ImGui frame and filters mouse state, PlayerControl creates and flies the `Camera`, DebugMenu shows and edits the settings. `base` adds `Time`, `VRControl`, `BoxRing`, `ModelLineup`, `BoxThrower` around the terrain and physics systems (test `T2.4`, `tests/unit/base_scene.cpp`).",
+  "files": [
+    {
+      "file": "system_list.h",
+      "role": "`DEFINE_SYSTEM` declarations of Time, PlayerControl, VRControl, BoxRing, ModelLineup, BoxThrower, DebugMenu."
+    },
+    {
+      "file": "input.h",
+      "role": "`InputSys` declaration."
+    },
+    {
+      "file": "input.cpp",
+      "role": "SDL event pump into `Input`; scancode to action table."
+    },
+    {
+      "file": "ui.h",
+      "role": "`UISys` declaration (SDL cursors, timer)."
+    },
+    {
+      "file": "ui.cpp",
+      "role": "ImGui platform backend: input forwarding, NewFrame, click filtering."
+    },
+    {
+      "file": "time.cpp",
+      "role": "`TimeSys`: in-game clock, pause, speed and frame time windows."
+    },
+    {
+      "file": "player_control.cpp",
+      "role": "`PlayerControlSys`: spawn and free-fly desktop camera, VR rig placement."
+    },
+    {
+      "file": "vr_control.cpp",
+      "role": "`VRControlSys` and its file-local `VRHands`: stick locomotion, turning, box throwing, hand boxes."
+    },
+    {
+      "file": "debug_menu.cpp",
+      "role": "`DebugMenuSys`: the `Dynamical` ImGui window."
+    },
+    {
+      "file": "base_scene.cpp",
+      "role": "`BoxRingSys`, `ModelLineupSys`, `BoxThrowerSys` of the base scene."
+    }
+  ]
+}

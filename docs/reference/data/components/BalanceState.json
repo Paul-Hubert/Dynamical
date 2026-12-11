@@ -1,0 +1,126 @@
+{
+  "name": "BalanceState",
+  "kind": "component",
+  "header": "src/logic/agents/gait.h:223",
+  "registered_as": "",
+  "summary": "GaitBalance's results: the solved pose's centre of mass, its velocity and extrapolation, the hips' crouch / lift / offset, the support polygon and capture metrics.",
+  "description": "On the rig entity; read on the next tick by GaitBase (CoM height, offset), GaitFootIK and GaitHandIK (offset, lead), and by GaitChecks.",
+  "fields": [
+    {
+      "name": "valid",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "com, velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "m, m/s (velocity low-passed)"
+    },
+    {
+      "name": "xcom",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "extrapolated CoM on the ground: com + v / omega"
+    },
+    {
+      "name": "ground",
+      "type": "float",
+      "default": "0",
+      "description": "ground height under the CoM"
+    },
+    {
+      "name": "lead",
+      "type": "float",
+      "default": "0",
+      "description": "m xcom is ahead of the reference point"
+    },
+    {
+      "name": "error",
+      "type": "float",
+      "default": "0",
+      "description": "m between the CoM and its target"
+    },
+    {
+      "name": "iterations",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "crouch",
+      "type": "float",
+      "default": "0",
+      "description": "m the hips sit under nominal"
+    },
+    {
+      "name": "bias",
+      "type": "float",
+      "default": "0",
+      "description": "m of crouch held through the stride"
+    },
+    {
+      "name": "deficit, wanted",
+      "type": "float",
+      "default": "0",
+      "description": "most reach lacked this step; what bias settles to"
+    },
+    {
+      "name": "lift",
+      "type": "float",
+      "default": "0",
+      "description": "m the hips are held up for the knees (scrambling)"
+    },
+    {
+      "name": "lift_room, lift_room_step",
+      "type": "float",
+      "default": "10",
+      "description": "least reach left over the hips last step / this step"
+    },
+    {
+      "name": "offset",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "where the hips ended from where GaitBase put them"
+    },
+    {
+      "name": "support",
+      "type": "std::vector<glm::vec2>",
+      "default": "{}",
+      "description": "convex hull (x, z) of the prints and planted palms"
+    },
+    {
+      "name": "outside",
+      "type": "float",
+      "default": "0",
+      "description": "m the CoM is outside it"
+    },
+    {
+      "name": "lateral_margin",
+      "type": "float",
+      "default": "0",
+      "description": "m from xcom to the stance foot's outer edge"
+    },
+    {
+      "name": "captured",
+      "type": "bool",
+      "default": "false",
+      "description": "a heel struck this tick"
+    },
+    {
+      "name": "capture_error",
+      "type": "float",
+      "default": "0",
+      "description": "m along the heading between the heel and xcom - capture_offset"
+    }
+  ],
+  "lifecycle": "get_or_emplace by GaitBalance; removed by GaitRoutes at each route.",
+  "other_accessors": [
+    {
+      "where": "src/view/gait_view.cpp:95",
+      "access": "read",
+      "notes": "gait debug view"
+    }
+  ]
+}

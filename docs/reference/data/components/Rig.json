@@ -1,0 +1,18 @@
+{
+  "name": "Rig",
+  "kind": "component",
+  "header": "src/logic/agents/rig_pose.h:100",
+  "registered_as": "",
+  "summary": "The rig of a world: a shared RigModel (the body file's kinematic tree without Jolt) on the entity with HumanBotSpawn.",
+  "description": "`RigModel` (rig_pose.h:47): segments, joints, joint order parents first, constraint frames in parent/child, rest frames, anchors in parent/child frames, IK `limits` (may be enlarged: GaitFootIK widens the ankles) and the body file's `body_limits`, mass fractions; forward kinematics, joint/child rotation conversions, `clamp` / `excess` against swing-twist limits, centre of mass.",
+  "fields": [
+    {
+      "name": "model",
+      "type": "std::shared_ptr<RigModel>",
+      "default": "null",
+      "description": "the rig's kinematic model; mutable (limits)"
+    }
+  ],
+  "lifecycle": "Emplaced by `ensureRig` with a RigModel of the HumanBot's body; never removed.",
+  "other_accessors": []
+}

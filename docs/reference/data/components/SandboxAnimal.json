@@ -1,0 +1,245 @@
+{
+  "name": "SandboxAnimal",
+  "kind": "component",
+  "header": "src/logic/sandbox/sandbox.h:99",
+  "registered_as": "",
+  "summary": "An animal of the sandbox, on the entity of its AnimalBot (ragdoll) and, while it lives, its walker's AgentIO.",
+  "description": "Life state of one animal: durations in seconds, energy and health 0..1 (full store / full health). `Cause`: Alive, Starved, Killed, Old. `Window` accumulates what happened since the mind's last decision (the reward signals).",
+  "fields": [
+    {
+      "name": "species",
+      "type": "int",
+      "default": "0",
+      "description": "index in `Sandbox::species`"
+    },
+    {
+      "name": "group",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "ragdoll collision group, unique in the world"
+    },
+    {
+      "name": "mind",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "entity of its action agent"
+    },
+    {
+      "name": "male",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "age",
+      "type": "float",
+      "default": "0",
+      "description": "s"
+    },
+    {
+      "name": "energy",
+      "type": "float",
+      "default": "1",
+      "description": "of a full store"
+    },
+    {
+      "name": "health",
+      "type": "float",
+      "default": "1",
+      "description": ""
+    },
+    {
+      "name": "stage",
+      "type": "int",
+      "default": "0",
+      "description": "growth stage"
+    },
+    {
+      "name": "pregnant",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "gestation",
+      "type": "float",
+      "default": "0",
+      "description": "s"
+    },
+    {
+      "name": "father",
+      "type": "entt::entity",
+      "default": "null",
+      "description": ""
+    },
+    {
+      "name": "mating",
+      "type": "float",
+      "default": "0",
+      "description": "s together with a partner"
+    },
+    {
+      "name": "stun",
+      "type": "float",
+      "default": "0",
+      "description": "s left standing after a fall"
+    },
+    {
+      "name": "since_fed",
+      "type": "float",
+      "default": "0",
+      "description": "s"
+    },
+    {
+      "name": "lived",
+      "type": "float",
+      "default": "0",
+      "description": "s in this world"
+    },
+    {
+      "name": "offspring",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "feeding",
+      "type": "bool",
+      "default": "false",
+      "description": "fed this tick"
+    },
+    {
+      "name": "dead",
+      "type": "bool",
+      "default": "false",
+      "description": "a carcass"
+    },
+    {
+      "name": "cause",
+      "type": "int",
+      "default": "Alive",
+      "description": "Cause of death"
+    },
+    {
+      "name": "reported",
+      "type": "bool",
+      "default": "false",
+      "description": "its agents' terminal steps went out"
+    },
+    {
+      "name": "meat",
+      "type": "float",
+      "default": "0",
+      "description": "a carcass: full stores of an adult of its species left"
+    },
+    {
+      "name": "rot",
+      "type": "float",
+      "default": "0",
+      "description": "s since death"
+    },
+    {
+      "name": "attacker",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "who wounded it last"
+    },
+    {
+      "name": "attacked",
+      "type": "float",
+      "default": "1e9",
+      "description": "s since"
+    },
+    {
+      "name": "walker_ticks",
+      "type": "int",
+      "default": "0",
+      "description": "ticks in the walker's episode"
+    },
+    {
+      "name": "walker_fresh",
+      "type": "bool",
+      "default": "true",
+      "description": "next walker observation starts an episode"
+    },
+    {
+      "name": "fell",
+      "type": "bool",
+      "default": "false",
+      "description": "fell this window"
+    },
+    {
+      "name": "restand",
+      "type": "bool",
+      "default": "false",
+      "description": "stood up again at the next window (fall, growth)"
+    },
+    {
+      "name": "grow",
+      "type": "bool",
+      "default": "false",
+      "description": "a new size is due"
+    },
+    {
+      "name": "share",
+      "type": "float",
+      "default": "0",
+      "description": "of the mind's last reward, for the walker's next step"
+    },
+    {
+      "name": "mechanical",
+      "type": "double",
+      "default": "0",
+      "description": "J, energy of the bodies"
+    },
+    {
+      "name": "mechanical_valid",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "power",
+      "type": "float",
+      "default": "0",
+      "description": "W, positive mechanical power smoothed"
+    },
+    {
+      "name": "window",
+      "type": "SandboxAnimal::Window",
+      "default": "{}",
+      "description": "energy_gain, energy_spent, damage_taken, damage_dealt, kills, births, falls, feeding, ticks, conceptions, modes[5], from (trunk position)"
+    },
+    {
+      "name": "nearest",
+      "type": "float[5]",
+      "default": "-1",
+      "description": "predator, prey, mate, carcass, grass distances at the mind's last decision; < 0 none"
+    },
+    {
+      "name": "objective",
+      "type": "float",
+      "default": "0",
+      "description": "births and death to pay with the mind's next decision"
+    },
+    {
+      "name": "lifetime_reward",
+      "type": "float",
+      "default": "0",
+      "description": "sum of the mind's rewards"
+    }
+  ],
+  "lifecycle": "Created by `spawnSandboxAnimal` (populate, births, immigrants); turned into a carcass by death; the entity is destroyed by `Sandbox` when the carcass is eaten or rotten, or by a RESET / finish.",
+  "other_accessors": [
+    {
+      "where": "src/train/sandbox_host.cpp:59",
+      "access": "read",
+      "notes": "eval replay and summary"
+    },
+    {
+      "where": "src/view/sandbox_watch.cpp:31",
+      "access": "read",
+      "notes": "viewer: picks an animal to follow"
+    }
+  ]
+}

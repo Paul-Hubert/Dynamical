@@ -1,0 +1,58 @@
+{
+  "name": "WorldShape",
+  "kind": "component",
+  "header": "src/logic/agents/humanbot.h:56",
+  "registered_as": "",
+  "summary": "One collision shape of a world's ragdoll segment, drawn by WorldView; its Transform and PhysicsPose follow the segment.",
+  "description": "Shared by the HumanBot, the animal agents and the sandbox. `half_extent` follows RigidBody's convention: box half extents; sphere (r, r, r); capsule (radius, half height of the cylinder, radius).",
+  "fields": [
+    {
+      "name": "type",
+      "type": "WorldShape::Type (Box, Sphere, Capsule)",
+      "default": "Box",
+      "description": ""
+    },
+    {
+      "name": "half_extent",
+      "type": "glm::vec3",
+      "default": "(0.5, 0.5, 0.5)",
+      "description": "metres, as RigidBody::half_extent"
+    },
+    {
+      "name": "segment",
+      "type": "int",
+      "default": "0",
+      "description": "index of the segment (ragdoll body) it belongs to"
+    },
+    {
+      "name": "local_position",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "offset in the segment's frame, m"
+    },
+    {
+      "name": "local_rotation",
+      "type": "glm::quat",
+      "default": "identity",
+      "description": "rotation in the segment's frame"
+    }
+  ],
+  "lifecycle": "Created with Transform and ModelRef by AgentFactory when `draw` (one per ShapeDef), likewise by AnimalFactory and the sandbox; updated every tick by BodySync / AnimalSync; lives with the world.",
+  "other_accessors": [
+    {
+      "where": "src/view/world_view.cpp:131",
+      "access": "read",
+      "notes": "draws every world's shapes"
+    },
+    {
+      "where": "src/logic/animals/animal_agent.cpp:673",
+      "access": "write",
+      "notes": "animal ragdoll shapes"
+    },
+    {
+      "where": "src/logic/sandbox/sandbox.cpp:143",
+      "access": "write",
+      "notes": "sandbox shapes"
+    }
+  ]
+}

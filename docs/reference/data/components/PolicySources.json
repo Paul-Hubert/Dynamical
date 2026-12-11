@@ -1,0 +1,24 @@
+{
+  "name": "PolicySources",
+  "kind": "context",
+  "header": "src/onnx/policy_systems.h:38",
+  "registered_as": "",
+  "summary": "Host context variable: what policy each world runs, written by ModelWatcher.",
+  "description": "One `PolicySource` (policy_systems.h:30) per world (index = world index): `spec` (the model parameter), `file` (the loaded checkpoint, empty before the first load), `step` (from `<behavior>-<step>.onnx`, -1 without), `error`. `find(world)` returns null past the end.",
+  "fields": [
+    {
+      "name": "worlds",
+      "type": "std::vector<PolicySource>",
+      "default": "{}",
+      "description": "per world: spec, file, step, error"
+    }
+  ],
+  "lifecycle": "Emplaced by the ModelWatcher constructor; sized on its first tick.",
+  "other_accessors": [
+    {
+      "where": "src/view/sphere_view.cpp:157",
+      "access": "read",
+      "notes": "viewer panel shows the loaded checkpoint and its step"
+    }
+  ]
+}

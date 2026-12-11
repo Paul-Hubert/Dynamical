@@ -1,0 +1,41 @@
+{
+  "name": "PolicyHandle",
+  "kind": "context",
+  "header": "src/onnx/policy_runner.h:55",
+  "registered_as": "",
+  "summary": "World context variable: the policy the world's Policy system runs on its AgentIO.",
+  "description": "Either `runner` (PolicyRunner: one vector observation, continuous actions) or `agent` (AgentPolicy: sensors and discrete branches). Built by `makePolicyHandle` from the agent's layout. Replacing it swaps the policy at the next decision.",
+  "fields": [
+    {
+      "name": "runner",
+      "type": "std::shared_ptr<PolicyRunner>",
+      "default": "null",
+      "description": "single-vector model"
+    },
+    {
+      "name": "deterministic",
+      "type": "bool",
+      "default": "true",
+      "description": "mean action instead of sampled"
+    },
+    {
+      "name": "agent",
+      "type": "std::shared_ptr<AgentPolicy>",
+      "default": "null",
+      "description": "any-layout model; dropped by Policy on a layout error"
+    }
+  ],
+  "lifecycle": "Inserted by ModelWatcher (viewer), by TrainHost::eval / evalAnimals, or by tests; never created by the world itself.",
+  "other_accessors": [
+    {
+      "where": "src/train/train_host.cpp:266",
+      "access": "write",
+      "notes": "mode=eval: one PolicyRunner for every world"
+    },
+    {
+      "where": "src/train/animal_host.cpp:109",
+      "access": "write",
+      "notes": "mode=eval on animal worlds"
+    }
+  ]
+}

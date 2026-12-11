@@ -1,0 +1,30 @@
+{
+  "name": "SandboxMind",
+  "kind": "component",
+  "header": "src/logic/sandbox/sandbox.h:156",
+  "registered_as": "",
+  "summary": "On the entity of an animal's mind (action agent), next to its AgentIO.",
+  "description": "The mind is a separate entity so that the animal can hold two agents (walker and mind).",
+  "fields": [
+    {
+      "name": "animal",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "the animal it decides for"
+    },
+    {
+      "name": "phase",
+      "type": "int",
+      "default": "0",
+      "description": "decides on windows where (window + phase) % mind_every == 0"
+    },
+    {
+      "name": "fresh",
+      "type": "bool",
+      "default": "true",
+      "description": "next observation starts its episode (reward 0)"
+    }
+  ],
+  "lifecycle": "Created with the animal by `spawnSandboxAnimal`; destroyed by `Sandbox` at the window after the animal's death was reported, or with the animal.",
+  "other_accessors": []
+}

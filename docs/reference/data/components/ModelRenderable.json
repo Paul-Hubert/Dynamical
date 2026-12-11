@@ -1,0 +1,45 @@
+{
+  "name": "ModelRenderable",
+  "kind": "component",
+  "header": "src/view/components/model_renderable.h:10",
+  "registered_as": "ModelRenderable",
+  "summary": "Draws the glTF model held by another entity (a `ModelManager` model entity with `ModelC`) at this entity's `Transform`, with a tint.",
+  "description": "An instance of a model: `model` is the entity created by `ModelManager::load`/`add` that holds the `ModelC` (vertex/index ranges and bounds); the instance entity also needs a `Transform` (position, rotation, scale applied to the model). Drawn by the `model` render pass and, with ray tracing, added to the ray scene. Registered as a scene component (`src/view/register_view.cpp:61`) with fields `path` (relative to `./resources/`) and `tint`; the factory needs the renderer's `ModelManager` and throws `ComponentError` without it or when the model cannot be loaded; it serializes only `tint`. Headless worlds use `ModelRef` instead; in `dynamical` the view systems turn world bodies into host entities with `ModelRenderable` (WorldView).",
+  "fields": [
+    {
+      "name": "model",
+      "type": "entt::entity",
+      "default": "(constructor argument)",
+      "description": "Entity holding the `ModelC`, owned by `ModelManager`."
+    },
+    {
+      "name": "tint",
+      "type": "glm::vec4",
+      "default": "(1, 1, 1, 1)",
+      "description": "RGBA colour multiplied with the model's."
+    }
+  ],
+  "lifecycle": "Created by scene entities (`\"ModelRenderable\": {\"path\": ..., \"tint\": ...}`), `spawnBox`, VRControl (hands), ModelLineup, PlayerModels, WorldView, SphereView, GaitView and AnimalAgentView (markers/tiles). Removed with its entity (WorldView, SphereView, GaitView destroy their own at finish or when the source goes away).",
+  "other_accessors": [
+    {
+      "where": "src/renderer/passes/model_pass.cpp:136",
+      "access": "read",
+      "notes": "Draws every `Transform` + `ModelRenderable` (storage created at `model_pass.cpp:25`)."
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:578",
+      "access": "read",
+      "notes": "Model instances in the ray tracing scene."
+    },
+    {
+      "where": "src/view/spawn.cpp:13",
+      "access": "write",
+      "notes": "`spawnBox` emplaces one on each box."
+    },
+    {
+      "where": "src/view/register_view.cpp:61",
+      "access": "write",
+      "notes": "Scene component factory (emplace_or_replace) and serializer."
+    }
+  ]
+}

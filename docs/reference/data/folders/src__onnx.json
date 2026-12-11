@@ -1,0 +1,31 @@
+{
+  "path": "src/onnx",
+  "summary": "ONNX Runtime inference of the policies the ML-Agents trainer exports (docs/physical-agents/inference-and-replay.md), and the systems that answer agents with them outside training: `Policy` (one agent per world), `Policies` (component agents by behaviour) and the viewer's `ModelWatcher` (hot-loads checkpoints). Built as the `dynamical_onnx` library (defines `DYNAMICAL_ONNX`) when ONNX Runtime is available.",
+  "details": "Two model wrappers: `PolicyRunner` (policy_runner.h) for the classic export, one `obs_0 [batch, n]` input and continuous actions (deterministic = the mean, else mean + noise, both already clamped like the trainer's), validated at load and refusing recurrent models; and `AgentPolicy` (agent_policy.h) for any layout: `obs_0..k` (vector, then each sensor; buffers as [rows, size]), `action_masks` (all ones), continuous and discrete outputs, checked against the agent at its first run. Both throw `PolicyError`; `run` is thread-safe so worlds stepping in parallel can share a session. `AgentPolicy` sessions are shared process-wide by canonical path + modification time.\n\n`makePolicyHandle` picks the wrapper from an `AgentIO`'s layout and fills a `PolicyHandle`, the world context variable `Policy@act` runs. `ModelWatcher` (host) resolves specs (`file.onnx`, `latest:<dir>` with an optional `*` component and `|fallback`) to files, injects handles into the worlds and records `PolicySources` for the viewer panels; `Policies@act` resolves a model per behaviour from a run folder (`findBehaviorModel`: `<behavior>.onnx`, else the largest step under `<behavior>/`) or an explicit map.\n\nEntry point: `registerPolicySystems()` (registers `Policies`, `Policy`, `ModelWatcher`), called by `dynamical` and by `dynamical_train` (for `mode=eval`). The training host's eval modes build handles directly (`src/train/train_host.cpp`, `animal_host.cpp`).",
+  "files": [
+    {
+      "file": "policy_runner.h",
+      "role": "`PolicyRunner` (single-vector model), `PolicyError`, the `PolicyHandle` world context variable, `makePolicyHandle`"
+    },
+    {
+      "file": "policy_runner.cpp",
+      "role": "ONNX Runtime session for `PolicyRunner`: input / output validation, constant outputs (version, memory size, action shape), batched run"
+    },
+    {
+      "file": "agent_policy.h",
+      "role": "`AgentPolicy` (any layout), `findBehaviorModel`, the `Policies` system (`AgentPoliciesSys`)"
+    },
+    {
+      "file": "agent_policy.cpp",
+      "role": "`AgentPolicy` load and run, the process-wide session cache, `findBehaviorModel`, `Policies` tick and registration, `makePolicyHandle`"
+    },
+    {
+      "file": "policy_systems.h",
+      "role": "Systems `Policy` and `ModelWatcher`, host context `PolicySources` / `PolicySource`, `registerPolicySystems`"
+    },
+    {
+      "file": "policy_systems.cpp",
+      "role": "`Policy` tick; `ModelWatcher` spec parsing, `latest` directory search with glob, feeds, stable-file polling and loading"
+    }
+  ]
+}

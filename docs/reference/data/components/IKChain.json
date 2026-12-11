@@ -1,0 +1,84 @@
+{
+  "name": "IKChain",
+  "kind": "component",
+  "header": "src/logic/agents/ik.h:33",
+  "registered_as": "",
+  "summary": "A chain of a rig's joints from root to tip, solved by Fabrik whenever it has enabled IKTargets; also carries the last solve's results.",
+  "description": "One entity per chain. Its points are the joints' anchors: the target position is for the last joint's anchor, the target rotation for the last joint's child segment (leg: hip, knee, ankle; the foot is the tip segment).",
+  "fields": [
+    {
+      "name": "rig",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "the entity with Rig and RigPose"
+    },
+    {
+      "name": "name",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "e.g. 'left leg', 'right arm'"
+    },
+    {
+      "name": "joints",
+      "type": "std::vector<int>",
+      "default": "{}",
+      "description": "joint indices, root to tip"
+    },
+    {
+      "name": "pole_rest",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "where the inner joints point at the rest pose (zero: no pole)"
+    },
+    {
+      "name": "limits",
+      "type": "bool",
+      "default": "true",
+      "description": "clamp to the RigModel's limits"
+    },
+    {
+      "name": "yield",
+      "type": "bool",
+      "default": "false",
+      "description": "... unless the tip then misses by more than 0.5 mm / 0.2 deg: the limits give way"
+    },
+    {
+      "name": "solved",
+      "type": "bool",
+      "default": "false",
+      "description": "result: solved this tick"
+    },
+    {
+      "name": "iterations",
+      "type": "int",
+      "default": "0",
+      "description": "result: FABRIK iterations"
+    },
+    {
+      "name": "position_error",
+      "type": "float",
+      "default": "0",
+      "description": "result: m between tip anchor and target"
+    },
+    {
+      "name": "rotation_error",
+      "type": "float",
+      "default": "0",
+      "description": "result: radians between tip segment and target"
+    },
+    {
+      "name": "limit_excess",
+      "type": "float",
+      "default": "0",
+      "description": "result: radians the limits took away (or would have), worst joint"
+    },
+    {
+      "name": "yielded",
+      "type": "bool",
+      "default": "false",
+      "description": "result: the limits gave way"
+    }
+  ],
+  "lifecycle": "Created by GaitFootIK (legs) and GaitHandIK (arms) on their first tick; destroyed by GaitRoutes at each new route (recreated next tick).",
+  "other_accessors": []
+}

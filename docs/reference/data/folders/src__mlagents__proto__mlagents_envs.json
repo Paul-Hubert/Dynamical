@@ -1,0 +1,11 @@
+{
+  "path": "src/mlagents/proto/mlagents_envs",
+  "summary": "Package folder of the vendored protos, mirroring `mlagents_envs` of the Python trainer so the import paths match.",
+  "details": "Contains only `communicator_objects/`; it exists so the protos' `import \"mlagents_envs/communicator_objects/...\"` statements resolve with `src/mlagents/proto` as the import root.",
+  "files": [
+    {
+      "file": "communicator_objects",
+      "role": "The ML-Agents communicator message and service definitions"
+    }
+  ]
+}

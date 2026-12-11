@@ -1,0 +1,18 @@
+{
+  "name": "VRHands",
+  "kind": "context",
+  "header": "src/view/systems/vr_control.cpp:19",
+  "registered_as": "",
+  "summary": "File-local (anonymous namespace) context variable of VRControl: the two hand entities that follow the controllers.",
+  "description": "Not to be confused with the `VRHands` system of the physical players (`logic/player`). Defined in a .cpp, so only VRControl can see it.",
+  "fields": [
+    {
+      "name": "hands",
+      "type": "entt::entity[2]",
+      "default": "{null, null}",
+      "description": "Left (0) and right (1) hand entities; null without a headset."
+    }
+  ],
+  "lifecycle": "Emplaced by `VRControlSys::preinit`; filled at init when a headset is enabled.",
+  "other_accessors": []
+}

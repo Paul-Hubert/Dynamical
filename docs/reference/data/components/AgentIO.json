@@ -1,0 +1,135 @@
+{
+  "name": "AgentIO",
+  "kind": "context",
+  "header": "src/logic/agents/agent_io.h:46",
+  "registered_as": "",
+  "summary": "An agent as the training host sees it: behaviour, observation/action sizes, the action written by the host, and the observation, reward, done flags and stats written by the world.",
+  "description": "Either the one agent of a world (a **context variable**: sphere_roll, the HumanBot walker, the animal walker; it asks for a decision every window) or a **component** (every entity holding one is an agent: pursuit, the sandbox's animals). The host writes `action` / `discrete` and `reset_requested` between decision windows and reads the rest after the Observe phase (docs/action-agents.md, several agents in a world). `configure(behavior, observations, actions)` sets the sizes and the sensor name `VectorSensor_size<N>`; `addBranch` adds a discrete branch; `addVector` / `addBuffer` add `AgentSensor`s (a further vector, or a buffer of up to `rows` rows of `size` floats with `count` filled, `clear()` / `add()`). `AgentStat` is `{key, value, aggregation}` with aggregation 0 average, 1 most recent, 2 sum, 3 histogram. `agentIO(reg)` (agent_io.h:101) finds or emplaces the context variable.",
+  "fields": [
+    {
+      "name": "behavior",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "ML-Agents behaviour name (HumanBot: params `behavior`, default HeidelBotBehavior)"
+    },
+    {
+      "name": "observation_size",
+      "type": "int",
+      "default": "0",
+      "description": "floats of the vector observation (HumanBot: 276)"
+    },
+    {
+      "name": "action_size",
+      "type": "int",
+      "default": "0",
+      "description": "continuous actions (HumanBot: 120)"
+    },
+    {
+      "name": "sensor_name",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "name of the vector sensor (HumanBot: StackingSensor_size2_VectorSensor_size138)"
+    },
+    {
+      "name": "branches",
+      "type": "std::vector<int>",
+      "default": "{}",
+      "description": "sizes of the discrete action branches"
+    },
+    {
+      "name": "action",
+      "type": "std::vector<float>",
+      "default": "zeros",
+      "description": "host -> world: the decision for the coming window"
+    },
+    {
+      "name": "discrete",
+      "type": "std::vector<int>",
+      "default": "zeros",
+      "description": "host -> world: one choice per branch"
+    },
+    {
+      "name": "reset_requested",
+      "type": "bool",
+      "default": "false",
+      "description": "host -> world: start a new episode at the next Observe phase (RESET)"
+    },
+    {
+      "name": "observation",
+      "type": "std::vector<float>",
+      "default": "zeros",
+      "description": "world -> host, written by the Observe phase"
+    },
+    {
+      "name": "sensors",
+      "type": "std::vector<AgentSensor>",
+      "default": "{}",
+      "description": "further observations, sent after the vector one in this order"
+    },
+    {
+      "name": "reward",
+      "type": "float",
+      "default": "0",
+      "description": "over the window that just ended (since its last decision for a component)"
+    },
+    {
+      "name": "done",
+      "type": "bool",
+      "default": "false",
+      "description": "the episode ended with this observation"
+    },
+    {
+      "name": "truncated",
+      "type": "bool",
+      "default": "false",
+      "description": "... by a limit (time, bounds, route lost), not a terminal state"
+    },
+    {
+      "name": "recordable",
+      "type": "bool",
+      "default": "true",
+      "description": "false: this observation belongs to no episode (a demo's warm-up); recorders skip it"
+    },
+    {
+      "name": "stats",
+      "type": "std::vector<AgentStat>",
+      "default": "{}",
+      "description": "this window's stats, averaged over the agents by the host"
+    },
+    {
+      "name": "requested",
+      "type": "bool",
+      "default": "false",
+      "description": "components only: the agent asks for a decision with this observation; cleared by the host"
+    },
+    {
+      "name": "id",
+      "type": "int",
+      "default": "-1",
+      "description": "components only: given by the host, unique in the run, kept over episodes"
+    }
+  ],
+  "lifecycle": "Context form: created in preinit by the agent's factory (`AgentFactory`, `SphereControl`, `AnimalFactory`), configured in init, lives with the world. Component form: emplaced on each agent entity by the systems that create agents (pursuit, sandbox), destroyed with the entity.",
+  "other_accessors": [
+    {
+      "where": "src/train/worlds_env.cpp:71",
+      "access": "readwrite",
+      "notes": "WorldsEnvironment: gathers agents by behaviour, writes actions / reset_requested, reads observations, rewards, done, stats; clears `requested`"
+    },
+    {
+      "where": "src/train/train_host.cpp:130",
+      "access": "readwrite",
+      "notes": "train / eval / demo hosts: actions, reset, done, stats"
+    },
+    {
+      "where": "src/onnx/policy_systems.cpp:22",
+      "access": "readwrite",
+      "notes": "policy inference writes `action` from `observation`"
+    },
+    {
+      "where": "src/onnx/agent_policy.cpp:245",
+      "access": "readwrite",
+      "notes": "per-entity agents (component form)"
+    }
+  ]
+}

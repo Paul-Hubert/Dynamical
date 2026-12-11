@@ -1,0 +1,262 @@
+{
+  "name": "HumanBot",
+  "kind": "context",
+  "header": "src/logic/agents/humanbot.h:227",
+  "registered_as": "",
+  "summary": "The HumanBot walker of a world: body and params, the Jolt ragdoll, its state, command, episode counters and the energy / DeVita / formula books.",
+  "description": "One per world (docs/physical-agents/agent-runtime.md), created by `AgentFactory` from `HumanBotSpawn`. Nested types (all in humanbot.h): `RagdollState` (per segment position, rotation, linear and angular velocity; per joint anchor previous position and finite-difference velocity; `history_valid`), `DecisionSnapshot` (spine, target velocity `tsv`, target speed of the last observation, against which the window is rewarded), `EnergyBooks` (per tick and per window positive / negative motor work, `JointWork` per joint: torque N m, mid-step relative omega, work J; contact impulses per segment; energy; torque variation; cumulative closure residuals), `DeVitaBooks` (two `StanceWindow<SagittalWork>`, strikes, per-episode sums and run totals), `FormulaBooks` (previous state, Lagrangian, per-limb `StanceWindow<FormulaStanceWork>`, `FormulaTotals` of the three energy formulas and their verification), `WalkLeg` (eval: a stretch between two targets: from, to, direction, ticks, strikes, fell). Methods: `groundUnder(p)` (ground field height under p or p.y), `currentHeight()` (head over the lower foot, each over the ground under it when there is a field), `isDying()` (< dying_height_factor x est0). Positions in metres, world frame (Y up); 16 segments, 15 joints (`humanbot_joints`).",
+  "fields": [
+    {
+      "name": "body",
+      "type": "std::shared_ptr<const BodyDef>",
+      "default": "null",
+      "description": "the body file (segments, joints, shapes, masses)"
+    },
+    {
+      "name": "base_params",
+      "type": "std::shared_ptr<const AgentParams>",
+      "default": "null",
+      "description": "the params file"
+    },
+    {
+      "name": "params",
+      "type": "AgentParams",
+      "default": "",
+      "description": "base_params + env params, refreshed each episode"
+    },
+    {
+      "name": "kinematic, recording, draw, view, view_truncate",
+      "type": "bool",
+      "default": "false",
+      "description": "from HumanBotSpawn"
+    },
+    {
+      "name": "view_speed",
+      "type": "float",
+      "default": "1.36",
+      "description": "m/s"
+    },
+    {
+      "name": "recording_ticks",
+      "type": "int",
+      "default": "1000",
+      "description": "episode length while recording"
+    },
+    {
+      "name": "built",
+      "type": "bool",
+      "default": "false",
+      "description": "the ragdoll exists"
+    },
+    {
+      "name": "bodies",
+      "type": "std::vector<JPH::BodyID>",
+      "default": "",
+      "description": "one per segment"
+    },
+    {
+      "name": "constraints",
+      "type": "std::vector<JPH::Ref<JPH::SwingTwistConstraint>>",
+      "default": "",
+      "description": "one per joint (empty when kinematic)"
+    },
+    {
+      "name": "frame1, frame2",
+      "type": "std::vector<glm::quat>",
+      "default": "",
+      "description": "constraint frame in the parent / child body (X twist, Y plane, Z normal)"
+    },
+    {
+      "name": "built_mass",
+      "type": "float",
+      "default": "0",
+      "description": "kg the bodies currently have"
+    },
+    {
+      "name": "state",
+      "type": "RagdollState",
+      "default": "",
+      "description": "world state of every segment (BodySync)"
+    },
+    {
+      "name": "est0",
+      "type": "float",
+      "default": "1",
+      "description": "head-foot height at the spawn pose, m"
+    },
+    {
+      "name": "target",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "world point the walker heads to"
+    },
+    {
+      "name": "target_speed",
+      "type": "float",
+      "default": "0",
+      "description": "m/s commanded"
+    },
+    {
+      "name": "continuous_speed_mode",
+      "type": "bool",
+      "default": "false",
+      "description": "speed drawn from [min, max] at reset only"
+    },
+    {
+      "name": "snapshot",
+      "type": "DecisionSnapshot",
+      "default": "",
+      "description": "command of the last observation"
+    },
+    {
+      "name": "previous_frame",
+      "type": "std::array<float, 138>",
+      "default": "zeros",
+      "description": "older half of the observation stack"
+    },
+    {
+      "name": "tick, decisions, window_ticks, arc_ticks, dying_ticks",
+      "type": "int",
+      "default": "0",
+      "description": "episode counters (physics ticks, decisions, ticks in the window, ticks since the target moved, ticks dying)"
+    },
+    {
+      "name": "dying, killed, truncated, pending_reset, fresh",
+      "type": "bool",
+      "default": "false",
+      "description": "episode flags"
+    },
+    {
+      "name": "cumulative_reward",
+      "type": "double",
+      "default": "0",
+      "description": "episode return"
+    },
+    {
+      "name": "target_clamps",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "target orientations Jolt clamped"
+    },
+    {
+      "name": "books",
+      "type": "EnergyBooks",
+      "default": "",
+      "description": "Energy system"
+    },
+    {
+      "name": "devita",
+      "type": "DeVitaBooks",
+      "default": "",
+      "description": "DeVitaStepStat"
+    },
+    {
+      "name": "formulas",
+      "type": "FormulaBooks",
+      "default": "",
+      "description": "EnergyFormulas (eval)"
+    },
+    {
+      "name": "left_hip, left_knee, left_ankle, right_hip, right_knee, right_ankle",
+      "type": "int",
+      "default": "-1",
+      "description": "joint indices"
+    },
+    {
+      "name": "head_max_speed, head_max_error, head_max_height, head_min_height, root_max_speed, root_max_error, root_max_distance",
+      "type": "float",
+      "default": "0 (head_min_height 10)",
+      "description": "Unity's running extremes for the stats"
+    },
+    {
+      "name": "slope_angle",
+      "type": "float",
+      "default": "0",
+      "description": "params default for the slope, degrees"
+    },
+    {
+      "name": "slope_applied",
+      "type": "float",
+      "default": "0",
+      "description": "this episode's ground tilt, degrees"
+    },
+    {
+      "name": "energy_speed",
+      "type": "float",
+      "default": "0",
+      "description": "smoothed horizontal speed of the energy reward, m/s"
+    },
+    {
+      "name": "energy_speed_valid",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "ground",
+      "type": "std::shared_ptr<GroundField>",
+      "default": "null",
+      "description": "the world's ground field (null on the flat ground prefab)"
+    },
+    {
+      "name": "routes",
+      "type": "std::optional<WalkRoutes>",
+      "default": "none",
+      "description": "set: episodes spawn and head where the ground stays in the slope band"
+    },
+    {
+      "name": "origin",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "this episode's spawn point on the ground"
+    },
+    {
+      "name": "spawn_spine",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "spine at the episode's start"
+    },
+    {
+      "name": "route_lost",
+      "type": "bool",
+      "default": "false",
+      "description": "no direction in the band: the episode is truncated"
+    },
+    {
+      "name": "spawn_tries",
+      "type": "int",
+      "default": "0",
+      "description": "points drawn for this spawn"
+    },
+    {
+      "name": "legs",
+      "type": "std::vector<WalkLeg>",
+      "default": "{}",
+      "description": "eval stretches of this episode"
+    },
+    {
+      "name": "leg_open",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced by AgentFactory::init; reset each episode by `resetHumanBot` (from AgentFactory and Rewards); bodies removed in AgentFactory::finish; lives with the world registry.",
+  "other_accessors": [
+    {
+      "where": "src/train/train_host.cpp:289",
+      "access": "read",
+      "notes": "eval/replay: segment poses for replays, killed / tick / legs / devita / formulas totals summed over worlds, target speed for CoT tables"
+    },
+    {
+      "where": "src/view/walker_view.cpp:30",
+      "access": "read",
+      "notes": "camera follows the spine and the target"
+    },
+    {
+      "where": "src/logic/agents/rig_pose.cpp:159",
+      "access": "read",
+      "notes": "ensureRig: the body of the rig"
+    }
+  ]
+}

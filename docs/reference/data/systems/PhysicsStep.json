@@ -1,0 +1,76 @@
+{
+  "name": "PhysicsStep",
+  "kind": "system",
+  "class": "PhysicsStepSys",
+  "sources": [
+    "src/physics/physics_sys.h:137",
+    "src/physics/physics_sys.cpp:533",
+    "src/physics/physics_sys.cpp:537"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "One fixed tick of a world's Jolt simulation: kinematic bodies follow their Transforms, PhysicsConfig::substeps Jolt updates, then dynamic bodies' poses written back.",
+  "functionality": "The step of a world registry (training, tests, viewer worlds). It runs in the world's fixed lane with `h` = `WorldClock::dt` (1 / `physics_hz` of the template's `clock`).\n\n1. Every created *kinematic* `RigidBody` is moved to its `Transform` (`MoveKinematic` over `h`; no zero-scale exception, unlike `Physics`).\n2. `PhysicsConfig::substeps` (template `physics.substeps`, at least 1) Jolt updates of `h / substeps` each.\n3. For every `Transform` + `RigidBody` + `PhysicsPose` with a body, the previous pose is kept in `prev_*`, the new pose read from Jolt and written **directly** to the `Transform` (no interpolation: worlds are not drawn between ticks; `WorldView` interpolates with the `PhysicsPose` itself).\n\nThere is no accumulator, no kill height and no `FixedSteps` hooks here: what acts on bodies at the physics rate in a world is simply an earlier system of the fixed lane.",
+  "lifecycle": {
+    "preinit": "Gets the world's `PhysicsWorld` (created from the template by `World`).",
+    "tick": "Kinematic follow, `substeps` Jolt updates, poses copied into `PhysicsPose` and `Transform`."
+  },
+  "expected_behavior": [
+    "After the tick, each dynamic body's `Transform` equals its Jolt pose and `PhysicsPose::position/rotation`; `prev_*` hold the pose of the tick before.",
+    "A world's simulation is deterministic for a given template and seed with `threads: 1` (S2.2, S2.3).",
+    "Kinematic bodies arrive at their Transform at the end of the tick."
+  ],
+  "ordering": "World fixed lane, after the systems that create bodies (`RigidBody`), build ground (`WorldTerrain`) and apply actions/forces (`TrainerActions@act`, controllers, drives), and before the systems that read the result (tasks, rewards, `*@observe`). Templates: `common/box_world.json`, `common/sphere_world.json`, `common/sphere_world_hills.json`, `common/ik_world.json`, `common/ik_demo_world.json`, `common/rig_world.json`, `common/humanbot_world.json`, `common/humanbot_terrain_world.json`, `common/animal_world.json`, `common/animal_demo_world.json`, `common/animal_orders_world.json`, `common/animal_terrain_world.json`, `common/animal_demo_terrain_world.json`, `common/sandbox_world.json`.",
+  "components": [
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "read for kinematic bodies; written for dynamic bodies with a `PhysicsPose`"
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "`motion`, `body`"
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "shifted to `prev_*`, refreshed from Jolt"
+    }
+  ],
+  "context": [
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "`config().substeps`, `step()`, `MoveKinematic`, pose reads"
+    }
+  ],
+  "side_effects": [
+    "Steps the world's Jolt system (JobSystemSingleThreaded with `threads: 1`)",
+    "Tracy zone `Jolt update`"
+  ],
+  "tests": [
+    "S2.1-S2.3 tests/unit/test_boxes.cpp",
+    "S2.4 tests/unit/friction_combine.cpp",
+    "tests/unit/world.cpp",
+    "SR.* tests/unit/sphere_roller.cpp",
+    "tests/capture/worlds_boxes.capture.json"
+  ],
+  "docs": [
+    "docs/physical-agents/simulation.md",
+    "docs/physical-agents/physics.md"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "PoseTrackPlayer",
+  "kind": "component",
+  "header": "src/logic/agents/humanbot.h:407",
+  "registered_as": "PoseTrackPlayer",
+  "summary": "Plays a baked pose track on the kinematic HumanBot's bodies (rig_anim, the track demo recorder).",
+  "description": "Scene JSON: `{ \"track\": <file>, \"loop\", \"teleport\" }` (track required). The track (`PoseTrack`, humanbot_assets.h:92) holds per-tick world poses of every segment baked from a retargeted Unity clip at the world's dt.",
+  "fields": [
+    {
+      "name": "track",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "track JSON under resources/, e.g. agents/tracks/heidelbot_notoes__BasicMotions@Walk.track.json"
+    },
+    {
+      "name": "loop",
+      "type": "bool",
+      "default": "false",
+      "description": "wrap to frame 0 (teleported) at the end; else hold the last frame"
+    },
+    {
+      "name": "teleport",
+      "type": "bool",
+      "default": "false",
+      "description": "set the bodies each frame instead of MoveKinematic"
+    },
+    {
+      "name": "playing",
+      "type": "bool",
+      "default": "true",
+      "description": "not from JSON"
+    },
+    {
+      "name": "frame",
+      "type": "int",
+      "default": "0",
+      "description": "current frame"
+    },
+    {
+      "name": "data",
+      "type": "std::shared_ptr<const PoseTrack>",
+      "default": "null",
+      "description": "loaded by TrackActions::init"
+    }
+  ],
+  "lifecycle": "Created by the scene loader (template `rig_world`); TrackActions loads `data` in init and advances `frame` every tick.",
+  "other_accessors": []
+}

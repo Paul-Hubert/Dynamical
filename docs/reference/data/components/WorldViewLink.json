@@ -1,0 +1,24 @@
+{
+  "name": "WorldViewLink",
+  "kind": "component",
+  "header": "src/view/world_view.h:16",
+  "registered_as": "",
+  "summary": "On a host entity drawn by WorldView: which world and which entity of that world it mirrors.",
+  "description": "Bookkeeping tag-like component on the host entities WorldView creates (with `Transform` and `ModelRenderable`). WorldView keeps its own map from (world, entity) to host entity; the component lets other code tell those entities apart.",
+  "fields": [
+    {
+      "name": "world",
+      "type": "uint32_t",
+      "default": "(set at creation)",
+      "description": "Index of the world in `Worlds`."
+    },
+    {
+      "name": "entity",
+      "type": "entt::entity",
+      "default": "(set at creation)",
+      "description": "The mirrored entity in that world's registry (a `RigidBody`, `Ground` or `WorldShape` holder)."
+    }
+  ],
+  "lifecycle": "Emplaced by WorldView when it first sees a world body; destroyed with its host entity when the body disappears or at WorldView's finish. No other reader.",
+  "other_accessors": []
+}

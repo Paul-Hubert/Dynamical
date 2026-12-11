@@ -1,0 +1,85 @@
+{
+  "name": "PursuitObserve",
+  "kind": "system",
+  "class": "PursuitObserveSys",
+  "sources": [
+    "src/logic/agents/pursuit.h:111",
+    "src/logic/agents/pursuit.cpp:247"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Observe phase of the pursuit: pays every due dot its reward, decides its end of episode, writes its observation and asks for a decision.",
+  "functionality": "Listed as `PursuitObserve@observe` in `common/pursuit_world.json`: it runs on the last tick of every decision window (and alone, through `SystemSet::fixed_observe_only`, when the training host sends RESET).\n\nFirst, when the trainer asked for a reset (`AgentsReset::requested`), it clears the flag and repopulates the world (every dot destroyed and created again, so every agent gets a new id). Then it increments `PursuitField::windows`.\n\nFor every dot in entity order that has not ended: a dot is due when it is `fresh`, is a chaser, or `(windows + phase) % runner_every == 0`; a caught runner is always processed. For a chaser with `approach_reward` != 0 it measures the distance to the nearest runner still in play.\n\n* A fresh dot (first observation of its episode) rates no decision: reward 0, not done; it only gets an observation.\n* Otherwise its decision count increases; `old` = decisions reached `chaser_decisions` / `runner_decisions`. The reward is what accumulated on the dot (`PursuitDot::reward`, the catches), plus `alive_reward` for a runner not caught, plus for a chaser that caught nothing `approach_reward x (previous nearest - nearest now)`. `done` = caught or old; `truncated` = old and not caught. Stats are pushed on `AgentIO::stats`: `Pursuit/Catches per decision` (chasers), `Pursuit/Runner decisions` and `Pursuit/Runner caught` (runners that end). `PursuitDot::ended` is set to `done`, so `Pursuit` restarts or replaces it at the next window.\n\nIn both cases the observation is written (`observe`, pursuit.cpp:63): the 6 floats of the vector and the `Others` buffer, the nearest other dots first (caught runners left out), each in the dot's forward/left frame; then `AgentIO::requested = true` so the host sends it to the trainer (or `Policies` answers it).",
+  "lifecycle": {
+    "tick": "Reset when requested, then reward, end and observation of every dot that is due."
+  },
+  "expected_behavior": [
+    "A caught runner sends one terminal step (done, not truncated, reward including -1) and is replaced at the next window.",
+    "An old runner or a chaser at the end of its episode sends a truncated terminal step.",
+    "The first observation of an episode carries reward 0.",
+    "Runners ask for a decision every `runner_every` windows, chasers every window."
+  ],
+  "ordering": "Observe phase: after `Pursuit` in the same tick. The training host reads `AgentIO` after it (WorldsEnvironment::gather).",
+  "components": [
+    {
+      "name": "PursuitDot",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get",
+        "create_entity",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "decisions, reward, catches, nearest, fresh, ended; populate on reset destroys and recreates dots"
+    },
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get",
+        "emplace"
+      ],
+      "notes": "writes observation, `Others` sensor, reward, done, truncated, stats, requested"
+    }
+  ],
+  "context": [
+    {
+      "name": "PursuitField",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "params, `windows` counter"
+    },
+    {
+      "name": "AgentsReset",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "the trainer's RESET: cleared after repopulating"
+    },
+    {
+      "name": "WorldRng",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "through `populate` on a reset"
+    }
+  ],
+  "side_effects": [
+    "On a RESET destroys every dot and creates new ones",
+    "Pushes trainer stats on the agents"
+  ],
+  "tests": [
+    "PURSUIT.* tests/unit/pursuit.cpp",
+    "MA.* tests/protocol/multi_env.cpp"
+  ],
+  "docs": [
+    "docs/action-agents.md"
+  ]
+}

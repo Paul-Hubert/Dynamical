@@ -1,0 +1,66 @@
+{
+  "name": "HumanBotSpawn",
+  "kind": "component",
+  "header": "src/logic/agents/humanbot.h:44",
+  "registered_as": "HumanBotSpawn",
+  "summary": "The scene entity asking for a HumanBot walker in its world; also the rig entity of the kinematic walk.",
+  "description": "Scene JSON: `{ \"body\": <file under resources/>, \"params\": <file>, \"motion\": \"dynamic\"|\"kinematic\", \"recording\", \"draw\", \"max_recording_ticks\", \"view\", \"view_speed\", \"view_truncate\" }`; `body` and `params` are required. `AgentFactory` builds the walker from the first entity with one. The same entity becomes the rig entity (`ensureRig`): `Rig`, `RigPose`, `GaitCommand`, `GaitParams`, `GaitState`, `BalanceState`, `GaitReport`, `GaitRoute`, `WalkRoutes` all sit on it.",
+  "fields": [
+    {
+      "name": "body",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "body file, e.g. agents/bodies/heidelbot_notoes.body.json"
+    },
+    {
+      "name": "params",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "params file, e.g. agents/params/walker.params.json"
+    },
+    {
+      "name": "kinematic",
+      "type": "bool",
+      "default": "false",
+      "description": "JSON `motion: kinematic`: kinematic bodies and no constraints (rig_anim, the demo recorders, the IK walk)"
+    },
+    {
+      "name": "recording",
+      "type": "bool",
+      "default": "false",
+      "description": "Unity's p.recording: command header zeroed, no randomisation or death, episodes of `max_recording_ticks`"
+    },
+    {
+      "name": "draw",
+      "type": "bool",
+      "default": "false",
+      "description": "WorldShape entities for WorldView"
+    },
+    {
+      "name": "view",
+      "type": "bool",
+      "default": "false",
+      "description": "walker_view: no randomisation, a fixed command speed"
+    },
+    {
+      "name": "view_truncate",
+      "type": "bool",
+      "default": "false",
+      "description": "... with episodes truncated as in training (eval); also turns on EnergyFormulas, DeVita stats and walk legs"
+    },
+    {
+      "name": "view_speed",
+      "type": "float",
+      "default": "1.36",
+      "description": "m/s, the command speed in view mode"
+    },
+    {
+      "name": "max_recording_ticks",
+      "type": "int",
+      "default": "1000",
+      "description": "episode length while recording, ticks"
+    }
+  ],
+  "lifecycle": "Created by the scene loader; never removed. Read once by AgentFactory::init; looked up by ensureRig every tick of the gait / IK systems.",
+  "other_accessors": []
+}

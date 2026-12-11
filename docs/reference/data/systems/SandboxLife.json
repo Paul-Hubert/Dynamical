@@ -1,0 +1,114 @@
+{
+  "name": "SandboxLife",
+  "kind": "system",
+  "class": "SandboxLifeSys",
+  "sources": [
+    "src/logic/sandbox/sandbox.h:249",
+    "src/logic/sandbox/sandbox.cpp:1032"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "The sandbox's rules of life, every tick after PhysicsStep: reads the ragdolls, detects falls, spends and gains energy, feeds, wounds from the recorded contacts, mates, kills, and regrows the grass.",
+  "functionality": "Every fixed tick, for every animal in entity order (sandbox.cpp:1032):\n\n* `syncAnimalBot` reads the ragdoll's segment states from Jolt and derives the origin velocities. A dead animal only rots (`rot += dt`).\n* Counters: walker ticks, window ticks and mode counts, age, lived, time since attacked and fed; `stun` counts down.\n* **Falls** (not in puppet worlds): `AnimalBot::fallen` says why and which segment; the animal is marked `fell`, the bot `killed` (its walker episode ends), loses `fall_damage` health, counts a fall.\n* **Work**: positive mechanical power, the positive change of the segments' kinetic + potential energy per second smoothed over a quarter second (a puppet: 0.1 m g |v|); summed in the species' `work`, `moved`, `ticks` counters. Energy drains by `energyDrain` (basal `1 / (starve x life_scale)` times `rest_drain` in Rest mode, plus `work x power / (0.1 m g v_walk)`).\n* **Feeding** in Feed mode, slow enough (`feed_speed` walk speeds), not stunned, not full: a grazer eats grass under its muzzle when it stands above the stubble and the muzzle is within 5 cm of its top (`GrassField::eat` of `graze x dt` m, gain proportional to what was eaten at `dt / (feed x life_scale)` a second); a predator feeds on the first carcass with meat one of whose segments is within `carcass_reach x (heights)` of its muzzle, taking meat. Feeding resets `since_fed`.\n* Health heals at `1 / (heal x life_scale)` per second (`rest_heal` times faster in Rest); gestation runs; `grow` is set when the age reaches the next stage.\n\n**Wounds**: in puppet worlds, a muzzle held in Attack mode within half a body length of another's trunk takes `bite x dt / 2` health a tick. Otherwise every contact event recorded by `SandboxSys::Contacts` during the step (the listener is taken from `PhysicsSystem::GetContactListener`) is counted in `Sandbox::contacts`; for each side, an attacker that is alive, not stunned, in Attack mode, whose touching segment is its head or its weapon, wounds the victim by `woundOf` (impulse over the victim's mass past `wound_threshold`, over `kill_impulse`, times `bite`), counted in `blows`, the victim remembering its attacker.\n\n**Mating**: a female adult in Mate mode, not pregnant or stunned, with `mate_energy`, and a male of her species likewise within `mate_reach` body lengths accumulate time together; at `mate_time x life_scale` she becomes pregnant (father remembered) and both count a conception. Time apart decays the counter.\n\n**Deaths**: health <= 0 is Killed (credited to the attacker when attacked within 10 s), energy <= 0 Starved, age >= `old x life_scale` Old. `die` makes a carcass (`meat x scale^3`), updates the species' counters, and adds -1 to the objective unless old.\n\nWith `draw`, the shape entities follow their segments (`moveShapes`). Once a simulated second the grass grows by that second over the life scale.",
+  "lifecycle": {
+    "tick": "Sync, falls, energy, feeding, healing, wounds, mating, deaths, shapes, grass."
+  },
+  "expected_behavior": [
+    "Energy and health stay at most 1; an animal dies on the tick either reaches 0.",
+    "Only a head or a weapon in Attack mode wounds; contacts within one ragdoll are ignored.",
+    "A fall costs `fall_damage` health and ends the walker's episode, not the life.",
+    "Old age ends a life without the -1 objective."
+  ],
+  "ordering": "After `PhysicsStep` (reads the stepped bodies and the contacts recorded during the step), before `SandboxObserve@observe`. Requires `Sandbox` to have installed its contact listener.",
+  "components": [
+    {
+      "name": "SandboxAnimal",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "every life field; death, meat, rot, mating, window counters"
+    },
+    {
+      "name": "AnimalBot",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "`syncAnimalBot` (segment states, velocities, tick counters); `killed`, `fall_cause`, `fall_segment`; reads mode and body"
+    },
+    {
+      "name": "SandboxShape",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "draw: which animal a shape follows"
+    },
+    {
+      "name": "WorldShape",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "draw: segment and local pose of a shape"
+    },
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "view"
+      ],
+      "notes": "draw: pose of a shape"
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "readwrite",
+      "ops": [
+        "try_get",
+        "emplace"
+      ],
+      "notes": "draw: interpolation poses of the shapes"
+    }
+  ],
+  "context": [
+    {
+      "name": "Sandbox",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "seconds, grass (eaten, grown), species counters, contacts, blows, by_group"
+    },
+    {
+      "name": "WorldClock",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "once-a-second grass growth"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "segment states; the contact listener"
+    }
+  ],
+  "side_effects": [
+    "Consumes the contact events recorded by the Jolt listener"
+  ],
+  "tests": [
+    "SANDBOX.* tests/unit/sandbox.cpp",
+    "LIFE.* tests/unit/sandbox.cpp",
+    "EXPR.* tests/unit/sandbox.cpp"
+  ],
+  "docs": [
+    "docs/action-agents.md"
+  ]
+}

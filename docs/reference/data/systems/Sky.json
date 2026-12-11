@@ -1,0 +1,83 @@
+{
+  "name": "Sky",
+  "kind": "system",
+  "class": "SkySys",
+  "sources": [
+    "src/logic/sky/sky.h:67",
+    "src/logic/sky/sky.cpp:126",
+    "src/logic/sky/sky.cpp:145",
+    "src/logic/sky/sky.cpp:54"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "time",
+      "type": "float",
+      "default": "10.3349",
+      "description": "hours (0-24) the scene starts at (`Sky::default_time`, an August morning)"
+    },
+    {
+      "name": "day_length",
+      "type": "float",
+      "default": "-1",
+      "description": "seconds of play for a whole day, 0 stops the sun. Absent or negative: 1440 (24 minutes a day), but 0 in deterministic runs (captures, probes)"
+    },
+    {
+      "name": "latitude",
+      "type": "float",
+      "default": "42.8",
+      "description": "degrees (Tautavel)"
+    },
+    {
+      "name": "declination",
+      "type": "float",
+      "default": "14.787",
+      "description": "degrees: the season (23.4 midsummer, 0 equinox, -23.4 midwinter)"
+    }
+  ],
+  "summary": "Sets the scene's Sky context variable (time of day, day length, latitude, season) and advances the time of day.",
+  "functionality": "The **constructor** (not preinit) builds a `Sky` from the params and stores it with `ctx().insert_or_assign`, replacing any `Sky` already there. When `day_length` is absent or negative it becomes `Sky::default_day_length` (1440 s) unless `RunArgs::deterministic()`, in which case 0: captures and probes compare with goldens, so their sun does not move unless the scene asks.\n\n**tick**: when `day_length > 0`, `time += dt * 24 / day_length`, wrapped into [0, 24).\n\nEverything else is computed from the `Sky` by the free functions of `src/logic/sky/sky.cpp` that the renderer calls: `sunDirection` / `moonDirection` (hour angle `(time - 12) * 15` degrees, a full moon 165 degrees behind, east +X, north -Z), and `skyLight` (`src/logic/sky/sky.cpp:54`): the sun's colour through the air mass (Kasten-Young), the moon's light once the sun is well under, the brighter of the two as the one directional light, zenith/horizon/glow colours of the sky, night factor, disc brightness, and the ambient light of the sky integrated over the upper hemisphere (12 x 24 directions) plus the light bounced from the ground. `include/sky.glsl` / `view.glsl` mirror it on the GPU. `Lights` (renderer) and `TreeShade` read the `Sky` every frame; `Lights` creates a default `Sky` when a scene has no Sky system (the sun then stays at the old fixed direction).",
+  "lifecycle": {
+    "tick": "Advances `Sky::time` by `dt * 24 / day_length` hours (wrapping at 24) when the day length is positive."
+  },
+  "expected_behavior": [
+    "After construction `ctx().get<Sky>()` holds the params; `day_length` is 0 in deterministic runs unless given.",
+    "With `day_length` L > 0 the time of day goes round 24 h in L seconds of frame time.",
+    "With `day_length` 0 the sun does not move.",
+    "The sun rises in the east (+X) and sets in the west (LIGHT.1); default time puts it where the shaders had it before the Sky existed."
+  ],
+  "ordering": "Host pre tick; scenes put it after `DebugMenu` and before `ChunkManager`. Order barely matters: the renderer reads the `Sky` after the systems tick. Every terrain scene declares the scene variables `time` and `day_length` and passes them: `base`, `forest`, `forest_walk`, `forest_torch`, `forest_herds`, `forest_herds_watch`, `tautavel_walk`, `tautavel_walk_torch`, `vegetation_test`, `animals_test`, `animals_gait`, `ik_walk_terrain`, `player_fps`, `player_vr`, `player_horse`, `sphere_view`, `sphere_view_heuristic`, `vr_roller`, `wheel_view`, `walker_terrain_view`, `walker_demo_terrain_view`, `animal_terrain_view`.",
+  "components": [],
+  "context": [
+    {
+      "name": "Sky",
+      "access": "readwrite",
+      "ops": [
+        "insert_or_assign",
+        "get"
+      ],
+      "notes": "set in the constructor from the params; `time` advanced every tick"
+    },
+    {
+      "name": "RunArgs",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`deterministic()`: default day length 0"
+    }
+  ],
+  "side_effects": [
+    "Replaces any existing `Sky` context variable at construction"
+  ],
+  "tests": [
+    "LIGHT.1-LIGHT.4 tests/unit/lighting.cpp",
+    "tests/capture/lighting.capture.json",
+    "tests/capture/lighting_torch.capture.json"
+  ],
+  "docs": [
+    "docs/lighting.md",
+    "docs/lighting/built.md"
+  ]
+}

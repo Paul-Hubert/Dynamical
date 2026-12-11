@@ -1,0 +1,63 @@
+{
+  "name": "PlayerModels",
+  "kind": "system",
+  "class": "PlayerModelsSys",
+  "sources": [
+    "src/view/player_input.h:46",
+    "src/view/player_input.cpp:127"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "Gives a box `ModelRenderable` to every player `Hand` and `Prop` the simulation created without one.",
+  "functionality": "`tick` (`player_input.cpp:127`): with a `ModelManager`, collects the entities with `Hand` but no `ModelRenderable` (blue for the left hand, red for the right, by `Hand::side`) and with `Prop` but no `ModelRenderable` (tint `Prop::color`); if any, loads `resources/models/box.gltf` (a unit cube: the entity's `Transform` scale is the box) and emplaces a `ModelRenderable` on each. Headless runs never get models; this is the viewer's side of the players.",
+  "lifecycle": {
+    "tick": "Adds box models to bare hands and props."
+  },
+  "expected_behavior": [
+    "Every `Hand` and `Prop` has a `ModelRenderable` after this system's tick (if the box model loads)."
+  ],
+  "ordering": "Anywhere after the systems that create hands/props; scenes `player_fps`, `player_vr`, `player_horse`, `player_deer`.",
+  "components": [
+    {
+      "name": "Hand",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "`side` for the colour; exclude `ModelRenderable`."
+    },
+    {
+      "name": "Prop",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "`color`; exclude `ModelRenderable`."
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "write",
+      "ops": [
+        "view",
+        "emplace"
+      ],
+      "notes": "Exclude filter, then emplaced."
+    }
+  ],
+  "context": [
+    {
+      "name": "ModelManager",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "Loads the box model."
+    }
+  ],
+  "side_effects": [],
+  "tests": [],
+  "docs": [
+    "docs/players.md"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "path": "src/logic/sandbox",
+  "summary": "The sandbox of action agents (docs/action-agents.md): deer, wolves (and hunters) living in one physics world, each animal a ragdoll with a walker agent and a mind agent, under rules of life (energy, health, grass, carcasses, mating, birth, growth, old age) with rewards written as expressions in per-species files.",
+  "details": "**Data**: `life.h` holds the parameters without a world: `LifeParams` (arena, life scale, mind rate, wound constants, walker episode length, `GrassParams`, one `SpeciesLife` per species) parsed from `resources/agents/params/life.params.json` (or `life_hunters.params.json`), the pure functions `energyDrain` and `woundOf`, the `GrassField` grid (heights from the engine's `GrassHeightField` noise, a patch noise thresholded to `cover`, eaten and regrown), and body transforms `scaleAnimalBody` (growth stages, Froude-scaled) and `armAnimalBody` (a weapon capsule on a segment). `expr.h` compiles reward expressions (numbers, signal names, arithmetic, comparisons, min/max/abs/exp/log/sqrt/pow/sign/step/clamp/if) to postfix code evaluated on a float array; non finite results and divisions by zero give 0.\n\n**ECS**: `sandbox.h` declares the world context variable `Sandbox`, the components `SandboxAnimal` (on the animal with its `AnimalBot` and walker `AgentIO`), `SandboxMind` (on a second entity with the mind's `AgentIO`) and `SandboxShape` (viewer shapes), the observation layout `MindObs` (39 floats + `Interests` buffer of 12-float rows), the 40 `SandboxSignal`s a reward file can read, and `RewardProgram` (`resources/agents/rewards/<species>.rewards.json`: round, scale, notes, named terms).\n\n**Data flow in one decision window** (template `sandbox_world` in `resources/scenes/common/sandbox_world.json`: `RigidBody`, `TrainerActions@act`, `Sandbox`, `PhysicsStep`, `SandboxLife`, `SandboxObserve@observe`): the host (or `Policies@act`, or the scripted minds) writes the agents' actions; `Sandbox` at the window start handles carcasses, re-standing, births, immigrants and turns the minds' actions into `WalkCommand`s, head offsets and modes, the walkers' actions into joint drives; Jolt steps, with `SandboxSys::Contacts` recording the impulses between ragdolls; `SandboxLife` applies the rules every tick; `SandboxObserve` computes the minds' rewards (objective + reward-file terms over the signals) and observations, and the walkers' rewards (`rateAnimal`) and stacked observations, then sets `requested`.\n\n**Entry points**: `registerSandbox()` (called from `registerSimSystems`, src/scene/system_registry.cpp:209), `spawnSandboxAnimal`, `sandboxHeuristic`, `sandboxSignalNames` (printed by `TrainingEnv.exe mode=signals`). The training host's sandbox side (eval summary and replay) is `src/train/sandbox_host.cpp`; the viewer's follow camera is `src/view/sandbox_watch.cpp`. Rounds of reward rewriting are driven by `tools/sandbox_round.py`.",
+  "files": [
+    {
+      "file": "expr.h",
+      "role": "`Expression` (parse against a list of signal names, `eval`, `uses`) and `ExprError`: the reward-file expression language"
+    },
+    {
+      "file": "expr.cpp",
+      "role": "Recursive-descent `ExprParser` to postfix instructions, stack-depth check, evaluator with the function table; non finite results give 0"
+    },
+    {
+      "file": "life.h",
+      "role": "Rules of life without a world: `SpeciesLife`, `GrassParams`, `LifeParams`, `energyDrain`, `woundOf`, `GrassField`, `scaleAnimalBody`, `armAnimalBody`"
+    },
+    {
+      "file": "life.cpp",
+      "role": "Parsing of the life params file (species blocks, validation, SHA), energy and wound formulas, the grass grid (generation, nearest, eat, regrow, standing), body scaling and arming"
+    },
+    {
+      "file": "sandbox.h",
+      "role": "World context `Sandbox`, components `SandboxAnimal` / `SandboxMind` / `SandboxShape`, `SandboxSpecies`, `RewardProgram`, `SandboxSignal`, `MindObs`, the four systems"
+    },
+    {
+      "file": "sandbox.cpp",
+      "role": "Systems `Sandbox`, `SandboxLife`, `SandboxObserve`, `SandboxHeuristic`; spawning, mind orders, signals, mind observation, scripted minds, the Jolt contact listener, reward program loading, registration"
+    }
+  ]
+}

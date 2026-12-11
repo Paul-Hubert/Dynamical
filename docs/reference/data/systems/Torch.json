@@ -1,0 +1,106 @@
+{
+  "name": "Torch",
+  "kind": "system",
+  "class": "TorchSys",
+  "sources": [
+    "src/logic/sky/sky.h:76",
+    "src/logic/sky/sky.cpp:153",
+    "src/logic/sky/sky.cpp:157",
+    "src/logic/sky/sky.cpp:181",
+    "src/logic/sky/sky.cpp:189"
+  ],
+  "scope": "Host",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "color",
+      "type": "[float, float, float]",
+      "default": "[1, 0.62, 0.3]",
+      "description": "colour of the light (`PointLight::color`); only read when an array of 3"
+    },
+    {
+      "name": "intensity",
+      "type": "float",
+      "default": "12",
+      "description": "light on a surface facing it one metre away"
+    },
+    {
+      "name": "radius",
+      "type": "float",
+      "default": "18",
+      "description": "metres: nothing is lit beyond"
+    },
+    {
+      "name": "carried",
+      "type": "bool",
+      "default": "true",
+      "description": "true: the torch follows the desktop camera at `offset`; false: it stays at `position`"
+    },
+    {
+      "name": "offset",
+      "type": "[float, float, float]",
+      "default": "[0.35, -0.25, 0.8]",
+      "description": "metres from the camera: x to its right, y up, z ahead (carried torch)"
+    },
+    {
+      "name": "position",
+      "type": "[float, float, float]",
+      "default": "[0, 0, 0]",
+      "description": "world position of the torch (also its initial position when carried)"
+    }
+  ],
+  "summary": "A point light of the scene: one Transform + PointLight entity, optionally carried in front of the desktop camera.",
+  "functionality": "**init** creates one entity with a `Transform` at `position` and a `PointLight` from the params. **tick**: when `carried` and the entity is still valid and there is a `Camera`, the torch's `Transform::position` becomes `camera.position + right * offset.x + cross(right, forward) * offset.y + forward * offset.z` (the camera's right, up and forward axes). **finish** destroys the entity.\n\nThe renderer's `Lights` (`src/renderer/lighting/lights.cpp`) gathers every `Transform` + `PointLight`, keeps the few nearest to the viewers as the frame's lights (set 0 binding 3), and the probes and shadowed torches of the ray traced lighting use them too.",
+  "lifecycle": {
+    "init": "Creates the torch entity (`Transform`, `PointLight`).",
+    "tick": "Moves a carried torch to the camera offset.",
+    "finish": "Destroys the torch entity."
+  },
+  "expected_behavior": [
+    "Exactly one `PointLight` entity per Torch system while the scene runs.",
+    "A carried torch is at the same place relative to the view every frame (after the camera moved in an earlier system).",
+    "Parameters with a wrong shape (e.g. `color` not 3 numbers) are ignored and the defaults kept."
+  ],
+  "ordering": "Host pre tick, after the system that moves the camera (`CameraWalk` in `forest_torch`, `tautavel_walk_torch`), so the torch follows the camera of this frame. Scenes: `forest_torch`, `tautavel_walk_torch`.",
+  "components": [
+    {
+      "name": "Transform",
+      "access": "readwrite",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "get",
+        "destroy_entity"
+      ],
+      "notes": "the torch's position, rewritten each tick when carried"
+    },
+    {
+      "name": "PointLight",
+      "access": "write",
+      "ops": [
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "colour, intensity and radius from the params; the torch entity is destroyed in finish"
+    }
+  ],
+  "context": [
+    {
+      "name": "Camera",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`position`, `forward()`, `right()` of the desktop camera"
+    }
+  ],
+  "side_effects": [
+    "Creates one entity at init, destroys it at finish"
+  ],
+  "tests": [
+    "tests/capture/lighting_torch.capture.json"
+  ],
+  "docs": [
+    "docs/lighting.md"
+  ]
+}

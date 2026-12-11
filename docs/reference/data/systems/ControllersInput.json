@@ -1,0 +1,63 @@
+{
+  "name": "ControllersInput",
+  "kind": "system",
+  "class": "ControllersInputSys",
+  "sources": [
+    "src/view/player_input.h:29",
+    "src/view/player_input.cpp:68",
+    "src/view/player_input.cpp:75",
+    "src/view/player_input.cpp:120"
+  ],
+  "scope": "Host",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "Reads the first SDL gamepad into the `ControllersInput` component of the `DesktopView` player (sticks, triggers, A, X, left shoulder, d-pad edges).",
+  "functionality": "`preinit` (`player_input.cpp:68`) initialises SDL's game controller subsystem, except under `RunArgs::deterministic()` (captures and probes behave the same with or without a gamepad on the desk).\n\n`tick` (`player_input.cpp:75`): when started, closes a detached pad and, while there is none, looks for the first SDL game controller once a second. Then, for every entity with `DesktopView` and `ControllersInput`: `connected` = a pad is open (nothing else is written without one); sticks with Y flipped to positive up, triggers, A, X, left shoulder as levels; `dpad` = +1 on the frame the d-pad up is pressed, -1 for down (edges); `last_action` = running time when anything is used (stick/view axes, buttons, a trigger past 0.5, d-pad).\n\n`finish` closes the pad and quits the subsystem.",
+  "lifecycle": {
+    "preinit": "Starts SDL's game controller subsystem (not in captures).",
+    "tick": "Opens/closes the pad; fills `ControllersInput`.",
+    "finish": "Closes the pad, quits the subsystem."
+  },
+  "expected_behavior": [
+    "Under captures/probes no gamepad is ever opened (`connected` false).",
+    "`dpad` is non-zero only on the frame of a press."
+  ],
+  "ordering": "After `Input`, before the player systems. Scenes: `player_fps`, `player_horse`, `player_deer`.",
+  "components": [
+    {
+      "name": "DesktopView",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "Filter."
+    },
+    {
+      "name": "ControllersInput",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "Writes `connected`, sticks, triggers, buttons, `dpad`, `last_action`; calls `getMovementAxis`/`getViewAxis` on it."
+    }
+  ],
+  "context": [
+    {
+      "name": "RunArgs",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`deterministic()`."
+    }
+  ],
+  "side_effects": [
+    "SDL game controller subsystem init/quit; opens the device."
+  ],
+  "tests": [
+    "`MOUNT.1` (`tests/unit/mount.cpp`, component side). Not run with a real gamepad."
+  ],
+  "docs": [
+    "docs/players.md"
+  ]
+}

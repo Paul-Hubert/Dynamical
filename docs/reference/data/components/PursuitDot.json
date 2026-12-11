@@ -1,0 +1,108 @@
+{
+  "name": "PursuitDot",
+  "kind": "component",
+  "header": "src/logic/agents/pursuit.h:44",
+  "registered_as": "",
+  "summary": "A chaser or runner of the pursuit fixture, next to its AgentIO component.",
+  "description": "A point on the pursuit field (x, z), with its held action and episode bookkeeping. Headings are yaws about +y; 0 looks down -z, positive to the left; `forward()` = (-sin yaw, -cos yaw), `left()` = (-cos yaw, sin yaw) in (x, z).",
+  "fields": [
+    {
+      "name": "chaser",
+      "type": "bool",
+      "default": "false",
+      "description": "a chaser (behaviour `Chaser`) or a runner (`Runner`)"
+    },
+    {
+      "name": "position",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x, z in metres, within [-field, field]"
+    },
+    {
+      "name": "velocity",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "m/s, the last tick's displacement over dt"
+    },
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "0",
+      "description": "rad, [0, 2 pi)"
+    },
+    {
+      "name": "stamina",
+      "type": "float",
+      "default": "1",
+      "description": "0..1, drains while sprinting"
+    },
+    {
+      "name": "speed",
+      "type": "float",
+      "default": "0",
+      "description": "held speed action mapped to 0..1"
+    },
+    {
+      "name": "turn",
+      "type": "float",
+      "default": "0",
+      "description": "held turn action, -1..1"
+    },
+    {
+      "name": "sprint",
+      "type": "bool",
+      "default": "false",
+      "description": "held discrete choice 1"
+    },
+    {
+      "name": "phase",
+      "type": "int",
+      "default": "0",
+      "description": "a runner decides on windows where (window + phase) % runner_every == 0"
+    },
+    {
+      "name": "decisions",
+      "type": "int",
+      "default": "0",
+      "description": "decisions in this episode"
+    },
+    {
+      "name": "reward",
+      "type": "double",
+      "default": "0",
+      "description": "accumulated since the last decision (catches)"
+    },
+    {
+      "name": "nearest",
+      "type": "float",
+      "default": "-1",
+      "description": "a chaser: distance to the nearest runner at its last decision, < 0 none"
+    },
+    {
+      "name": "catches",
+      "type": "int",
+      "default": "0",
+      "description": "a chaser's catches since its last decision"
+    },
+    {
+      "name": "fresh",
+      "type": "bool",
+      "default": "true",
+      "description": "no observation of this episode went out yet"
+    },
+    {
+      "name": "caught",
+      "type": "bool",
+      "default": "false",
+      "description": "a runner that was caught: stops moving, ends at its next observation"
+    },
+    {
+      "name": "ended",
+      "type": "bool",
+      "default": "false",
+      "description": "its terminal step went out: leaves (runner) or starts again (chaser) at the next window"
+    }
+  ],
+  "lifecycle": "Created with its AgentIO by `spawn` (Pursuit init, a runner's replacement, a RESET); a runner's entity is destroyed at the window after its terminal step; all are destroyed and recreated on a RESET.",
+  "other_accessors": []
+}

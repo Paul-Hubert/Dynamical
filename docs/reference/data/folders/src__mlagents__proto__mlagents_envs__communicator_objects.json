@@ -1,0 +1,91 @@
+{
+  "path": "src/mlagents/proto/mlagents_envs/communicator_objects",
+  "summary": "The ML-Agents communicator protobuf definitions (package `communicator_objects`), vendored unchanged; compiled to C++ messages and a gRPC stub for `UnityToExternalProto`.",
+  "details": "Grouped by role:\n\n* **Transport**: `unity_to_external.proto` (the `UnityToExternalProto` service with its single `Exchange(UnityMessageProto) returns (UnityMessageProto)` RPC), `unity_message.proto` (the envelope: header, unity_output, unity_input), `header.proto` (status 200 / 400 and message).\n* **Initialisation**: `unity_rl_initialization_output.proto` (engine name, versions, capabilities, brain parameters), `unity_rl_initialization_input.proto` (seed, versions, num areas), `capabilities.proto` (feature flags such as hybrid actions and variable-length observations), `training_analytics.proto` (optional analytics the trainer sends).\n* **Each exchange**: `unity_output.proto` / `unity_input.proto` (wrap the RL and initialisation parts), `unity_rl_output.proto` (agent infos per behaviour, side channel bytes), `unity_rl_input.proto` (agent actions per behaviour, command, side channel), `command.proto` (STEP, RESET, QUIT).\n* **Agents and spaces**: `agent_info.proto` (reward, done, max step reached, id, observations, group), `observation.proto` (shape, compression, float data, dimension properties, observation type, name), `agent_action.proto` (continuous and discrete actions), `brain_parameters.proto` (behaviour name, action spec with branch sizes), `space_type.proto`.\n* **Demonstrations**: `demonstration_meta.proto` and `agent_info_action_pair.proto` (the `.demo` file records written by `mode=record-demo`).\n* **Legacy**: `custom_reset_parameters.proto`, `engine_configuration.proto` (kept for completeness; the engine configuration now arrives through a side channel).",
+  "files": [
+    {
+      "file": "agent_action.proto",
+      "role": "agents and spaces: an agent's continuous and discrete actions"
+    },
+    {
+      "file": "agent_info.proto",
+      "role": "agents and spaces: an agent's step (reward, done, id, observations)"
+    },
+    {
+      "file": "agent_info_action_pair.proto",
+      "role": "demonstrations: a recorded step with its action"
+    },
+    {
+      "file": "brain_parameters.proto",
+      "role": "agents and spaces: a behaviour's name and action spec"
+    },
+    {
+      "file": "capabilities.proto",
+      "role": "initialisation: protocol feature flags"
+    },
+    {
+      "file": "command.proto",
+      "role": "each exchange: STEP / RESET / QUIT"
+    },
+    {
+      "file": "custom_reset_parameters.proto",
+      "role": "legacy reset parameters"
+    },
+    {
+      "file": "demonstration_meta.proto",
+      "role": "demonstrations: .demo file metadata"
+    },
+    {
+      "file": "engine_configuration.proto",
+      "role": "legacy engine configuration message"
+    },
+    {
+      "file": "header.proto",
+      "role": "transport: status and message"
+    },
+    {
+      "file": "observation.proto",
+      "role": "agents and spaces: an observation tensor"
+    },
+    {
+      "file": "space_type.proto",
+      "role": "agents and spaces: discrete / continuous enum"
+    },
+    {
+      "file": "training_analytics.proto",
+      "role": "initialisation: trainer analytics"
+    },
+    {
+      "file": "unity_input.proto",
+      "role": "each exchange: input wrapper"
+    },
+    {
+      "file": "unity_message.proto",
+      "role": "transport: the exchanged envelope"
+    },
+    {
+      "file": "unity_output.proto",
+      "role": "each exchange: output wrapper"
+    },
+    {
+      "file": "unity_rl_initialization_input.proto",
+      "role": "initialisation: from the trainer (seed, versions)"
+    },
+    {
+      "file": "unity_rl_initialization_output.proto",
+      "role": "initialisation: from the engine (name, versions, capabilities)"
+    },
+    {
+      "file": "unity_rl_input.proto",
+      "role": "each exchange: actions per behaviour, command, side channel"
+    },
+    {
+      "file": "unity_rl_output.proto",
+      "role": "each exchange: agent infos per behaviour, side channel"
+    },
+    {
+      "file": "unity_to_external.proto",
+      "role": "transport: the `UnityToExternalProto.Exchange` gRPC service"
+    }
+  ]
+}

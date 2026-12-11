@@ -1,0 +1,72 @@
+{
+  "name": "IKTarget",
+  "kind": "component",
+  "header": "src/logic/agents/ik.h:52",
+  "registered_as": "",
+  "summary": "What a system wants from an IKChain: a tip position, rotation and pole, with weight and priority.",
+  "description": "Any number per chain: among enabled ones with weight > 0 the highest priority wins, equal priorities blend by weight; a total weight under 1 blends the solution with the previous pose.",
+  "fields": [
+    {
+      "name": "chain",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "the IKChain entity"
+    },
+    {
+      "name": "position",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "world position of the tip joint's anchor, m"
+    },
+    {
+      "name": "rotation",
+      "type": "glm::quat",
+      "default": "identity",
+      "description": "world rotation of the tip segment"
+    },
+    {
+      "name": "use_rotation",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "pole",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "world direction for the inner joints; zero: the chain's rest pole carried by the root's parent"
+    },
+    {
+      "name": "weight",
+      "type": "float",
+      "default": "1",
+      "description": ""
+    },
+    {
+      "name": "priority",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "enabled",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "owner",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "the system that updates it ('GaitFootIK', 'GaitHandIK')"
+    }
+  ],
+  "lifecycle": "Created with the chains by GaitFootIK / GaitHandIK; updated by them every tick; destroyed by GaitRoutes at each new route.",
+  "other_accessors": [
+    {
+      "where": "src/view/gait_view.cpp:188",
+      "access": "read",
+      "notes": "draws the targets"
+    }
+  ]
+}

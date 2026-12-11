@@ -1,0 +1,19 @@
+{
+  "path": "src/view/components",
+  "summary": "Plain data types of the viewer: the `Input` and `Time` context variables and the `ModelRenderable` component.",
+  "details": "- `Input` (context variable) is written by the `Input` system from SDL events and filtered by `UI`; every interactive system reads it, and `Game` watches its EXIT bit.\n- `Time` (context variable) is the old in-game calendar of the Time system, with the `Date` helper.\n- `ModelRenderable` (component, scene-registered in `register_view.cpp`) points an instance entity with a `Transform` at a model entity of `ModelManager`; the `model` render pass and the ray scene draw it.",
+  "files": [
+    {
+      "file": "input.h",
+      "role": "`Input` context variable: action bits, mouse, text, window state."
+    },
+    {
+      "file": "time.h",
+      "role": "`Time` context variable and the `Date` calendar helper."
+    },
+    {
+      "file": "model_renderable.h",
+      "role": "`ModelRenderable` component (model entity, tint)."
+    }
+  ]
+}
