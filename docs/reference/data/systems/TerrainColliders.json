@@ -117,7 +117,7 @@
       "notes": "`std::shared_ptr<TerrainGenerator>` used to sample cells of unloaded chunks"
     },
     {
-      "name": "tf::Executor",
+      "name": "Executor",
       "access": "read",
       "ops": [
         "find"

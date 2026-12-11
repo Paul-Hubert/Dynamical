@@ -1,0 +1,11 @@
+{
+  "name": "Executor",
+  "kind": "context",
+  "header": "src/view/game.cpp:38",
+  "registered_as": "",
+  "summary": "The Taskflow `tf::Executor` of the host registry: the worker pool for chunk generation, collider meshing, asset loading and parallel command recording.",
+  "description": "`Game` emplaces one `tf::Executor` in the host registry's context with `std::thread::hardware_concurrency()` workers, named for the profiler by `profile::namedWorkers()` (`src/util/profile_workers.h`). Systems and renderer code fetch it with `reg.ctx().get<tf::Executor>()` and submit `tf::Taskflow`s or `async` tasks to it; work that needs Vulkan or the registry is finished on the main thread. Worlds (`World` scope systems) do not get one: they run single threaded.",
+  "fields": [],
+  "lifecycle": "Created by `Game` before the scene's systems are built (`src/view/game.cpp:38`), destroyed with the host registry at shutdown, after the systems have waited for their tasks.",
+  "other_accessors": [ { "where": "src/view/game.cpp:38", "access": "write", "notes": "emplaces it" } ]
+}

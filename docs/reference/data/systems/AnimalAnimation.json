@@ -56,7 +56,7 @@
       "notes": "Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache"
     },
     {
-      "name": "tf::Executor",
+      "name": "Executor",
       "access": "read",
       "ops": [
         "find"

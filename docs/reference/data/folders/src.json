@@ -1,0 +1,15 @@
+{
+  "path": "src",
+  "summary": "Root of the engine's sources: the two executables' entry points and the subsystem folders (logic, physics, scene, renderer, view, train, mlagents, onnx, util).",
+  "details": "Two programs share the simulation library (`dynamical_sim`: `logic/`, `physics/`, `scene/`, `util/`):\n\n- **`dynamical`** (`main.cpp`): optionally starts the profiler (`profile=true`), moves to the closest parent folder holding `resources/`, creates the process-wide `JoltRuntime`, registers the library's systems and components (`registerSimSystems`, `scene/system_registry.cpp`), the viewer's (`registerViewSystems`, `view/register_view.cpp`, which needs the renderer) and the ONNX policy systems when built, then runs `Game` (`view/game.cpp`): settings, run args, graphics level, scene loading, host system sets (pre/post tick), worlds, renderer loop.\n- **`dynamical_train`** (`train_main.cpp`, TrainingEnv.exe): headless, no Vulkan/SDL/OpenXR. Parses the trainer's and the run's arguments, starts the profiler if asked, creates the `JoltRuntime`, registers the library systems (and policies for `mode=eval`), loads the scene with `ScenarioRunner` from the resources next to the executable (renderer blocks not allowed), and hands it to `TrainHost` (the ML-Agents bridge).\n\nSubfolders: `logic/` (components and systems of the simulation), `physics/` (Jolt integration), `scene/` (scene files, worlds, registries, run arguments), `renderer/` (Vulkan, passes, terrain meshing), `view/` (the desktop/VR application and its systems), `train/` and `mlagents/` (training host and protocol), `onnx/` (policy inference), `util/` (logging, profiling, paths, helpers).",
+  "files": [
+    {
+      "file": "main.cpp",
+      "role": "entry point of `dynamical`: profiler, resource folder lookup, JoltRuntime, system registration, `Game`"
+    },
+    {
+      "file": "train_main.cpp",
+      "role": "entry point of `dynamical_train` (TrainingEnv.exe): headless scenario runner driven by the ML-Agents trainer"
+    }
+  ]
+}

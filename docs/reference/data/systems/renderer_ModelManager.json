@@ -37,7 +37,7 @@
   ],
   "context": [
     {
-      "name": "Context*",
+      "name": "Context",
       "access": "read",
       "ops": [
         "get"

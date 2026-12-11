@@ -1,0 +1,47 @@
+{
+  "path": "src/logic/terrain",
+  "summary": "The marching cubes world on the CPU side: chunk layout and lifecycle tags, the TerrainGenerator density function, CPU marching cubes (colliders, tests), ground curvature, soil patches and ground relief baking.",
+  "details": "`chunk.h` fixes the grid: chunks of 64^3 cubes of 4 m, densities sampled on 67^3 points (one sample border), `[x][z][y]` layout, > 0 solid; the `ChunkC`, `ChunkVolume`, `ChunkEmpty` components, the lifecycle tags (`ChunkGenerating`, `ChunkGenerated`, `ChunkMeshPending`, `ChunkDestroying`) and the `ChunkMap` context variable.\n\n`TerrainGenerator` (FastNoise2 FBm heightfield + 3D overhang noise, seed 1337) is the one density function: chunks (`ChunkGenerator`), physics colliders (`TerrainColliders` via `sample`), ground fields of agents, forests and cameras (`surfaceHeight`) all read it, so everything agrees. `MarchingCubes` meshes densities on the CPU with shared vertices (Jolt `MeshShape` colliders) using the same table as `marchingcubes.comp.glsl`, and gives the reference `vertexNormal`; `groundCurve` (header-only) the second derivatives of the ground height, mirrored in the shader.\n\n`SoilField` (`soil.*`) bakes per-chunk RGBA maps of mud / stones / sand patches and grass height (uploaded by `SoilMaps` in the renderer); `ground_relief.*` builds height-map tiles of the soil textures as geometry and bakes grass-style rays on them for `terrain.frag.glsl`.",
+  "files": [
+    {
+      "file": "chunk.h",
+      "role": "chunk constants and indexing, `ChunkC`, `ChunkVolume`, `ChunkEmpty`, lifecycle tags, `ChunkMap`"
+    },
+    {
+      "file": "ground_curve.h",
+      "role": "`groundCurve`: second derivatives of the ground height from density differences (mirrored by the marching cubes shader)"
+    },
+    {
+      "file": "ground_relief.cpp",
+      "role": "ground relief: height texture -> triangle tile, key, bake of the relief rays"
+    },
+    {
+      "file": "ground_relief.h",
+      "role": "`GroundReliefParams`, `groundReliefModel`, `groundReliefKey`, `bakeGroundRelief`"
+    },
+    {
+      "file": "marching_cubes.cpp",
+      "role": "CPU marching cubes with shared vertices and the vertex normal reference"
+    },
+    {
+      "file": "marching_cubes.h",
+      "role": "`IndexedMesh`, `MarchingCubes`"
+    },
+    {
+      "file": "soil.cpp",
+      "role": "`SoilField`: Perlin fractal patches, thresholds from `cover`, distances, per-chunk map baking"
+    },
+    {
+      "file": "soil.h",
+      "role": "`SoilParams`, `soil::` map layout constants, `SoilField`, `sampleSoilMap`"
+    },
+    {
+      "file": "terrain_generator.cpp",
+      "role": "`TerrainGenerator`: noise setup, `sample`, `generate`, `surfaceHeight(s)`"
+    },
+    {
+      "file": "terrain_generator.h",
+      "role": "`TerrainGenerator` (context variable `std::shared_ptr<TerrainGenerator>`)"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "path": "src/scene",
+  "summary": "Scenes as data: the JSON scene loader, the system and component registries, worlds (independent registries with their own physics, clock and RNG), the headless scenario runner, run arguments and the behaviour probe.",
+  "details": "`scene_loader.cpp` reads `resources/scenes/<name>.scene.json` (includes, variables `${...}` with `var.<name>=` overrides, templates of `common/*.json`, prefabs with `extends`) into a `SceneDef`: renderer passes, host `pre`/`post` system lists, and world definitions (template, count, `physics`, `clock`, `fixed` systems with `@act`/`@observe` phases, entities); every component is test-built so errors point at the file and JSON pointer (`SceneError`).\n\n`system_registry.*` maps registry names to factories (`SystemInfo`: factory, `SystemScope` Host/World/Both, `needs_renderer`) and `registerSimSystems()` registers the library's systems and the JSON forms of `Transform`, `RigidBody`, `Ground`, `HeightField`, `PointLight`, `ModelRef`; `component_registry.*` holds the component factories and `JsonFields` (strict field reader).\n\n`world.*`: a `World` owns a registry with `PhysicsWorld` (from `physics`), `WorldClock` (from `clock`), `WorldRng` (`worldSeed(base, index)`), `WorldInfo`, `Parked`, and a fixed-lane `SystemSet`; `tick()` runs one fixed tick with the decision window's phases; `hash()` hashes body poses. `Worlds` steps them (in parallel on an executor). `ScenarioRunner` loads a scene and runs its worlds headless (tests, `dynamical_train`). `run_args.*` parses `RunArgs` (`deterministic()` when a fixed frame dt is set). `probe.*` writes CSV rows of entity poses every N frames (the golden `base_probe.csv`).",
+  "files": [
+    {
+      "file": "component_registry.cpp",
+      "role": "component factory registry, `JsonFields`, `toJson`"
+    },
+    {
+      "file": "component_registry.h",
+      "role": "`ComponentInfo`, `registerComponent`, `findComponent`, `ComponentError`, `JsonFields`"
+    },
+    {
+      "file": "probe.cpp",
+      "role": "behaviour probe: CSV of Transform poses of RigidBody (or Transform) entities"
+    },
+    {
+      "file": "probe.h",
+      "role": "`Probe`"
+    },
+    {
+      "file": "run_args.cpp",
+      "role": "`parseRunArgs`: key=value parsing, capture/probe defaults"
+    },
+    {
+      "file": "run_args.h",
+      "role": "`RunArgs`, `RunArgsResult`"
+    },
+    {
+      "file": "scenario_runner.cpp",
+      "role": "`ScenarioRunner`: load, create, init, step and restart worlds headless"
+    },
+    {
+      "file": "scenario_runner.h",
+      "role": "`ScenarioRunner`"
+    },
+    {
+      "file": "scene_def.h",
+      "role": "`SceneError`, `SystemEntry`, `EntityDef`, `WorldDef`, `RendererDef`, `SceneDef`, `SceneLoadOptions`, `loadScene`, `loadPrefab`, `writeResolved`"
+    },
+    {
+      "file": "scene_loader.cpp",
+      "role": "scene file loading: includes, variables, templates, prefabs, validation, resolved dump"
+    },
+    {
+      "file": "system_registry.cpp",
+      "role": "system registry, `registerSimSystems`, JSON forms of the simulation components"
+    },
+    {
+      "file": "system_registry.h",
+      "role": "`SystemScope`, `SystemInfo`, `registerSystem`, `findSystem`, `systemInfo<T>`"
+    },
+    {
+      "file": "world.cpp",
+      "role": "`WorldRng`, `worldSeed`, `physicsConfig`, `worldClock`, `World`, `Worlds`"
+    },
+    {
+      "file": "world.h",
+      "role": "`WorldClock`, `WorldRng`, `WorldInfo`, `World`, `Worlds`"
+    }
+  ]
+}

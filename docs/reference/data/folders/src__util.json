@@ -1,0 +1,63 @@
+{
+  "path": "src/util",
+  "summary": "Small shared utilities: logging, profiling macros (Tracy), resource paths, primitive meshes, noise, a quad tree, EnTT helpers and ThreadSafe.",
+  "details": "No ECS components or systems live here. `log.*`: `dy::log(level)` streams with an optional mirror file (`setLogFile`, used by dynamical_train). `profile.*` / `profile_workers.h`: the `DY_ZONE*`, `DY_FRAME*`, `DY_PLOT` macros, `profile::start/stop/message`, and named taskflow workers; nothing is recorded until `profile::start()`. `paths.*`: executable directory and resource lookup (working directory, executable, source tree). `util.*`: `readFile`, small math helpers and `ThreadSafe<T>` (mutex-guarded value). `primitive_mesh.*`: capsule and sphere meshes matching Jolt shapes. `tiled_noise.h` (Perlin noise), `quad_tree.h`, `entt_util.h` (typed `Alias` / `Entity` wrappers) are older helpers.",
+  "files": [
+    {
+      "file": "entt_util.h",
+      "role": "`Alias` and `Entity` typed wrappers for EnTT values"
+    },
+    {
+      "file": "log.cpp",
+      "role": "log streams and the mirror log file"
+    },
+    {
+      "file": "log.h",
+      "role": "`dy::log`, levels, `setLogFile`"
+    },
+    {
+      "file": "paths.cpp",
+      "role": "executable directory, resource path resolution"
+    },
+    {
+      "file": "paths.h",
+      "role": "`executableDirectory`, `libraryResourceFile`"
+    },
+    {
+      "file": "primitive_mesh.cpp",
+      "role": "capsule and sphere mesh generation"
+    },
+    {
+      "file": "primitive_mesh.h",
+      "role": "`MeshData`, primitive mesh functions"
+    },
+    {
+      "file": "profile.cpp",
+      "role": "Tracy start/stop, thread names, messages"
+    },
+    {
+      "file": "profile.h",
+      "role": "profiler macros and `profile::` functions"
+    },
+    {
+      "file": "profile_workers.h",
+      "role": "`NamedWorkers`: names taskflow workers in the profiler"
+    },
+    {
+      "file": "quad_tree.h",
+      "role": "generic `QuadTree<T>` (cereal serialisable)"
+    },
+    {
+      "file": "tiled_noise.h",
+      "role": "`TiledNoise`: tileable Perlin noise"
+    },
+    {
+      "file": "util.cpp",
+      "role": "`readFile` and helpers"
+    },
+    {
+      "file": "util.h",
+      "role": "file reading, math helpers, `ThreadSafe<T>`, `lerp`"
+    }
+  ]
+}

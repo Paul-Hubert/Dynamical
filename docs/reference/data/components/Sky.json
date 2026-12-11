@@ -4,7 +4,7 @@
   "header": "src/logic/sky/sky.h:16",
   "registered_as": "",
   "summary": "The time of day and the place on Earth; the sun, the moon and the sky light follow from it.",
-  "description": "East +X, north -Z. `sunDirection`, `moonDirection`, `skyLight` (directional light, sky colours, ambient), `skyColor`, `skyRadiance` are computed from it and mirrored in `include/sky.glsl`. Without a Sky system the renderer's `Lights` emplaces a default one whose sun is where the shaders had it before (default time 10.3349 h, stopped).",
+  "description": "East +X, north -Z. `sunDirection`, `moonDirection`, `skyLight` (directional light, sky colours, ambient), `skyColor`, `skyRadiance` are computed from it and mirrored in `shaders/include/view.glsl`. Without a Sky system the renderer's `Lights` emplaces a default one whose sun is where the shaders had it before (default time 10.3349 h, stopped).",
   "fields": [
     {
       "name": "time",

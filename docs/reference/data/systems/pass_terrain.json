@@ -88,7 +88,7 @@
       "notes": "layer of each chunk's soil map (layer(slot, entity))"
     },
     {
-      "name": "tf::Executor",
+      "name": "Executor",
       "access": "read",
       "ops": [
         "find"

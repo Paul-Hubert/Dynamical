@@ -1,0 +1,43 @@
+{
+  "path": "src/logic/components",
+  "summary": "Plain-data components and context variable types shared across the engine: transforms, rigid bodies and grounds, the desktop camera, VR state, render settings, frame clock, point lights, model references, lighting statistics.",
+  "details": "Headers only. Entity components: `Transform`, `RigidBody` (and the static `Ground`, `HeightField`), `ModelRef`, `PointLight`. Context variables: `Camera` (desktop camera, written by camera systems, read by streaming and the renderer), `VRRig` / `VRInput` (play area and headset state, written by the VR renderer and VR systems), `RenderSettings` (pass toggles and quality, emplaced by the renderer, edited by the debug menu and the graphics level), `FrameClock` (frame time, written by the main loop), `LightingStats` and `PhysicsStats` (counters for the debug menu and captures).\n\n`Transform`, `RigidBody`, `Ground`, `HeightField`, `PointLight` and `ModelRef` have a JSON form registered in `scene/system_registry.cpp` so scenes and prefabs can declare them. `RigidBody`/`Ground`/`HeightField` become Jolt bodies through the `RigidBody` system.",
+  "files": [
+    {
+      "file": "camera.h",
+      "role": "`Camera` context variable: desktop free camera, view/projection matrices (Vulkan clip space)"
+    },
+    {
+      "file": "frame_clock.h",
+      "role": "`FrameClock` context variable: dt, time, frame number of the main loop"
+    },
+    {
+      "file": "lighting_stats.h",
+      "role": "`LightingStats` context variable: progress of the ray traced lighting, `settled()` for captures"
+    },
+    {
+      "file": "model_ref.h",
+      "role": "`ModelRef` component: glTF path and colour for headless/world entities"
+    },
+    {
+      "file": "point_light.h",
+      "role": "`PointLight` component: torch light colour, intensity, radius"
+    },
+    {
+      "file": "render_settings.h",
+      "role": "`RenderSettings` context variable: pass toggles, lighting tiers, textures, streaming budgets, soil, vegetation and grass parameters"
+    },
+    {
+      "file": "rigid_body.h",
+      "role": "`RigidBody`, `Ground`, `HeightField` components and the `PhysicsStats` context variable"
+    },
+    {
+      "file": "transform.h",
+      "role": "`Transform` component: position, rotation, scale"
+    },
+    {
+      "file": "vr.h",
+      "role": "`VRRig`, `VRPose`, `VRInput`: VR play area placement and headset/controller state"
+    }
+  ]
+}

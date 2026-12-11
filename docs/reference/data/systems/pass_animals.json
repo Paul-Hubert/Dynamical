@@ -116,7 +116,7 @@
       "notes": "with ray tracing: emplaced at construction, cleared and refilled every update, erased in the destructor"
     },
     {
-      "name": "tf::Executor",
+      "name": "Executor",
       "access": "read",
       "ops": [
         "get"

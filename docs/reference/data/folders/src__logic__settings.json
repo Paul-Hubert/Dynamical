@@ -1,0 +1,23 @@
+{
+  "path": "src/logic/settings",
+  "summary": "dynamical's persistent Settings (config.7.json, key=value overrides) and the graphics levels of resources/graphics.json.",
+  "details": "`Settings` (context variable, `dynamical` only) is loaded from `./config.7.json` with Cereal, saved back, then overridden by the command line keys (window size, fullscreen, fps, vr_mode, view_distance, graphics, grass_kind, ground_relief). `ChunkManager` reads its `view_distance`; the window, VR context and passes read the rest.\n\n`graphics.*`: `GraphicsPreset` holds every value a level sets (view distance, ray tracing, lighting per target, probe rays, far plants, anisotropy, relief, grass layers/shadow/see-through, LOD bias, normal maps, subsurface, streaming); `loadGraphicsPresets` reads `resources/graphics.json` (values a level omits stay the code defaults), `findGraphicsPreset`, `applyGraphicsPreset` (into `RenderSettings`). The `Graphics` context variable (presets + current) is emplaced by `Game` and applied by the `Renderer` before the command line's own keys; `high` equals the code defaults (GRAPHICS.*).",
+  "files": [
+    {
+      "file": "graphics.cpp",
+      "role": "graphics.json parsing and `applyGraphicsPreset`"
+    },
+    {
+      "file": "graphics.h",
+      "role": "`GraphicsPreset`, `Graphics`, `graphics_file`, preset functions"
+    },
+    {
+      "file": "settings.cpp",
+      "role": "config file load/save and argument overrides"
+    },
+    {
+      "file": "settings.h",
+      "role": "`Settings`"
+    }
+  ]
+}

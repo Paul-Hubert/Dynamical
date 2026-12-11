@@ -55,7 +55,7 @@
   ],
   "context": [
     {
-      "name": "Context*",
+      "name": "Context",
       "access": "write",
       "ops": [
         "emplace"
@@ -112,7 +112,7 @@
       "notes": "time of the frame in deterministic runs"
     },
     {
-      "name": "tf::Executor",
+      "name": "Executor",
       "access": "read",
       "ops": [
         "get"

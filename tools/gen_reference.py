@@ -420,8 +420,8 @@ def main():
                "- Source of truth: `data/` (format in [SCHEMA.md](SCHEMA.md)). Regenerate with `python3 tools/gen_reference.py`, check coverage with `--check`\n\n"
                "**Access**: **R** read, **W** write (creates, assigns, removes, destroys), **RW** both.\n\n"
                "## How systems run\n\n"
-               "A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry name in three lanes: `host.pre` (before the renderer's "
-               "`prepare`... every frame, in order), `host.post` (after), and the `fixed` list of each world template, run at the world's fixed rate "
+               "A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry name in three lanes: `host.pre` (every frame after "
+               "`renderer->prepare()`, in order), `host.post` (after them, before `renderer->render()`), and the `fixed` list of each world template, run at the world's fixed rate "
                "in its own registry (`Phase`: `Name@act` runs on the first tick of a decision window, `Name@observe` on the last). "
                "Scope `Host` systems may only be in the host lanes, `World` ones only in worlds, `Both` anywhere. "
                "Every system has `preinit`, `init` (once, in list order), `tick(dt)` and `finish`.\n\n")

@@ -1,0 +1,35 @@
+{
+  "path": "src/logic/systems",
+  "summary": "The System base class and SystemSet scheduler, plus the chunk streaming/generation systems and the BoxDrop world init system.",
+  "details": "`System` (`system.h`) has `preinit`, `init`, `tick(dt)`, `finish` and `name()`; it holds the registry it runs in. `SystemSet` (`system_set.h/.cpp`) keeps three lists: `Pre` and `Post` (host, ticked once per frame before and after the renderer prepares) and `Fixed` (a world's lane, ticked at its physics rate). In the fixed lane each system has a `Phase`: `Every` tick, `Act` on the first tick of a decision window, `Observe` on the last; when the world's `Parked` flag is set only Observe systems run, and `fixed_observe_only` runs them alone (trainer RESET). preinit/init/finish run over all lists in order; each call is wrapped in a Tracy zone named after the system's registry name.\n\nThe terrain pipeline starts here: `ChunkManager` creates `ChunkC` entities around the viewers and tags far ones `ChunkDestroying`; `ChunkGenerator` fills them with densities from the `TerrainGenerator` on the taskflow executor (`ChunkVolume` + `ChunkMeshPending` or `ChunkEmpty`); `Terrain` (renderer) then meshes and destroys them. `BoxDrop` is a world init system of the physics test scenes.",
+  "files": [
+    {
+      "file": "box_drop.cpp",
+      "role": "`BoxDropSys` (\"BoxDrop\"): drops random boxes/capsules with the world RNG at init"
+    },
+    {
+      "file": "box_drop.h",
+      "role": "`BoxDropSys` declaration and params"
+    },
+    {
+      "file": "chunk_systems.cpp",
+      "role": "`ChunkManagerSys` (streaming around camera / VR rig) and `ChunkGeneratorSys` (taskflow density generation)"
+    },
+    {
+      "file": "chunk_systems.h",
+      "role": "declarations of the chunk systems"
+    },
+    {
+      "file": "system.h",
+      "role": "`System` base class and `Phase` (Every / Act / Observe)"
+    },
+    {
+      "file": "system_set.cpp",
+      "role": "`SystemSet`: lists, phases, parking, profiler zones"
+    },
+    {
+      "file": "system_set.h",
+      "role": "`SystemSet` and the `Parked` world context flag"
+    }
+  ]
+}

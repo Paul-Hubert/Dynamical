@@ -1,0 +1,47 @@
+{
+  "path": "src/physics",
+  "summary": "Jolt Physics integration: the process-wide runtime, the per-registry PhysicsWorld, the RigidBody / TerrainColliders / Physics / PhysicsStep / WorldTerrain systems, marching cubes terrain colliders and height fields.",
+  "details": "`JoltRuntime` (one per process, in each main) owns Jolt's global state. `PhysicsWorld` is a registry context variable wrapping a `JPH::PhysicsSystem` with its job system and temp allocator, the object layers (static, moving, agent, sensor, animal) and their collision table, friction/restitution combine rules, and static-geometry queries (`groundBelow`, `castStatic`, `sphereContact`). The host gets the default config (thread pool); each world gets the template's `physics` block (usually `threads: 1`).\n\nSystems (`physics_sys.*`):\n- `RigidBody` (host and worlds): Jolt bodies from `RigidBody`, `Ground`, `HeightField` components; removed on component/entity destruction.\n- `TerrainColliders` (host) and `WorldTerrain` (worlds): `TerrainColliders` builds static mesh colliders of the marching cubes terrain in 64 m cells around moving bodies (and `TerrainNeeds` / `TerrainUsers` boxes), from loaded chunks or the `TerrainGenerator`, prefetched on taskflow in the host, evicted after 5 s idle.\n- `Physics` (host): fixed 60 Hz accumulator (`FixedStepClock`), kinematic follow, `FixedSteps` hooks around each Jolt step, Transform interpolation between steps (`PhysicsPose`), kill height.\n- `PhysicsStep` (worlds): one fixed tick with `substeps` Jolt updates, poses written back.\n\nTypical host order: gameplay -> `RigidBody` -> `TerrainColliders` -> `Physics` -> view; world fixed lane: `RigidBody`, `WorldTerrain`, actions, `PhysicsStep`, observations.",
+  "files": [
+    {
+      "file": "height_field.cpp",
+      "role": "`drawWaves`, `sampleHeights`, `HeightField::height`: the plane-wave hills of a `HeightField`"
+    },
+    {
+      "file": "height_field.h",
+      "role": "height field helpers"
+    },
+    {
+      "file": "jolt_runtime.cpp",
+      "role": "Jolt allocator, trace/assert hooks, factory and type registration, live allocation counter"
+    },
+    {
+      "file": "jolt_runtime.h",
+      "role": "`JoltRuntime`"
+    },
+    {
+      "file": "physics_sys.cpp",
+      "role": "`RigidBodySys`, `TerrainCollidersSys`, `WorldTerrainSys`, `PhysicsSys`, `PhysicsStepSys`, `FixedSteps`, `FixedStepClock`"
+    },
+    {
+      "file": "physics_sys.h",
+      "role": "physics systems and the `PhysicsPose`, `FixedStepClock`, `FixedSteps`, `TerrainNeeds` types"
+    },
+    {
+      "file": "physics_world.cpp",
+      "role": "`PhysicsWorld`: Jolt system setup, combine rules, ray/shape queries, step"
+    },
+    {
+      "file": "physics_world.h",
+      "role": "`PhysicsLayers`, layer filters, `PhysicsConfig`, `PhysicsWorld`, `physicsWorld(reg)`, glm/Jolt conversions"
+    },
+    {
+      "file": "terrain_colliders.cpp",
+      "role": "`TerrainColliders`: cells, jobs, activation, prefetch, eviction"
+    },
+    {
+      "file": "terrain_colliders.h",
+      "role": "`Bounds`, `TerrainUsers`, `TerrainColliders`"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "path": "src/logic/vegetation",
+  "summary": "The SpeedTree vegetation library and the systems that put plants in the world: forests from a world-anchored field (Forest), test scattering (VegetationScatter) and a side-by-side lineup (VegetationLineup).",
+  "details": "`VegetationLibrary` (context variable, loaded on first use from `resources/vegetation/library.json`, else the source tree) indexes the 80 species; `loadSpecies` / `loadGeometry` read a species' materials, levels of detail and 28-byte vertices for `VegetationPass`. A plant in the world is an entity with `Transform` + `Plant` (species index, optional forced LOD or volume).\n\n`Forest` reads a forest definition (`resources/forest/tautavel.forest.json`: stands and layers), builds the `ForestField` (cover and stand on an 8 m lattice from patch noise and the heightfield's slope) and plants each generated chunk once from world-anchored jittered grids (`forestCandidates`), so plants do not depend on load order; it publishes `std::shared_ptr<ForestField>` (herds, camera walks) and `VegetationPreload`. `VegetationScatter` drops random plants of selected species per chunk; `VegetationLineup` lines one of each species (and copies per LOD) at the spawn. Plants of a chunk are listed in `ChunkForest` / `ChunkPlants` and destroyed with it through on_destroy hooks. `VegetationStats` is written by `VegetationPass`.",
+  "files": [
+    {
+      "file": "forest.cpp",
+      "role": "`ForestField`, `ForestDefinition::parse`, `forestCandidates`, `ForestSys` (\"Forest\"), `registerForest`"
+    },
+    {
+      "file": "forest.h",
+      "role": "`ForestParams`, `ForestField`, `ForestLayer`, `ForestDefinition`, `ForestCandidate`, `ChunkForest`, `ForestSys`"
+    },
+    {
+      "file": "vegetation.cpp",
+      "role": "library loading (`vegetationDirectory`, `vegetationLibrary`, `load`, `loadSpecies`, `loadGeometry`)"
+    },
+    {
+      "file": "vegetation.h",
+      "role": "`Plant`, `VegetationLod`, `VegetationMaterial`, `VegetationSpeciesDef`, `VegetationVertex`, `VegetationLibrary`, `VegetationPreload`, `VegetationStats`"
+    },
+    {
+      "file": "vegetation_scatter.cpp",
+      "role": "`VegetationScatterSys`, `VegetationLineupSys`, species selection, ground height helpers, `registerVegetation`"
+    },
+    {
+      "file": "vegetation_scatter.h",
+      "role": "`ChunkPlants`, `VegetationScatterSys`, `VegetationLineupSys`"
+    }
+  ]
+}

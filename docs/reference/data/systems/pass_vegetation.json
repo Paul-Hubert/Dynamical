@@ -132,7 +132,7 @@
       "notes": "baked volume of each species: chooses the volume box and fills its push constants"
     },
     {
-      "name": "tf::Executor",
+      "name": "Executor",
       "access": "read",
       "ops": [
         "get"

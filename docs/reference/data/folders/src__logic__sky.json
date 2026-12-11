@@ -1,0 +1,15 @@
+{
+  "path": "src/logic/sky",
+  "summary": "Time of day and the light of the sky: the Sky context variable, the Sky and Torch systems, and the sun/moon/sky-light model mirrored by the shaders.",
+  "details": "`Sky` (time in hours, day length, latitude, declination) is set by the `Sky` system from the scene params (`time`, `day_length` scene variables) and advanced each frame; `day_length` defaults to 1440 s, 0 in deterministic runs. `sunDirection`, `moonDirection`, `skyLight` (one directional light: the brighter of sun and moon, sky gradient, glow, night factor, discs, ambient sky and ground light integrated over the hemisphere), `skyColor` and `skyRadiance` are the CPU model, mirrored by `shaders/include/view.glsl` (`skyColor`, `skyRadiance`; sky.h names it include/sky.glsl); the renderer's `Lights`, `TreeShade` and `SkyPass` consume them.\n\n`Torch` creates a `Transform` + `PointLight` entity, carried in front of the desktop camera or fixed, for night scenes (`forest_torch`, `tautavel_walk_torch`). `registerSky()` registers both systems.",
+  "files": [
+    {
+      "file": "sky.cpp",
+      "role": "sky light model (`skyLight`, `skyColor`, `skyRadiance`, sun and moon directions), `SkySys`, `TorchSys`, `registerSky`"
+    },
+    {
+      "file": "sky.h",
+      "role": "`Sky`, `SkyLight`, `sky_light_scale`, model functions, `SkySys`, `TorchSys`"
+    }
+  ]
+}
