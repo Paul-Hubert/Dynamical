@@ -1,0 +1,102 @@
+{
+  "name": "AnimalSpawn",
+  "kind": "component",
+  "header": "src/logic/animals/animal_agent.h:74",
+  "registered_as": "AnimalSpawn",
+  "summary": "Scene entity asking the world for its physical animal: which body, params and ranges, and how it moves.",
+  "description": "Read once by `AnimalFactory` (the first entity with one). Scene JSON (src/logic/animals/animal_agent.cpp:1260) reads the field names below, plus `motion` (`dynamic` | `kinematic`, sets `kinematic`); `body` is required, `gait` must be walk, trot or run; unknown keys are errors (`JsonFields::finish`). Paths are under resources/ (`libraryResourceFile`); `body` may be a species id (resolved to `animals/bodies/<id>.body.json`).",
+  "fields": [
+    {
+      "name": "body",
+      "type": "std::string",
+      "default": "\"\" (required)",
+      "description": "body file or species id"
+    },
+    {
+      "name": "params",
+      "type": "std::string",
+      "default": "\"agents/params/animal.params.json\"",
+      "description": "AnimalParams file"
+    },
+    {
+      "name": "ranges",
+      "type": "std::string",
+      "default": "\"agents/ranges/walk_basic.json\"",
+      "description": "GaitRanges: commands, and styles of the demonstrations"
+    },
+    {
+      "name": "gait",
+      "type": "std::string",
+      "default": "\"walk\"",
+      "description": "clip the kinematic walk is made from: walk, trot or run"
+    },
+    {
+      "name": "kinematic",
+      "type": "bool",
+      "default": "false",
+      "description": "scene key `motion: kinematic`: the procedural walk is played on the body (demonstrations)"
+    },
+    {
+      "name": "recording",
+      "type": "bool",
+      "default": "false",
+      "description": "decisions are recordable (GAIL demonstrations)"
+    },
+    {
+      "name": "draw",
+      "type": "bool",
+      "default": "false",
+      "description": "WorldShape entities for WorldView"
+    },
+    {
+      "name": "view",
+      "type": "bool",
+      "default": "false",
+      "description": "no end of episode by time"
+    },
+    {
+      "name": "view_truncate",
+      "type": "bool",
+      "default": "false",
+      "description": "with view: episodes truncated as in training, records kept (eval)"
+    },
+    {
+      "name": "speed",
+      "type": "float",
+      "default": "0",
+      "description": "> 0: this command straight ahead, in speeds of the walk clip, instead of draws"
+    },
+    {
+      "name": "recording_decisions",
+      "type": "int",
+      "default": "300",
+      "description": "decisions per recorded walk"
+    },
+    {
+      "name": "warmup",
+      "type": "float",
+      "default": "2",
+      "description": "seconds walked before a walk is recorded (plus up to a cycle, drawn)"
+    },
+    {
+      "name": "heading",
+      "type": "float",
+      "default": "-1",
+      "description": ">= 0: recorded walks start with this heading, degrees (0 looks down -z); else drawn"
+    },
+    {
+      "name": "soft_depth",
+      "type": "float",
+      "default": "-1",
+      "description": ">= 0: this soft ground depth in animal heights instead of the ranges' draw"
+    },
+    {
+      "name": "orders",
+      "type": "bool",
+      "default": "false",
+      "description": "modes and head offsets are drawn with the commands; the `nogail_order` sensor is on; the neck may touch the ground"
+    }
+  ],
+  "lifecycle": "Created by the scene loader in the world templates `animal_world`, `animal_orders_world`, `animal_terrain_world` (with `WalkRoutes`), `animal_demo_world`, `animal_demo_terrain_world`. Never removed; a copy is kept in `AnimalBot::spawn`.",
+  "other_accessors": []
+}

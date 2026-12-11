@@ -1,0 +1,72 @@
+{
+  "name": "AnimalWalkState",
+  "kind": "context",
+  "header": "src/logic/animals/animal_agent.h:321",
+  "registered_as": "",
+  "summary": "The procedural walk (and run) played on a kinematic animal for the demonstrations.",
+  "description": "World context variable emplaced by `AnimalGaitPlayer::init`. When `ready` is false, `problem` says why (no animal, not kinematic, no such clip, gait not readable). With ranges that run, a recorded walk is a run end to end or has none (the gaits are not blended); with ranges that stand, a walk blends to the standing pose as its command halts.",
+  "fields": [
+    {
+      "name": "walk",
+      "type": "GaitWalk",
+      "default": "",
+      "description": "the walk (or trot / run) clip's procedural walk: species, gait model, transform, Animal, AnimalGait, pose, walker"
+    },
+    {
+      "name": "run",
+      "type": "GaitWalk",
+      "default": "",
+      "description": "the run clip's walk when `has_run`"
+    },
+    {
+      "name": "has_run",
+      "type": "bool",
+      "default": "false",
+      "description": "the run is set up (gait walk, ranges run, body has a run speed and clip)"
+    },
+    {
+      "name": "running",
+      "type": "bool",
+      "default": "false",
+      "description": "the current recorded walk is a run"
+    },
+    {
+      "name": "blended",
+      "type": "std::vector<glm::mat4>",
+      "default": "",
+      "description": "scratch: model-space joints blended toward standing"
+    },
+    {
+      "name": "plane",
+      "type": "std::shared_ptr<GroundField>",
+      "default": "null",
+      "description": "a PlaneField given to the bot when the world has no ground field"
+    },
+    {
+      "name": "ready",
+      "type": "bool",
+      "default": "false",
+      "description": "the walk is playable"
+    },
+    {
+      "name": "problem",
+      "type": "std::string",
+      "default": "",
+      "description": "why not"
+    },
+    {
+      "name": "bind",
+      "type": "AnimalBodyBind",
+      "default": "",
+      "description": "bind and standing pose of the skeleton for the body"
+    }
+  ],
+  "lifecycle": "Emplaced in `AnimalGaitPlayer::init`, lives with the world.",
+  "other_accessors": [
+    {
+      "where": "src/train/animal_host.cpp:31",
+      "access": "read",
+      "notes": "`animalDemoProblem`: reports `problem` when not ready"
+    }
+  ]
+}

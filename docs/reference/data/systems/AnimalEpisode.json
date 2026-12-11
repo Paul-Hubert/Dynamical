@@ -1,0 +1,58 @@
+{
+  "name": "AnimalEpisode",
+  "kind": "system",
+  "class": "AnimalEpisodeSys",
+  "sources": [
+    "src/logic/animals/animal_agent.h:299",
+    "src/logic/animals/animal_agent.cpp:890"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Observe phase: publishes `done` / `truncated` to the trainer, closes the episode record and schedules the reset.",
+  "functionality": "On the first observe tick after a reset (`fresh`) it clears `io.done` and `io.truncated` and returns. Otherwise, when recording, a walk that has recorded `recording_decisions` decisions is truncated. `io.done = killed || truncated`, `io.truncated = truncated && !killed`. On done it fills the `AnimalEpisode` record (ticks, fell, cause, segment, mean heading error per decision), appends it to `bot.episodes` when `view_truncate` (eval), sets `pending_reset` (the reset is done by `AnimalRewards` on the next observe tick) and parks the world.\n\nScenes: every animal world (`animal_train`, `animal_eval`, `animal_view`, `animal_stand`, `player_deer` (template `animal_world`, resources/scenes/common/animal_world.json), `animal_orders_train`, `animal_orders_eval` (`animal_orders_world`), `animal_terrain_train`, `animal_terrain_eval`, `animal_terrain_view` (`animal_terrain_world`); `animal_demo`, `animal_demo_view` (template `animal_demo_world`), `animal_demo_terrain` (`animal_demo_terrain_world`)).",
+  "lifecycle": {
+    "tick": "Done flags, episode record, pending reset, park."
+  },
+  "expected_behavior": [
+    "A recorded walk ends after `recording_decisions` decisions (300 by default, the `episode_decisions` scene variable).",
+    "Finished episodes are kept in `bot.episodes` only with `view_truncate`; the train host drains them."
+  ],
+  "ordering": "Last of the observe systems, after `AnimalTermination` (killed/truncated) and `AnimalObservation`.",
+  "components": [],
+  "context": [
+    {
+      "name": "AnimalBot",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "reads killed/truncated/recorded; writes `fresh`, `truncated`, `episode`, `episodes`, `pending_reset`"
+    },
+    {
+      "name": "AgentIO",
+      "access": "write",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "`done`, `truncated`"
+    },
+    {
+      "name": "Parked",
+      "access": "write",
+      "ops": [
+        "find"
+      ],
+      "notes": "parks the world at the end of an episode"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "AA.* tests/unit/animal_agents.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/reports/animal-agents.md",
+    "docs/animals.md"
+  ]
+}

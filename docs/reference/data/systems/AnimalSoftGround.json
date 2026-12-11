@@ -1,0 +1,51 @@
+{
+  "name": "AnimalSoftGround",
+  "kind": "system",
+  "class": "AnimalSoftGroundSys",
+  "sources": [
+    "src/logic/animals/animal_agent.h:312",
+    "src/logic/animals/animal_agent.cpp:933",
+    "src/logic/animals/animal_agent.cpp:920"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Soft ground: adds a drag force to every segment inside the soft layer over the hard ground, full sideways, a part upwards, none downwards.",
+  "functionality": "Skipped when not built, kinematic or `soft_depth <= 0` (the depth is drawn per episode by the reset). The hard ground (the physics ground) lies `soft_depth` under the surface the animal is meant to walk on. For each segment, `depth = soft_depth - (lowest point - ground under it)`; when positive the segment is inside the layer. `softGroundForce` (src/logic/animals/animal_agent.cpp:920) gives `-k v` with `k = soft_resistance (3) x segment mass x g x inside / walk_speed` (`inside` = depth / soft_depth in [0, 1]: scaled to the animal, the same in walk speeds for a cat and a horse) on x and z, `soft_lift` (0.25) of it upward on y only when the body moves up, nothing downward; each axis never more than what stops the body within the step (`mass / h x |v|`). The force is added to the segment's Jolt body (`AddForce`). Velocities are Jolt's (`bot.linear`) from the last sync.\n\nScenes: only the template `animal_world` (`animal_train`, `animal_eval`, `animal_view`, `animal_stand`, `player_deer`).",
+  "lifecycle": {
+    "tick": "Adds the drag forces before the physics step."
+  },
+  "expected_behavior": [
+    "The layer drags more sideways than upwards and nothing downwards; the depth is in the observation and the animal can stand in it (AA.9)."
+  ],
+  "ordering": "Before `PhysicsStep` (forces apply to that step), after `AnimalDrive@act`.",
+  "components": [],
+  "context": [
+    {
+      "name": "AnimalBot",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "soft_depth, segment states, params, body, ground"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "`AddForce` on segment bodies"
+    }
+  ],
+  "side_effects": [
+    "Adds forces to Jolt bodies."
+  ],
+  "tests": [
+    "AA.9 tests/unit/animal_agents.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/reports/animal-agents.md",
+    "docs/animals.md"
+  ]
+}

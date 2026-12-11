@@ -1,0 +1,36 @@
+{
+  "name": "AnimalBotProxy",
+  "kind": "component",
+  "header": "src/logic/animals/steer.h:63",
+  "registered_as": "",
+  "summary": "Host-side stand-in for the physical animal of a world: its Transform is the animal's model space at the trunk, with an AnimalPose of its joints.",
+  "description": "The scene's worlds are other registries with their own physics; the proxy is what host systems (a rider: `Mountables`, `Mounting`, `RiderSeat`) meet. An `AnimalSteer` on it steers the world's animal.",
+  "fields": [
+    {
+      "name": "world",
+      "type": "int",
+      "default": "0",
+      "description": "index of the world in `Worlds`"
+    },
+    {
+      "name": "species",
+      "type": "int",
+      "default": "-1",
+      "description": "index in the AnimalLibrary, -1: not in it"
+    },
+    {
+      "name": "walk_speed",
+      "type": "float",
+      "default": "1",
+      "description": "m/s: the body's walk clip speed"
+    },
+    {
+      "name": "top_speed",
+      "type": "float",
+      "default": "1",
+      "description": "m/s: fastest order its policy was trained with"
+    }
+  ],
+  "lifecycle": "Created (with Transform, and AnimalPose when the species is in the library) by `AnimalBotSteer` per world with a dynamic built AnimalBot; moved every tick; destroyed in its finish.",
+  "other_accessors": []
+}

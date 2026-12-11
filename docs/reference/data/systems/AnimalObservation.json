@@ -1,0 +1,52 @@
+{
+  "name": "AnimalObservation",
+  "kind": "system",
+  "class": "AnimalObservationSys",
+  "sources": [
+    "src/logic/animals/animal_agent.h:292",
+    "src/logic/animals/animal_agent.cpp:858",
+    "src/logic/animals/animal_agent.cpp:539",
+    "src/logic/animals/animal_agent.cpp:185"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Observe phase: snapshots the command and order for the next window and writes the stacked observation (previous frame + current frame) and the order sensor.",
+  "functionality": "Snapshots the trunk position, command direction and speed, mode and head offsets: the reward of the next window is measured against them. With orders, `observeOrder` (src/logic/animals/animal_agent.cpp:185) fills the `nogail_order` sensor: head yaw / 1, head pitch / 1.1, then the mode one-hot.\n\nWhen recording (demonstrations), `io.recordable` is true once the warm-up is over and the walk is not restarting; the first recordable decision of a walk starts on an empty stack (previous frame zeroed) and `recorded` counts recorded decisions.\n\n`observeAnimal` (src/logic/animals/animal_agent.cpp:539) builds the frame (7 + 9 x segments values, in the trunk's heading frame, velocities in walk speeds): header = command velocity forward and sideways, command turn x length, the difference between the commanded and the trunk's horizontal velocity (forward, sideways), `1 - trunk height / standing height` clamped to [-1, 1], soft depth / height; then per segment its forward axis (-Z), up axis (+Y) and finite-difference origin velocity. Non-finite values become 0. The observation is the previous frame followed by the current one (stack of 2); the current frame becomes the previous.\n\nScenes: every animal world (`animal_train`, `animal_eval`, `animal_view`, `animal_stand`, `player_deer` (template `animal_world`, resources/scenes/common/animal_world.json), `animal_orders_train`, `animal_orders_eval` (`animal_orders_world`), `animal_terrain_train`, `animal_terrain_eval`, `animal_terrain_view` (`animal_terrain_world`); `animal_demo`, `animal_demo_view` (template `animal_demo_world`), `animal_demo_terrain` (`animal_demo_terrain_world`)).",
+  "lifecycle": {
+    "tick": "Snapshot, order sensor, recordable flag, stacked observation."
+  },
+  "expected_behavior": [
+    "The observation layout is the body's: a 7-value header, 9 values for the trunk and for each joint's child, stacked twice (AA.3).",
+    "The order sensor is only filled when the animal has orders and the sensor exists."
+  ],
+  "ordering": "After `AnimalRewards@observe` (which needs the previous snapshot), before `AnimalEpisode@observe`.",
+  "components": [],
+  "context": [
+    {
+      "name": "AnimalBot",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "writes snapshots, `previous_frame`, `recorded`; reads state and command"
+    },
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "emplace"
+      ],
+      "notes": "writes `observation`, `sensors[0].data`, `recordable`; reads `sensors`"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "AA.* tests/unit/animal_agents.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/reports/animal-agents.md",
+    "docs/animals.md"
+  ]
+}

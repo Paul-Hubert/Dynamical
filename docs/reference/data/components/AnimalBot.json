@@ -1,0 +1,298 @@
+{
+  "name": "AnimalBot",
+  "kind": "context",
+  "header": "src/logic/animals/animal_agent.h:108",
+  "registered_as": "",
+  "summary": "The physical animal of a world: its body, params, ranges, ragdoll parts, per-segment state, command, order, episode bookkeeping and recording state.",
+  "description": "A world context variable created by `AnimalFactory` for the single animal of a training / demonstration world; in the sandbox it is a **component** on each `SandboxAnimal` entity (src/logic/sandbox/sandbox.cpp:358), driven by the same free functions (`buildAnimalRagdoll`, `standAnimalBot`, `driveAnimalBot`, `syncAnimalBot`, `rateAnimal`, `observeAnimal`).\n\nFrames: world space, metres, Y up; the animal looks down -Z; the observation uses the trunk's heading frame (`headingFrame(rotation[0])`). Segment 0 is the trunk.\n\n`AnimalParams` (src/logic/animals/animal_agent.h:47, file `resources/agents/params/animal.params.json`, `format_version` 1, `kind` `animal_params`; env params override): `max_frames_60hz` 2000, `root_reward` 0.34, `death_penalty` 0, `life_reward` 0, `reward_factor` 1, `die_on_fall` true, `fall_height` 0.55 (of the standing height), `touch_margin` 0.004 (of the height), `random_yaw` true, `soft_resistance` 3, `soft_lift` 0.25, `over_speed` 0, `head_reward` 0.3, `mode_reward` 0.4.\n\n`WalkCommand` (gait_walk.h:22): `yaw` (rad about +Y, 0 = -Z), `speed` m/s, `turn` rad/m to the left, `wanted_speed`/`wanted_turn` (eased toward at 2/s), `until` (time of the next draw; `+inf` = held by `AnimalBotSteer` or a view), `time`, `target_yaw`/`has_target` (terrain), `run_speed`, `only` (0 any, 1 no run, 2 runs), `kind` (0 stand, 1 walk, 2 run).\n\n`AnimalEpisode` (src/logic/animals/animal_agent.h:93): ticks, fell, cause (1 trunk low, 2 body touch), segment, distance, progress, commanded, mean heading_error, soft_depth, and per command kind seconds / distance / progress / commanded.\n\nObservation: `frame_size = 7 + 9 x segments`, stacked twice; actions `8 x joints`. Modes `AnimalMode` Move, Feed, Attack, Mate, Rest; head limits yaw ±1 rad, pitch -1.1..+0.5 rad.",
+  "fields": [
+    {
+      "name": "body",
+      "type": "std::shared_ptr<const AnimalBody>",
+      "default": "null",
+      "description": "the body file (segments, joints, drives, legs, sizes, walk/run speeds)"
+    },
+    {
+      "name": "base_params",
+      "type": "std::shared_ptr<const AnimalParams>",
+      "default": "null",
+      "description": "the params file"
+    },
+    {
+      "name": "params",
+      "type": "AnimalParams",
+      "default": "",
+      "description": "base params with the world's environment parameters over them"
+    },
+    {
+      "name": "ranges",
+      "type": "GaitRanges",
+      "default": "",
+      "description": "the commands' (and demonstration styles') ranges"
+    },
+    {
+      "name": "ranges_hash",
+      "type": "std::string",
+      "default": "",
+      "description": "SHA-256 of the ranges file"
+    },
+    {
+      "name": "spawn",
+      "type": "AnimalSpawn",
+      "default": "",
+      "description": "copy of the spawn"
+    },
+    {
+      "name": "kinematic, recording, draw, view, view_truncate",
+      "type": "bool",
+      "default": "false",
+      "description": "from the spawn"
+    },
+    {
+      "name": "built",
+      "type": "bool",
+      "default": "false",
+      "description": "the ragdoll exists"
+    },
+    {
+      "name": "immortal",
+      "type": "bool",
+      "default": "false",
+      "description": "standing test: no end by falling"
+    },
+    {
+      "name": "limp",
+      "type": "bool",
+      "default": "false",
+      "description": "standing test: motors off"
+    },
+    {
+      "name": "parts",
+      "type": "RagdollParts",
+      "default": "",
+      "description": "Jolt body ids and SwingTwist constraints"
+    },
+    {
+      "name": "position, linear, angular",
+      "type": "std::vector<glm::vec3>",
+      "default": "",
+      "description": "per segment: world position (m), Jolt linear (m/s) and angular (rad/s) velocity"
+    },
+    {
+      "name": "rotation",
+      "type": "std::vector<glm::quat>",
+      "default": "",
+      "description": "per segment world rotation"
+    },
+    {
+      "name": "origin_previous, origin_velocity",
+      "type": "std::vector<glm::vec3>",
+      "default": "",
+      "description": "finite differences of the segments' origins (m/s)"
+    },
+    {
+      "name": "history_valid",
+      "type": "bool",
+      "default": "false",
+      "description": "the previous origins are usable (false after a teleport)"
+    },
+    {
+      "name": "command",
+      "type": "WalkCommand",
+      "default": "",
+      "description": "the walk command (see description)"
+    },
+    {
+      "name": "snapshot_trunk, snapshot_direction, snapshot_speed",
+      "type": "glm::vec3, glm::vec3, float",
+      "default": "0, (0,0,-1), 0",
+      "description": "the trunk position and command at the last observation: the window's reward is measured against them"
+    },
+    {
+      "name": "orders",
+      "type": "bool",
+      "default": "false",
+      "description": "the animal takes modes and head offsets"
+    },
+    {
+      "name": "mode",
+      "type": "int",
+      "default": "0",
+      "description": "AnimalMode asked"
+    },
+    {
+      "name": "head",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "yaw left and pitch up asked of the head, radians from standing"
+    },
+    {
+      "name": "order_until",
+      "type": "float",
+      "default": "0",
+      "description": "command time at which the next order is drawn"
+    },
+    {
+      "name": "snapshot_mode, snapshot_head",
+      "type": "int, glm::vec2",
+      "default": "0",
+      "description": "order at the last observation"
+    },
+    {
+      "name": "head_segment",
+      "type": "int",
+      "default": "0",
+      "description": "the head's segment"
+    },
+    {
+      "name": "muzzle",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "front of the head, in the head segment's frame"
+    },
+    {
+      "name": "head_stand",
+      "type": "glm::vec3",
+      "default": "(1,0,0)",
+      "description": "head direction standing, in the trunk's heading frame"
+    },
+    {
+      "name": "muzzle_stand",
+      "type": "float",
+      "default": "1",
+      "description": "m: muzzle height standing"
+    },
+    {
+      "name": "neck",
+      "type": "std::vector<char>",
+      "default": "",
+      "description": "per segment: head and neck chain to the shoulders"
+    },
+    {
+      "name": "neck_may_touch",
+      "type": "bool",
+      "default": "false",
+      "description": "with orders the neck/head may touch the ground without a fall"
+    },
+    {
+      "name": "frame_size",
+      "type": "int",
+      "default": "0",
+      "description": "7 + 9 x segments"
+    },
+    {
+      "name": "previous_frame",
+      "type": "std::vector<float>",
+      "default": "",
+      "description": "last observation frame (the stack)"
+    },
+    {
+      "name": "tick, decisions, window_ticks",
+      "type": "int",
+      "default": "0",
+      "description": "physics ticks of the episode, decisions, ticks in the current window"
+    },
+    {
+      "name": "killed, truncated, pending_reset, fresh",
+      "type": "bool",
+      "default": "false",
+      "description": "episode end flags; `fresh` = first observe after a reset"
+    },
+    {
+      "name": "fall_cause, fall_segment",
+      "type": "int",
+      "default": "0, -1",
+      "description": "how and by which segment it fell"
+    },
+    {
+      "name": "cumulative_reward",
+      "type": "double",
+      "default": "0",
+      "description": "sum of rewards this episode"
+    },
+    {
+      "name": "target_clamps",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "drive targets Jolt clamped into the cone (cumulative)"
+    },
+    {
+      "name": "soft_depth",
+      "type": "float",
+      "default": "0",
+      "description": "m: this episode's soft layer depth"
+    },
+    {
+      "name": "demo_restart",
+      "type": "bool",
+      "default": "true",
+      "description": "the gait player starts a new walk at its next tick"
+    },
+    {
+      "name": "warm_left, recorded",
+      "type": "int",
+      "default": "0",
+      "description": "warm-up ticks left; decisions recorded of this walk"
+    },
+    {
+      "name": "walks",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "walks started by the gait player"
+    },
+    {
+      "name": "ground",
+      "type": "std::shared_ptr<GroundField>",
+      "default": "null",
+      "description": "the world's ground field (null: flat y = 0)"
+    },
+    {
+      "name": "routes",
+      "type": "std::optional<WalkRoutes>",
+      "default": "",
+      "description": "slope bands for starts and headings (terrain worlds)"
+    },
+    {
+      "name": "origin",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "this episode's spawn point"
+    },
+    {
+      "name": "route_lost",
+      "type": "bool",
+      "default": "false",
+      "description": "no heading found in the slope band: truncates"
+    },
+    {
+      "name": "episode",
+      "type": "AnimalEpisode",
+      "default": "",
+      "description": "the episode in progress"
+    },
+    {
+      "name": "episodes",
+      "type": "std::vector<AnimalEpisode>",
+      "default": "",
+      "description": "finished episodes kept in eval (`view_truncate`)"
+    }
+  ],
+  "lifecycle": "Emplaced by `AnimalFactory::init` (world context); its ragdoll destroyed in `AnimalFactory::finish`. Reset per episode by `resetAnimalBot` (from `AnimalRewards@observe`). In the sandbox, emplaced per animal entity by the sandbox systems and destroyed with it.",
+  "other_accessors": [
+    {
+      "where": "src/train/animal_host.cpp:41",
+      "access": "readwrite",
+      "notes": "train host: records replays of segment poses, reads walks/sizes for the checks file, drains `episodes` in eval"
+    },
+    {
+      "where": "src/train/sandbox_host.cpp:65",
+      "access": "read",
+      "notes": "sandbox replay: trunk position, heading, mode, head direction of each animal (component)"
+    },
+    {
+      "where": "src/logic/animals/animal_agent.cpp:1216",
+      "access": "readwrite",
+      "notes": "`animalStandTest`: sets `immortal` and `limp`, reads the state over the run"
+    }
+  ]
+}

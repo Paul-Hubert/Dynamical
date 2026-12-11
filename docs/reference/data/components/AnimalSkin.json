@@ -1,0 +1,11 @@
+{
+  "name": "AnimalSkin",
+  "kind": "tag",
+  "header": "src/logic/animals/steer.h:94",
+  "registered_as": "",
+  "summary": "Marks an `Animal` that is only the skin drawn over a world's ragdoll, not an animal to meet.",
+  "description": "Empty struct. `Mountables` excludes such animals (the proxy is mounted instead).",
+  "fields": [],
+  "lifecycle": "Emplaced by `AnimalAgentView` (src/view/animal_view.cpp:73) on the skin entities it draws.",
+  "other_accessors": []
+}

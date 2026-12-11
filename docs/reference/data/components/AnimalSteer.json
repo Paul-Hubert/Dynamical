@@ -1,0 +1,30 @@
+{
+  "name": "AnimalSteer",
+  "kind": "component",
+  "header": "src/logic/animals/steer.h:24",
+  "registered_as": "",
+  "summary": "What someone (a rider) asks of an animal: a heading, a speed and whether to run.",
+  "description": "Knows nothing of who asks nor of how the animal walks. While an animal has one, `HerdSys` lets go of it; kinematic animals are walked by `SteeredWalk`, the physical one of a world through its `AnimalBotProxy` by `AnimalBotSteer`.",
+  "fields": [
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "0",
+      "description": "heading asked, radians about +Y (0 looks down -Z)"
+    },
+    {
+      "name": "speed",
+      "type": "float",
+      "default": "0",
+      "description": "m/s along it; 0 stands"
+    },
+    {
+      "name": "run",
+      "type": "bool",
+      "default": "false",
+      "description": "play the run clip (kinematic animals); a physical animal knows speeds alone"
+    }
+  ],
+  "lifecycle": "Emplaced (`emplace_or_replace`) by `Mounting` when a rider gets on, written each frame by `MountSteering`, removed by `Mounting` when the rider gets off or the seat is lost.",
+  "other_accessors": []
+}

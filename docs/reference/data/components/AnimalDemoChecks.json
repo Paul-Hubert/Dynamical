@@ -1,0 +1,144 @@
+{
+  "name": "AnimalDemoChecks",
+  "kind": "context",
+  "header": "src/logic/animals/animal_agent.h:345",
+  "registered_as": "",
+  "summary": "Quality measures of a recorded demonstration, accumulated by `AnimalChecks`.",
+  "description": "World context variable; `json()` serialises it (with `limit_excess_deg`, `speed_ratio`, `idle/walk/run_decisions`). Written to a checks file by the train host after recording.",
+  "fields": [
+    {
+      "name": "ticks, decisions",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "ticks and decisions measured"
+    },
+    {
+      "name": "limit_excess",
+      "type": "float",
+      "default": "0",
+      "description": "radians: furthest a joint was outside its limits"
+    },
+    {
+      "name": "limit_joint",
+      "type": "int",
+      "default": "-1",
+      "description": "that joint"
+    },
+    {
+      "name": "limit_ticks",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "ticks with a joint more than 0.5 degree outside"
+    },
+    {
+      "name": "axis_jump",
+      "type": "float",
+      "default": "0",
+      "description": "largest change of an observed axis value between decisions"
+    },
+    {
+      "name": "velocity_jump",
+      "type": "float",
+      "default": "0",
+      "description": "largest change of an observed velocity (walk speeds)"
+    },
+    {
+      "name": "axis_jumps",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "decisions where an axis value changed by more than 0.6"
+    },
+    {
+      "name": "heading_flips",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "decisions where the trunk heading turned more than 60 degrees"
+    },
+    {
+      "name": "lowest",
+      "type": "float",
+      "default": "1e9",
+      "description": "m: lowest point of a body over the hard ground"
+    },
+    {
+      "name": "falls",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "ticks the fall test would have ended the episode"
+    },
+    {
+      "name": "fall_cause, fall_segment",
+      "type": "int",
+      "default": "0, -1",
+      "description": "last such fall"
+    },
+    {
+      "name": "axis_segment, velocity_segment, lowest_segment",
+      "type": "int",
+      "default": "-1",
+      "description": "segments of those maxima"
+    },
+    {
+      "name": "progress, commanded",
+      "type": "double",
+      "default": "0",
+      "description": "m along the commanded heading and asked for (recorded decisions)"
+    },
+    {
+      "name": "speed_error",
+      "type": "float",
+      "default": "0",
+      "description": "worst |progress / commanded - 1| over a recorded walk"
+    },
+    {
+      "name": "stretch",
+      "type": "float",
+      "default": "0",
+      "description": "m: furthest a segment's origin was from its parent's joint anchor"
+    },
+    {
+      "name": "foot_slide",
+      "type": "float",
+      "default": "0",
+      "description": "m/s: 99th percentile of planted feet speeds"
+    },
+    {
+      "name": "kind_decisions",
+      "type": "uint64_t[3]",
+      "default": "0",
+      "description": "decisions whose command stands, walks, runs"
+    },
+    {
+      "name": "idle_distance",
+      "type": "double",
+      "default": "0",
+      "description": "m covered while commanded to stand"
+    },
+    {
+      "name": "slides",
+      "type": "std::vector<float>",
+      "default": "",
+      "description": "planted foot speed samples"
+    },
+    {
+      "name": "walk_progress, walk_commanded",
+      "type": "double",
+      "default": "0",
+      "description": "current walk's progress and commanded"
+    },
+    {
+      "name": "previous",
+      "type": "std::vector<float>",
+      "default": "",
+      "description": "last decision's observation frame"
+    }
+  ],
+  "lifecycle": "Emplaced by `AnimalChecks::preinit`; accumulates over the whole run (not reset per episode).",
+  "other_accessors": [
+    {
+      "where": "src/train/animal_host.cpp:51",
+      "access": "readwrite",
+      "notes": "`writeAnimalChecks`: finalises foot_slide and speed_error, serialises with names"
+    }
+  ]
+}

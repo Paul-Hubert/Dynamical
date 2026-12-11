@@ -1,0 +1,42 @@
+{
+  "name": "SteeredWalk",
+  "kind": "component",
+  "header": "src/logic/animals/steer.h:33",
+  "registered_as": "",
+  "summary": "The walk over the ground of a steered kinematic animal.",
+  "description": "Written by `SteeredWalk`; stays until the animal has come to a halt (speed < 0.02 m/s) after its `AnimalSteer` went. `HerdSys` does not touch an animal that has one.",
+  "fields": [
+    {
+      "name": "walker",
+      "type": "AnimalWalker",
+      "default": "path Free",
+      "description": "speed (m/s), turn (rad/m), yaw, height, pitch of the walk"
+    },
+    {
+      "name": "acceleration",
+      "type": "float",
+      "default": "0",
+      "description": "m/s^2: the speed is eased to the one asked, its change too"
+    },
+    {
+      "name": "yaw_rate",
+      "type": "float",
+      "default": "0",
+      "description": "rad/s"
+    },
+    {
+      "name": "walk_speed",
+      "type": "float",
+      "default": "0",
+      "description": "m/s: the last walk speed asked"
+    },
+    {
+      "name": "running",
+      "type": "bool",
+      "default": "false",
+      "description": "it plays its run"
+    }
+  ],
+  "lifecycle": "Emplaced by `SteeredWalk` for an entity with AnimalSteer + Transform (no AnimalBotProxy); removed by it when unsteered and halted.",
+  "other_accessors": []
+}

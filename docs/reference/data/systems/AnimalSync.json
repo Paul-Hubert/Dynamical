@@ -1,0 +1,77 @@
+{
+  "name": "AnimalSync",
+  "kind": "system",
+  "class": "AnimalSyncSys",
+  "sources": [
+    "src/logic/animals/animal_agent.h:263",
+    "src/logic/animals/animal_agent.cpp:708",
+    "src/logic/animals/animal_agent.cpp:435",
+    "src/logic/animals/animal_agent.cpp:313"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "After `PhysicsStep`: reads every segment's position, rotation and velocities from Jolt into the `AnimalBot`, computes finite-difference origin velocities, and moves the drawn shape entities.",
+  "functionality": "`syncAnimalBot` (src/logic/animals/animal_agent.cpp:435) calls `readAnimalState` (src/logic/animals/animal_agent.cpp:313: `GetPositionAndRotation`, `GetLinearVelocity`, `GetAngularVelocity` per segment body), then sets `origin_velocity[i] = (position - origin_previous) / h` when the history is valid (zero otherwise, e.g. after a teleport by the gait player), stores `origin_previous`, marks the history valid and increments `tick` and `window_ticks`.\n\nWith `draw`, every entity with `WorldShape` + `Transform` gets the world pose of its shape (segment pose times the shape's local pose) written to its `Transform` and to a `PhysicsPose` (emplaced the first time; previous pose shifted, so the viewer can interpolate).\n\nThe finite-difference velocities, not Jolt's body velocities, are what the observation, the reward (attack, rest) and the checks use: for the kinematic demonstrations they are the velocities of the procedural walk.\n\nScenes: every animal world, dynamic and demonstration (`animal_train`, `animal_eval`, `animal_view`, `animal_stand`, `player_deer` (template `animal_world`, resources/scenes/common/animal_world.json), `animal_orders_train`, `animal_orders_eval` (`animal_orders_world`), `animal_terrain_train`, `animal_terrain_eval`, `animal_terrain_view` (`animal_terrain_world`); `animal_demo`, `animal_demo_view` (template `animal_demo_world`), `animal_demo_terrain` (`animal_demo_terrain_world`)).",
+  "lifecycle": {
+    "tick": "Reads the physics state, finite differences, moves drawn shapes."
+  },
+  "expected_behavior": [
+    "`bot.tick` counts physics ticks of the episode (reset to 0 by the reset).",
+    "`origin_velocity` is zero on the tick after a teleport (`history_valid` false)."
+  ],
+  "ordering": "Directly after `PhysicsStep`; before `AnimalTask`, `AnimalTermination`, `AnimalChecks` and the observe systems, which all read the state it writes.",
+  "components": [
+    {
+      "name": "WorldShape",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "with `draw`: segment and local pose"
+    },
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "view"
+      ],
+      "notes": "with `draw`: the shape's world pose"
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "readwrite",
+      "ops": [
+        "try_get",
+        "emplace"
+      ],
+      "notes": "with `draw`: current and previous pose for interpolation"
+    }
+  ],
+  "context": [
+    {
+      "name": "AnimalBot",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "position, rotation, linear, angular, origin_previous, origin_velocity, history_valid, tick, window_ticks"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "body positions, rotations and velocities"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "AA.* tests/unit/animal_agents.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/reports/animal-agents.md",
+    "docs/animals.md"
+  ]
+}
