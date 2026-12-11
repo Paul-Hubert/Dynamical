@@ -1,0 +1,18 @@
+{
+  "name": "ChunkPlants",
+  "kind": "component",
+  "header": "src/logic/vegetation/vegetation_scatter.h:15",
+  "registered_as": "",
+  "summary": "On a chunk: the plants VegetationScatter scattered on it; destroyed with the chunk.",
+  "description": "",
+  "fields": [
+    {
+      "name": "plants",
+      "type": "std::vector<entt::entity>",
+      "default": "empty",
+      "description": "plant entities"
+    }
+  ],
+  "lifecycle": "Emplaced by `VegetationScatter`; its on_destroy hook destroys the plants.",
+  "other_accessors": []
+}

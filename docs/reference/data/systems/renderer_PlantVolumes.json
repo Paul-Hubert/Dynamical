@@ -1,0 +1,105 @@
+{
+  "name": "renderer:PlantVolumes",
+  "kind": "renderer",
+  "class": "PlantVolumes",
+  "sources": [
+    "src/renderer/lighting/plant_volumes.h:32",
+    "src/renderer/lighting/plant_volumes.cpp:38",
+    "src/renderer/lighting/plant_volumes.cpp:140",
+    "src/renderer/lighting/plant_volumes.cpp:167",
+    "src/renderer/lighting/plant_volumes.cpp:202"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "With ray tracing only: bakes, a few slices a frame, three 3D textures (density, colour, normal + sky) per plant species against its own acceleration structure; far plants are then boxes in the rays and drawn from the volume.",
+  "functionality": "**Construction** (src/renderer/lighting/plant_volumes.cpp:38): emplaces `PlantVolumeSet`, builds the `plant_bake.rt.comp.glsl` pipeline and a mip sampler, publishes `ctx.plant_volumes` (bindings 10-12).\n\n**prepare()** (line 140, before `RayScene::update`): with `RayPlantMeshes`, finds the next species that has a ray mesh and no volume; `start` (line 70) gives it textures (texel size so that the volume fits 64x128x64, at least 3 cm; species under 2 m tall or past 128 volumes get none) and a fill colour from the mean leaf colour of its `RayMeshes` parts. Sets `RayBake::mesh` (the species mesh) and `origin` so that RayScene places it alone, far under the world.\n\n**update(view_set)** (line 167, after `ProbeVolume::update`): adds the number of species still to bake to `LightingStats::structures_pending`; when the bake mesh was `placed` this frame, dispatches `RenderSettings::streaming.plant_volume_slices` slices (GPU zone `Bake plant volume`). When all slices are done, `finish` (line 202) blits the mips, appends the views to the binding arrays, adds a `RayBox` to `RayMeshes` and stores its index in `RayPlantMeshes::box[species]`, writes `PlantVolumeSet::species[species]`, and logs the size.",
+  "lifecycle": {
+    "construct": "Emplaces PlantVolumeSet, pipeline, sampler (src/renderer/lighting/plant_volumes.cpp:38).",
+    "prepare": "Main thread, before RayScene::update: picks the species to bake, writes RayBake (line 140).",
+    "update": "Main thread, after ProbeVolume::update: bake dispatches and finish (line 167).",
+    "destroy": "Waits idle, clears ctx.plant_volumes, erases PlantVolumeSet (line 242)."
+  },
+  "expected_behavior": [
+    "One species is baked at a time, in library order of the species that loaded with a ray mesh.",
+    "Species under 2 m get no volume (billboards far away, no box in the rays).",
+    "While species are waiting LightingStats::structures_pending > 0, so captures wait for every volume.",
+    "A volume is never rebaked during a run and not kept on disk."
+  ],
+  "ordering": "prepare before RayScene::update (RayBake), update after ProbeVolume::update (uses its view set). Needs RayPlantMeshes filled by `pass:vegetation`.",
+  "components": [],
+  "context": [
+    {
+      "name": "PlantVolumeSet",
+      "access": "write",
+      "ops": [
+        "emplace",
+        "get",
+        "erase"
+      ],
+      "notes": "species[] index, bounds and voxel of each baked volume"
+    },
+    {
+      "name": "RayPlantMeshes",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "get"
+      ],
+      "notes": "reads mesh/min/max; writes box[species]"
+    },
+    {
+      "name": "RayMeshes",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "reads part colours of the species mesh; add(RayBox) on finish"
+    },
+    {
+      "name": "RayBake",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "writes mesh and origin; reads placed"
+    },
+    {
+      "name": "LightingStats",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "structures_pending += species still to bake"
+    },
+    {
+      "name": "RenderSettings",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "streaming.plant_volume_slices"
+    },
+    {
+      "name": "VegetationLibrary",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "species id for the log"
+    }
+  ],
+  "side_effects": [
+    "Compute dispatches and blits in the frame's compute command buffer",
+    "GPU image allocations per species",
+    "Logs each baked volume"
+  ],
+  "tests": [
+    "LIGHT.* tests/unit/lighting.cpp",
+    "captures tests/capture/lighting*.capture.json"
+  ],
+  "docs": [
+    "docs/lighting.md",
+    "docs/lighting/built.md"
+  ]
+}

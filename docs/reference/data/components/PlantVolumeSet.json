@@ -1,0 +1,18 @@
+{
+  "name": "PlantVolumeSet",
+  "kind": "context",
+  "header": "src/renderer/lighting/ray_meshes.h:103",
+  "registered_as": "",
+  "summary": "Context variable (ray tracing): the baked volume of each vegetation species, for the pass that draws far plants from it.",
+  "description": "",
+  "fields": [
+    {
+      "name": "species",
+      "type": "std::vector<Volume>",
+      "default": "{}",
+      "description": "per species: index (of its textures in bindings 10-12, -1 not baked), min (bounds corner, plant space), size (metres), voxel (metres a texel)"
+    }
+  ],
+  "lifecycle": "Emplaced by PlantVolumes' constructor, an entry written when a species' bake finishes, erased by its destructor.",
+  "other_accessors": []
+}

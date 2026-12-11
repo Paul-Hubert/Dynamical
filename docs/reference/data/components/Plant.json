@@ -1,0 +1,45 @@
+{
+  "name": "Plant",
+  "kind": "component",
+  "header": "src/logic/vegetation/vegetation.h:15",
+  "registered_as": "",
+  "summary": "A plant of the vegetation library next to a Transform (uniform scale); drawn by VegetationPass.",
+  "description": "`lod` >= 0 forces a level of detail (clamped to the species' last), `Plant::volume` (-2) draws it from the baked volume of the species.",
+  "fields": [
+    {
+      "name": "species",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "index in `VegetationLibrary::species`"
+    },
+    {
+      "name": "lod",
+      "type": "int32_t",
+      "default": "-1",
+      "description": "-1: by distance; >= 0: fixed level; -2 (`volume`): baked volume"
+    }
+  ],
+  "lifecycle": "Created by `Forest`, `VegetationScatter` (destroyed with their chunk) and `VegetationLineup`.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/tree_shade.cpp:27",
+      "access": "read",
+      "notes": "on_construct / on_destroy: crown shadow splats"
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:525",
+      "access": "read",
+      "notes": "plants in the rays"
+    },
+    {
+      "where": "src/renderer/lighting/probe_volume.cpp:285",
+      "access": "read",
+      "notes": "probes near plants"
+    },
+    {
+      "where": "src/logic/animals/herd.cpp:351",
+      "access": "read",
+      "notes": "trunks the herds walk around"
+    }
+  ]
+}

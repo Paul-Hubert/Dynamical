@@ -1,0 +1,41 @@
+{
+  "name": "VRRig",
+  "kind": "context",
+  "header": "src/logic/components/vr.h:12",
+  "registered_as": "",
+  "summary": "Where the VR play area (OpenXR stage space) sits in the world.",
+  "description": "`transform()` = translate(position) * rotateY(yaw): world from stage. A chunk load centre while a VR session runs.",
+  "fields": [
+    {
+      "name": "position",
+      "type": "glm::vec3",
+      "default": "(0, 0, 0)",
+      "description": "world position of the stage origin"
+    },
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "0",
+      "description": "radians about Y"
+    },
+    {
+      "name": "stick_locomotion",
+      "type": "bool",
+      "default": "true",
+      "description": "VRControl moves the rig with the left stick; off when a system drives it (VRRoller)"
+    }
+  ],
+  "lifecycle": "Emplaced by `VRRender` (`src/renderer/vr_render/vr_render.cpp:25`); written by VRControl, VR players, DesktopView.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/vr_render/vr_render.cpp:233",
+      "access": "read",
+      "notes": "eye matrices"
+    },
+    {
+      "where": "src/renderer/lighting/lights.cpp:70",
+      "access": "read",
+      "notes": "headset viewer"
+    }
+  ]
+}

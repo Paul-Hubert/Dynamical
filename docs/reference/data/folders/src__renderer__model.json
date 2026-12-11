@@ -1,0 +1,27 @@
+{
+  "path": "src/renderer/model",
+  "summary": "glTF models: loading through tinygltf into one GPU vertex/index buffer per file (ModelC on its own entity) and the ModelManager cache context variable.",
+  "details": "`ModelManager` (context variable, emplaced by Renderer) -> `load(path)` -> `loadGLTF` (gltf_loader.cpp, uploads through `Context*`) -> entity with `ModelC`. Instances are `Transform` + `ModelRenderable` entities drawn by `pass:model`, which also gives each ModelC its material sets and ray mesh. `Renderer::finish` clears ModelC and erases ModelManager.",
+  "files": [
+    {
+      "file": "gltf_loader.cpp",
+      "role": "loadGLTF: tinygltf parse, flatten default scene with baked node transforms, materials (base colour factor/texture), GPU upload"
+    },
+    {
+      "file": "gltf_loader.h",
+      "role": "loadGLTF declaration and supported subset"
+    },
+    {
+      "file": "model.h",
+      "role": "ModelVertex and the ModelC component"
+    },
+    {
+      "file": "model_manager.cpp",
+      "role": "ModelManager: load (cached), add (code meshes), get"
+    },
+    {
+      "file": "model_manager.h",
+      "role": "ModelManager declaration"
+    }
+  ]
+}

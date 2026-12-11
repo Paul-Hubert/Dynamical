@@ -1,0 +1,63 @@
+{
+  "path": "src/renderer/passes",
+  "summary": "The ScenePass implementations listed in a scene's `renderer.passes` (terrain, grass, vegetation, animals, model, ui) plus the sky pass every renderer draws first.",
+  "details": "Each pass builds a pipeline per render target (`createPipeline`), does its CPU work on the main thread in `update()` (may write the registry: loading jobs, stats, ray meshes, height maps) and records in `record()` concurrently for both targets reading only (`const entt::registry&`). Draw order is the scene's list after Sky; `UIPass` is an overlay (desktop only, after the sun composite). The terrain and grass passes draw the chunk meshes of TerrainBuffers by indirect draws; vegetation and animals load species on taskflow on first use.",
+  "files": [
+    {
+      "file": "animal_pass.cpp",
+      "role": "pass:animals: skinned animal library meshes, joint buffer per frame, LODs, shadow casters skinned for the rays (RayAnimals)"
+    },
+    {
+      "file": "animal_pass.h",
+      "role": "AnimalPass declaration"
+    },
+    {
+      "file": "grass_pass.cpp",
+      "role": "pass:grass: baked grass rays of ten kinds (load/bake .bin), species and noise textures, per-chunk height maps, shell drawn up to three times with the stencil"
+    },
+    {
+      "file": "grass_pass.h",
+      "role": "GrassPass declaration"
+    },
+    {
+      "file": "model_pass.cpp",
+      "role": "pass:model: glTF instances (ModelRenderable), material sets and ray meshes of ModelC"
+    },
+    {
+      "file": "model_pass.h",
+      "role": "ModelPass declaration"
+    },
+    {
+      "file": "sky_pass.cpp",
+      "role": "pass:sky: full-screen sky triangle, always first"
+    },
+    {
+      "file": "sky_pass.h",
+      "role": "SkyPass declaration"
+    },
+    {
+      "file": "terrain_pass.cpp",
+      "role": "pass:terrain: ground textures (ground.json), relief bake/load, indirect draw of every ready chunk with its soil layer; terrainVertexBindings/Attributes"
+    },
+    {
+      "file": "terrain_pass.h",
+      "role": "TerrainPass declaration, TerrainVertex input description"
+    },
+    {
+      "file": "ui_pass.cpp",
+      "role": "pass:ui: ImGui::Render and draw lists, desktop overlay"
+    },
+    {
+      "file": "ui_pass.h",
+      "role": "UIPass declaration"
+    },
+    {
+      "file": "vegetation_pass.cpp",
+      "role": "pass:vegetation: SpeedTree species loading on taskflow, LOD per plant and target, culling, far plants from volumes, ray meshes of species"
+    },
+    {
+      "file": "vegetation_pass.h",
+      "role": "VegetationPass declaration"
+    }
+  ]
+}

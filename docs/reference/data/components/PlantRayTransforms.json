@@ -1,0 +1,30 @@
+{
+  "name": "PlantRayTransforms",
+  "kind": "component",
+  "header": "src/renderer/lighting/ray_meshes.h:135",
+  "registered_as": "",
+  "summary": "Cached top-level instance transforms of a plant (its mesh, and its species box over its bounds); plants do not move.",
+  "description": "Rows are the first three rows of the 4x4 matrix, as VkTransformMatrixKHR wants them.",
+  "fields": [
+    {
+      "name": "mesh",
+      "type": "float[12]",
+      "default": "",
+      "description": "rows of Transform::matrix()"
+    },
+    {
+      "name": "box",
+      "type": "float[12]",
+      "default": "",
+      "description": "rows of the matrix placing the unit box over the species bounds (RayBox min/size)"
+    },
+    {
+      "name": "boxed",
+      "type": "int32_t",
+      "default": "-1",
+      "description": "RayBox index `box` was computed for"
+    }
+  ],
+  "lifecycle": "Emplaced by RayScene::gatherInstances on every Transform + Plant without one; `box` recomputed when the species' box changes; cleared when RayScene is destroyed. A plant moved after it was emplaced keeps its old transform in the rays.",
+  "other_accessors": []
+}

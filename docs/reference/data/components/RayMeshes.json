@@ -1,0 +1,36 @@
+{
+  "name": "RayMeshes",
+  "kind": "context",
+  "header": "src/renderer/lighting/ray_meshes.h:56",
+  "registered_as": "",
+  "summary": "Context variable (ray tracing): the meshes, plant volume boxes and alpha textures the passes give to the rays; ids are stable, nothing is removed.",
+  "description": "A `RayMesh` has a kind (Terrain, Solid, Plant, Volume), shared vertex/index buffers (made with `rayInputUsage`), vertex stride, first vertex/count and parts (index range, opaque or alpha-tested against a texture with a cutoff, colour, transmission). `texture(view, sampler)` registers a texture for binding 6 (max 512, -1 when full). A `RayBox` is a species volume (index of its textures, bounds min/size, voxel size). Main thread only.",
+  "fields": [
+    {
+      "name": "meshes",
+      "type": "std::vector<RayMesh>",
+      "default": "{}",
+      "description": "added by pass:model and pass:vegetation"
+    },
+    {
+      "name": "boxes",
+      "type": "std::vector<RayBox>",
+      "default": "{}",
+      "description": "added by PlantVolumes when a volume is baked"
+    },
+    {
+      "name": "textures",
+      "type": "std::vector<vk::DescriptorImageInfo>",
+      "default": "{}",
+      "description": "binding 6 of the view set (Context::ray_textures)"
+    },
+    {
+      "name": "max_textures",
+      "type": "static constexpr uint32_t",
+      "default": "512",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced by RayScene's constructor, erased by its destructor. Its presence is how passes know ray tracing is on.",
+  "other_accessors": []
+}

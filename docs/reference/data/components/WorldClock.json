@@ -1,0 +1,41 @@
+{
+  "name": "WorldClock",
+  "kind": "context",
+  "header": "src/scene/world.h:23",
+  "registered_as": "",
+  "summary": "A world's fixed tick and decision window.",
+  "description": "From the template's `clock` (`physics_hz`, `control_hz`; physics_hz a multiple of control_hz).",
+  "fields": [
+    {
+      "name": "dt",
+      "type": "double",
+      "default": "1/60",
+      "description": "seconds per tick"
+    },
+    {
+      "name": "decision_period",
+      "type": "uint32_t",
+      "default": "1",
+      "description": "ticks per decision"
+    },
+    {
+      "name": "tick",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "ticks done"
+    }
+  ],
+  "lifecycle": "Emplaced by `World::World`; `tick` advanced by `World::tick`.",
+  "other_accessors": [
+    {
+      "where": "src/scene/world.cpp:169",
+      "access": "readwrite",
+      "notes": "phases of the decision window"
+    },
+    {
+      "where": "src/train/train_host.cpp:131",
+      "access": "read",
+      "notes": ""
+    }
+  ]
+}

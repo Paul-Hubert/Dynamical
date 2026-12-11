@@ -1,0 +1,53 @@
+{
+  "name": "Ground",
+  "kind": "component",
+  "header": "src/logic/components/rigid_body.h:42",
+  "registered_as": "Ground",
+  "summary": "A flat static ground: a Jolt box whose top face is at top_y, on the STATIC layer.",
+  "description": "Created as a Jolt body by `RigidBodySys` in its init and on later ticks; centred on X/Z = 0. Scene JSON: `size` (all positive), `top_y`, `friction`, `restitution`. Used by world templates through the `ground_flat` / `ground_flat_wide` prefabs.",
+  "fields": [
+    {
+      "name": "size",
+      "type": "glm::vec3",
+      "default": "(150, 10, 150)",
+      "description": "full extents, metres"
+    },
+    {
+      "name": "top_y",
+      "type": "float",
+      "default": "0",
+      "description": "height of the top face"
+    },
+    {
+      "name": "friction",
+      "type": "float",
+      "default": "1",
+      "description": ""
+    },
+    {
+      "name": "restitution",
+      "type": "float",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "body",
+      "type": "uint32_t",
+      "default": "0xffffffff",
+      "description": "Jolt body id, written by RigidBodySys"
+    }
+  ],
+  "lifecycle": "Created from scene entities; its body is removed with the component (on_destroy) or in RigidBodySys::finish.",
+  "other_accessors": [
+    {
+      "where": "src/scene/system_registry.cpp:87",
+      "access": "readwrite",
+      "notes": "JSON emplace and save"
+    },
+    {
+      "where": "src/view/world_view.cpp",
+      "access": "read",
+      "notes": "drawn by the viewer of the worlds"
+    }
+  ]
+}

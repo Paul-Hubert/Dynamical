@@ -1,0 +1,30 @@
+{
+  "name": "RayBake",
+  "kind": "context",
+  "header": "src/renderer/lighting/ray_meshes.h:88",
+  "registered_as": "",
+  "summary": "Context variable (ray tracing): a mesh to put alone in this frame's top level, seen only by bake rays (PlantVolumes asks, RayScene answers).",
+  "description": "",
+  "fields": [
+    {
+      "name": "mesh",
+      "type": "int32_t",
+      "default": "-1",
+      "description": "RayMeshes index, -1 none"
+    },
+    {
+      "name": "origin",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "where its instance is placed (far under the world)"
+    },
+    {
+      "name": "placed",
+      "type": "bool",
+      "default": "false",
+      "description": "it is in this frame's top level (set by RayScene)"
+    }
+  ],
+  "lifecycle": "Emplaced/erased with RayScene; written by PlantVolumes::prepare, `placed` by RayScene::gatherInstances, read by PlantVolumes::update.",
+  "other_accessors": []
+}

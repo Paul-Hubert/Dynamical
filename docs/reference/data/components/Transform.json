@@ -1,0 +1,51 @@
+{
+  "name": "Transform",
+  "kind": "component",
+  "header": "src/logic/components/transform.h:11",
+  "registered_as": "Transform",
+  "summary": "Position, rotation and scale of an entity in the world.",
+  "description": "World space, Y up, -Z forward, metres. `matrix()` = translate * rotate * scale. For physics bodies the Transform is the body's pose (dynamic bodies: written by `Physics` (interpolated) or `PhysicsStep`; kinematic bodies: read by them as the target). A zero `scale.x` hides a kinematic body and keeps `Physics` from moving it. Scene JSON: `{ \"position\": [x,y,z], \"rotation\": [x,y,z,w], \"scale\": [x,y,z] }` (unknown keys rejected).",
+  "fields": [
+    {
+      "name": "position",
+      "type": "glm::vec3",
+      "default": "(0, 0, 0)",
+      "description": "world position, metres"
+    },
+    {
+      "name": "rotation",
+      "type": "glm::quat",
+      "default": "identity",
+      "description": "orientation; JSON order [x, y, z, w]"
+    },
+    {
+      "name": "scale",
+      "type": "glm::vec3",
+      "default": "(1, 1, 1)",
+      "description": "per-axis scale; plants use a uniform scale; 0 hides"
+    }
+  ],
+  "lifecycle": "Created by scene entities, prefabs and many systems (BoxDrop, Torch, Forest, VegetationScatter, players, agents...). Removed with its entity.",
+  "other_accessors": [
+    {
+      "where": "src/scene/system_registry.cpp:44",
+      "access": "readwrite",
+      "notes": "JSON emplace and save"
+    },
+    {
+      "where": "src/scene/probe.cpp:15",
+      "access": "read",
+      "notes": "behaviour probe rows (position and rotation)"
+    },
+    {
+      "where": "src/renderer/lighting/lights.cpp:78",
+      "access": "read",
+      "notes": "positions of the point lights"
+    },
+    {
+      "where": "src/renderer/tree_shade.cpp",
+      "access": "read",
+      "notes": "plant positions for the crown shadow map"
+    }
+  ]
+}

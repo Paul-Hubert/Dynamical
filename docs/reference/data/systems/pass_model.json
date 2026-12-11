@@ -1,0 +1,83 @@
+{
+  "name": "pass:model",
+  "kind": "pass",
+  "class": "ModelPass",
+  "sources": [
+    "src/renderer/passes/model_pass.h:17",
+    "src/renderer/passes/model_pass.cpp:22",
+    "src/renderer/passes/model_pass.cpp:93",
+    "src/renderer/passes/model_pass.cpp:126"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "Draws every Transform + ModelRenderable entity with the glTF mesh (ModelC) of the entity it points to; gives each new model its material sets and, with ray tracing, a RayMesh.",
+  "functionality": "Listed as `\"model\"` in `renderer.passes` (nearly every rendered scene).\n\n**Construction** (src/renderer/passes/model_pass.cpp:22): storages `ModelC`, `ModelRenderable`, `Transform`; a free-able descriptor pool of 1024 material sets (one combined image sampler each), a repeat sampler, a 1x1 white texture, pipeline layout (view set, material set, push constants `ModelPC` = model matrix + colour).\n\n**update()** (line 93, main thread): for every entity with `ModelC` (the model entities `ModelManager` creates), allocates a descriptor set for each material that has none (one image view per texture, shared; white when untextured), and with ray tracing (`RayMeshes` present) adds a `RayMesh` of kind Solid with one part per glTF part (colour = material base colour) and stores the id in `ModelC::ray_mesh`.\n\n**record()** (line 126): returns when `RenderSettings::models` is false. For each `Transform` + `ModelRenderable` it looks up `ModelC` on `renderable.model` (skips when missing or without buffers), binds its buffers and draws each part with push constants matrix and `base_color * renderable.tint`, skipping materials not yet given a set.",
+  "lifecycle": {
+    "construct": "Storages, pool, sampler, white texture, layout (src/renderer/passes/model_pass.cpp:22).",
+    "createPipeline": "`model.vert.glsl` + `sceneFragmentShader(\"model\")`, `ModelVertex` input (line 51).",
+    "update": "Main thread, may write: material descriptor sets into ModelC::materials[].set, ModelC::ray_mesh via RayMeshes::add (line 93).",
+    "record": "Reads Transform, ModelRenderable, ModelC, RenderSettings (line 126). Runs concurrently on two taskflow workers, once for the desktop target and once for the headset target (`Renderer::render`, src/renderer/renderer.cpp:229), inside the active render pass with viewport and scissor set; it only reads shared state through a `const entt::registry&`.",
+    "destroy": "Destroys pipelines, image views, sampler, layouts, pool."
+  },
+  "expected_behavior": [
+    "A model loaded during a frame's systems is drawn from that frame on (its sets are made in update before recording).",
+    "Each ModelC gets exactly one RayMesh with ray tracing (ray_mesh >= 0 afterwards).",
+    "An instance whose target entity has no ModelC is silently skipped.",
+    "RenderSettings::models false draws nothing."
+  ],
+  "ordering": "After the scene passes it is listed after (usually last before ui). Its RayMeshes additions are built by `RayScene::update` later in the same `Renderer::render`. Models are loaded by `ModelManager` (BaseScene, Spawn, VRControl, world views). Scenes: every rendered scene (27 of them, e.g. base, forest, player_fps, walker_view, test_boxes_view, rig_anim, devita_view, ik_walk_slope).",
+  "components": [
+    {
+      "name": "ModelC",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "try_get"
+      ],
+      "notes": "update writes materials[].set and ray_mesh; record reads buffers, parts, materials"
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "model entity and tint"
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "instance matrix"
+    }
+  ],
+  "context": [
+    {
+      "name": "RayMeshes",
+      "access": "readwrite",
+      "ops": [
+        "find"
+      ],
+      "notes": "with ray tracing: add() of each model's mesh"
+    },
+    {
+      "name": "RenderSettings",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "models on/off"
+    }
+  ],
+  "side_effects": [
+    "Vulkan descriptor set allocation and image views on the main thread",
+    "One white texture upload at construction"
+  ],
+  "tests": [
+    "captures tests/capture/*.capture.json (boxes and models in the shots)"
+  ],
+  "docs": []
+}

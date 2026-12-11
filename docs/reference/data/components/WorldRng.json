@@ -1,0 +1,18 @@
+{
+  "name": "WorldRng",
+  "kind": "context",
+  "header": "src/scene/world.h:31",
+  "registered_as": "",
+  "summary": "The world's random stream (mt19937_64 seeded worldSeed(base, index)) with its own portable distributions.",
+  "description": "`uniform()`, `uniform(a, b)`, `normal()`, `unitSphere()`, `engine`.",
+  "fields": [
+    {
+      "name": "engine",
+      "type": "std::mt19937_64",
+      "default": "seed",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced by `World::World`.",
+  "other_accessors": []
+}

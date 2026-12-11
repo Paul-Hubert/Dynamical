@@ -1,0 +1,48 @@
+{
+  "name": "VegetationStats",
+  "kind": "context",
+  "header": "src/logic/vegetation/vegetation.h:107",
+  "registered_as": "",
+  "summary": "Counters of VegetationPass for the debug menu and captures.",
+  "description": "Captures wait for `species_loading == 0`.",
+  "fields": [
+    {
+      "name": "plants",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "Plant entities"
+    },
+    {
+      "name": "drawn",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "instances drawn on the desktop target"
+    },
+    {
+      "name": "triangles",
+      "type": "uint32_t",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "species_loaded",
+      "type": "uint32_t",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "species_loading",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "asked for, not drawn yet"
+    }
+  ],
+  "lifecycle": "Emplaced and written by VegetationPass.",
+  "other_accessors": [
+    {
+      "where": "src/view/capture.cpp:218",
+      "access": "read",
+      "notes": "waits for species"
+    }
+  ]
+}

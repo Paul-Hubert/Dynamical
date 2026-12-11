@@ -1,0 +1,76 @@
+{
+  "name": "renderer:ClassicRender",
+  "kind": "renderer",
+  "class": "ClassicRender",
+  "sources": [
+    "src/renderer/classic_render/classic_render.h:24",
+    "src/renderer/classic_render/classic_render.cpp:125",
+    "src/renderer/classic_render/classic_render.cpp:149",
+    "src/renderer/classic_render/classic_render.cpp:172"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "The desktop window render target: swapchain render pass, per-frame command buffer, view set and ViewUBO from the Camera, optional SunVisibility, GPU pass timings and frame capture.",
+  "functionality": "**Construction**: command pool, one command buffer, view set (`ctx.view_layout`, written with `writeViewSet(first = true)`), mapped `ViewUBO` and acquire semaphore per frame; one present semaphore per swapchain image. With `RunArgs::gpu_times` a timestamp query pool (16 queries a frame) if the queue supports timestamps (warning otherwise). With ray tracing a `SunVisibility` for the desktop target (src/renderer/classic_render/classic_render.cpp:79).\n\n**prepare(frame)** (line 125): reads back the pass timings of the frame whose fence was waited; returns without acquiring when `Input::window_showing` is false (minimised window: `active()` is false and the frame is not recorded or presented); otherwise acquires a swapchain image.\n\n**updateView(frame, time)** (line 149, main thread): from the `Camera` context variable, `view_projection = getProjection(aspect) * getView()`, position + time, `tree_shade` = `treeShadeView(reg)` (RenderSettings::tree_shade), inverse, previous view-projection and position (for SunVisibility's reprojection), `lighting` = `lightingView(reg, Desktop)` (traced range, sun rays, shadowed torches of `RenderSettings::lighting[0]`); `SunVisibility::beginFrame`; `ctx.writeViewSet` refreshes bindings 1 and 4-12.\n\n**record(frame, passes)** (line 172, a taskflow worker): GPU profiler collect, `Desktop` GPU zone. Without ray tracing: one swapchain render pass with every non-overlay pass then overlays. With ray tracing: the scene passes in the SunVisibility scene pass, `trace` (sun rays + temporal resolve), then the swapchain pass with `composite`, then overlays (UI). Timestamps after each pass with gpu_times; a copy of the image to a host buffer when a capture was requested. `present()` presents with the image's semaphore.",
+  "lifecycle": {
+    "construct": "Per-frame command buffers, view sets, UBOs, semaphores, optional query pool and SunVisibility; reads RunArgs::gpu_times.",
+    "prepare": "Reads Input::window_showing; acquires the swapchain image (src/renderer/classic_render/classic_render.cpp:125).",
+    "updateView": "Main thread: reads Camera, RenderSettings (via treeShadeView, lightingView), writes the ViewUBO and the view set (line 149).",
+    "record": "Worker thread: records every desktop pass (read only) (line 172).",
+    "present": "Presents the image (line 330)."
+  },
+  "expected_behavior": [
+    "A hidden or minimised window (Input::window_showing false) skips the desktop frame entirely.",
+    "The first frame's previous view equals its current view (no history).",
+    "GPU pass means are logged every 300 frames and at each capture with gpu_times=true."
+  ],
+  "ordering": "Driven by `Renderer`: prepare in `Renderer::prepare`, updateView/record/present in `Renderer::render` after every pass update.",
+  "components": [],
+  "context": [
+    {
+      "name": "Camera",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "projection, view, position of the desktop eye"
+    },
+    {
+      "name": "Input",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "window_showing"
+    },
+    {
+      "name": "RenderSettings",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "tree_shade strength and lighting[Desktop] tier, through treeShadeView / lightingView"
+    },
+    {
+      "name": "RunArgs",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "gpu_times"
+    }
+  ],
+  "side_effects": [
+    "Acquires and presents swapchain images",
+    "GPU timestamp queries and logs of pass times (gpu_times)",
+    "Host readback buffer for captures"
+  ],
+  "tests": [
+    "captures tests/capture/*.capture.json"
+  ],
+  "docs": [
+    "docs/profiling.md",
+    "docs/lighting.md"
+  ]
+}

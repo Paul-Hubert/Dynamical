@@ -1,0 +1,24 @@
+{
+  "name": "ChunkForest",
+  "kind": "component",
+  "header": "src/logic/vegetation/forest.h:105",
+  "registered_as": "",
+  "summary": "On a chunk: the plants Forest put on it; they are destroyed with the chunk.",
+  "description": "Its presence marks a chunk as planted (even with no plant).",
+  "fields": [
+    {
+      "name": "plants",
+      "type": "std::vector<entt::entity>",
+      "default": "empty",
+      "description": "plant entities"
+    }
+  ],
+  "lifecycle": "Emplaced by `Forest`; its on_destroy hook (Forest) destroys the plants.",
+  "other_accessors": [
+    {
+      "where": "src/view/camera_walk.cpp:552",
+      "access": "read",
+      "notes": "waits until every chunk is planted"
+    }
+  ]
+}

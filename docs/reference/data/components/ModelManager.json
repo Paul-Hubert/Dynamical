@@ -1,0 +1,70 @@
+{
+  "name": "ModelManager",
+  "kind": "context",
+  "header": "src/renderer/model/model_manager.h:15",
+  "registered_as": "",
+  "summary": "Context variable caching loaded glTF files (and code meshes) by path/key, mapping each to the entity that holds its ModelC.",
+  "description": "`load(path)` loads once (entt::null on failure), `get(path)` looks up without loading, `add(key, MeshData)` caches a mesh built in code. See renderer:ModelManager.",
+  "fields": [
+    {
+      "name": "reg",
+      "type": "entt::registry&",
+      "default": "",
+      "description": "registry the model entities are created in"
+    },
+    {
+      "name": "models",
+      "type": "std::unordered_map<std::string, entt::entity>",
+      "default": "{}",
+      "description": "path or key -> model entity (private)"
+    }
+  ],
+  "lifecycle": "Emplaced by the Renderer constructor, erased in Renderer::finish. Absent in headless runs.",
+  "other_accessors": [
+    {
+      "where": "src/view/systems/base_scene.cpp:64",
+      "access": "readwrite",
+      "notes": "loads the scene's models"
+    },
+    {
+      "where": "src/view/spawn.cpp:15",
+      "access": "readwrite",
+      "notes": "loads the box model"
+    },
+    {
+      "where": "src/view/systems/vr_control.cpp:44",
+      "access": "readwrite",
+      "notes": "box thrown by the right trigger"
+    },
+    {
+      "where": "src/view/world_view.cpp:53",
+      "access": "readwrite",
+      "notes": "shapes of world bodies"
+    },
+    {
+      "where": "src/view/register_view.cpp:69",
+      "access": "readwrite",
+      "notes": "model components from scene files"
+    },
+    {
+      "where": "src/view/sphere_view.cpp:57",
+      "access": "readwrite",
+      "notes": ""
+    },
+    {
+      "where": "src/view/gait_view.cpp:57",
+      "access": "readwrite",
+      "notes": ""
+    },
+    {
+      "where": "src/view/animal_view.cpp:132",
+      "access": "readwrite",
+      "notes": ""
+    },
+    {
+      "where": "src/view/player_input.cpp:129",
+      "access": "readwrite",
+      "notes": ""
+    }
+  ]
+}

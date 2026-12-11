@@ -1,0 +1,93 @@
+{
+  "name": "LightingStats",
+  "kind": "context",
+  "header": "src/logic/components/lighting_stats.h:10",
+  "registered_as": "",
+  "summary": "What the ray traced lighting is doing, for the debug menu and for captures, which wait for settled().",
+  "description": "Only there with ray tracing. Emplaced by `RayScene`; counters written by `RayScene`, `ProbeVolume`, `PlantVolumes`. `settled()` = no chunk, structure or probe pending.",
+  "fields": [
+    {
+      "name": "chunks_lit",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "chunks with an acceleration structure"
+    },
+    {
+      "name": "chunks_pending",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "meshed, not yet in the rays"
+    },
+    {
+      "name": "instances",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "of the top level structure"
+    },
+    {
+      "name": "plants_near",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "plants whose leaves are in the rays"
+    },
+    {
+      "name": "plants_far",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "plants that are a box"
+    },
+    {
+      "name": "structures_pending",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "species, models and animals waiting for their structure"
+    },
+    {
+      "name": "probes_pending",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "probes of new bricks never traced"
+    },
+    {
+      "name": "probes_active",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "probes traced"
+    },
+    {
+      "name": "bricks",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "chunks with probes"
+    },
+    {
+      "name": "structure_bytes",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "memory of the bottom level structures"
+    }
+  ],
+  "lifecycle": "Emplaced by RayScene when ray tracing is enabled; lives with the registry.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:45",
+      "access": "write",
+      "notes": "emplaced; chunk counters"
+    },
+    {
+      "where": "src/renderer/lighting/probe_volume.cpp:318",
+      "access": "write",
+      "notes": "probe counters"
+    },
+    {
+      "where": "src/renderer/lighting/plant_volumes.cpp:170",
+      "access": "write",
+      "notes": "structures_pending"
+    },
+    {
+      "where": "src/view/capture.cpp",
+      "access": "read",
+      "notes": "captures wait for `settled()`"
+    }
+  ]
+}

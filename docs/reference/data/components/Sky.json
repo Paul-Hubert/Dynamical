@@ -1,0 +1,52 @@
+{
+  "name": "Sky",
+  "kind": "context",
+  "header": "src/logic/sky/sky.h:16",
+  "registered_as": "",
+  "summary": "The time of day and the place on Earth; the sun, the moon and the sky light follow from it.",
+  "description": "East +X, north -Z. `sunDirection`, `moonDirection`, `skyLight` (directional light, sky colours, ambient), `skyColor`, `skyRadiance` are computed from it and mirrored in `include/sky.glsl`. Without a Sky system the renderer's `Lights` emplaces a default one whose sun is where the shaders had it before (default time 10.3349 h, stopped).",
+  "fields": [
+    {
+      "name": "time",
+      "type": "float",
+      "default": "10.3349",
+      "description": "hours, 0 to 24"
+    },
+    {
+      "name": "day_length",
+      "type": "float",
+      "default": "0",
+      "description": "seconds of play for a day; 0: the sun is stopped (the Sky system defaults to 1440)"
+    },
+    {
+      "name": "latitude",
+      "type": "float",
+      "default": "42.8",
+      "description": "degrees (Tautavel)"
+    },
+    {
+      "name": "declination",
+      "type": "float",
+      "default": "14.787",
+      "description": "degrees: the season"
+    }
+  ],
+  "lifecycle": "Set by the `Sky` system's constructor (`insert_or_assign`), advanced by its tick; else emplaced by `Lights`.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/lighting/lights.cpp:41",
+      "access": "read",
+      "notes": "skyLight of the frame (and default emplace at :21)"
+    },
+    {
+      "where": "src/renderer/tree_shade.cpp:75",
+      "access": "read",
+      "notes": "sun direction of the crown shadows"
+    },
+    {
+      "where": "src/view/systems/debug_menu.cpp:96",
+      "access": "readwrite",
+      "notes": "time of day slider"
+    }
+  ]
+}

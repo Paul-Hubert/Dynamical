@@ -1,0 +1,46 @@
+{
+  "name": "TerrainColliders",
+  "kind": "context",
+  "header": "src/physics/terrain_colliders.h:42",
+  "registered_as": "",
+  "summary": "Static Jolt mesh colliders of the marching cubes terrain, built on the CPU in 64 m cells where bodies are or are heading.",
+  "description": "Held as `std::shared_ptr<TerrainColliders>` in a world's context (WorldTerrain); the host's instance is private to `TerrainCollidersSys`. Cells of 16^3 cubes; densities from loaded chunks (`ChunkMap` / `ChunkVolume`) or `TerrainGenerator::sample`; required cells built in sorted order (taskflow or inline), prefetched cells in the background when a `tf::Executor` exists; idle cells evicted after 5 s. API: `update(required, prefetch, time)`, `require(bounds, time)`, `surfaceHeight(x, z)`, `overhangAmplitude()`, `clear()`, `activeCells()`, `triangles()`.",
+  "fields": [
+    {
+      "name": "cell_cubes",
+      "type": "static constexpr int",
+      "default": "16",
+      "description": "marching cubes per cell side"
+    },
+    {
+      "name": "cell_size",
+      "type": "static constexpr float",
+      "default": "64",
+      "description": "metres per cell side"
+    },
+    {
+      "name": "eviction_delay",
+      "type": "static constexpr double",
+      "default": "5.0",
+      "description": "seconds of simulation without a body nearby"
+    }
+  ],
+  "lifecycle": "Created by `WorldTerrain` preinit (world context) or `TerrainColliders` system (host, private); cleared at their finish.",
+  "other_accessors": [
+    {
+      "where": "src/logic/agents/sphere_roller.cpp:129",
+      "access": "read",
+      "notes": "spawns on the terrain (`require`, `surfaceHeight`)"
+    },
+    {
+      "where": "src/logic/agents/humanbot.cpp:53",
+      "access": "read",
+      "notes": "presence: build casts against the terrain"
+    },
+    {
+      "where": "src/logic/animals/animal_agent.cpp:333",
+      "access": "read",
+      "notes": "presence"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "TerrainBuffers",
+  "kind": "context",
+  "header": "src/renderer/terrain/terrain_sys.h:39",
+  "registered_as": "",
+  "summary": "GPU buffers of the chunk meshes, read by the terrain and grass passes.",
+  "description": "",
+  "fields": [
+    {
+      "name": "indirect",
+      "type": "vk::Buffer",
+      "default": "",
+      "description": "one DrawIndirectCommand per slot"
+    },
+    {
+      "name": "indirect_stride",
+      "type": "vk::DeviceSize",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "vertices",
+      "type": "std::vector<vk::Buffer>",
+      "default": "empty",
+      "description": "vertex buffer per slot (TerrainVertex, 32 bytes)"
+    }
+  ],
+  "lifecycle": "Emplaced by `Terrain` init, slots appended as allocated, erased in its destructor.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/terrain/soil_maps.cpp:44",
+      "access": "read",
+      "notes": "slot count"
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:223",
+      "access": "read",
+      "notes": "vertex buffers"
+    }
+  ]
+}

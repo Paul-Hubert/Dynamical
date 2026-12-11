@@ -1,0 +1,11 @@
+{
+  "name": "PlantInRays",
+  "kind": "tag",
+  "header": "src/renderer/lighting/ray_meshes.h:131",
+  "registered_as": "",
+  "summary": "Tag (ray tracing): the plant is its leaves in the rays (within the tier's plant geometry range of a viewer, left at 1.15x).",
+  "description": "Hysteresis marker used by RayScene::gatherInstances: a plant enters below `plant_geometry_range` and leaves beyond 1.15 times it; outside it is the box of its species volume.",
+  "fields": [],
+  "lifecycle": "Emplaced/removed by RayScene::gatherInstances every frame as plants cross the range; cleared in RayScene's destructor.",
+  "other_accessors": []
+}

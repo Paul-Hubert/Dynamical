@@ -1,0 +1,52 @@
+{
+  "name": "PhysicsPose",
+  "kind": "component",
+  "header": "src/physics/physics_sys.h:22",
+  "registered_as": "",
+  "summary": "Last two simulated poses of a dynamic body.",
+  "description": "Host: `Physics` interpolates the Transform between them; worlds: `PhysicsStep` writes the current pose into the Transform and `WorldView` draws between the two. Entities with one are destroyed by `Physics` when they fall below -1000 m.",
+  "fields": [
+    {
+      "name": "prev_position",
+      "type": "glm::vec3",
+      "default": "",
+      "description": "pose of the step before"
+    },
+    {
+      "name": "position",
+      "type": "glm::vec3",
+      "default": "",
+      "description": "pose of the last step"
+    },
+    {
+      "name": "prev_rotation",
+      "type": "glm::quat",
+      "default": "",
+      "description": ""
+    },
+    {
+      "name": "rotation",
+      "type": "glm::quat",
+      "default": "",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced by `RigidBodySys` for each new dynamic body (seeded with its Transform), by sandbox/agents for ragdoll segments; removed with the entity.",
+  "other_accessors": [
+    {
+      "where": "src/view/world_view.cpp:98",
+      "access": "read",
+      "notes": "interpolated drawing of world bodies"
+    },
+    {
+      "where": "src/view/sphere_view.cpp:95",
+      "access": "read",
+      "notes": ""
+    },
+    {
+      "where": "src/view/roller_player.cpp:119",
+      "access": "read",
+      "notes": ""
+    }
+  ]
+}

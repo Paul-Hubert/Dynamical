@@ -1,0 +1,40 @@
+{
+  "name": "SoilLayers",
+  "kind": "context",
+  "header": "src/renderer/terrain/soil_maps.h:19",
+  "registered_as": "",
+  "summary": "Where the passes find the soil map of a chunk (layer of a 2D array image) while they record.",
+  "description": "`layer(slot, chunk)` is -1 when disabled or not baked. Wraps a `ChunkLayers` (layers recycled NUM_FRAMES + 1 frames after release).",
+  "fields": [
+    {
+      "name": "chunks",
+      "type": "ChunkLayers",
+      "default": "",
+      "description": "slot -> layer map"
+    },
+    {
+      "name": "enabled",
+      "type": "bool",
+      "default": "true",
+      "description": "RenderSettings::soil"
+    }
+  ],
+  "lifecycle": "Emplaced by `SoilMaps` (renderer), updated each frame, erased in its destructor.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/terrain/soil_maps.cpp:37",
+      "access": "readwrite",
+      "notes": "emplaced and updated"
+    },
+    {
+      "where": "src/renderer/passes/terrain_pass.cpp:326",
+      "access": "read",
+      "notes": ""
+    },
+    {
+      "where": "src/renderer/passes/grass_pass.cpp:430",
+      "access": "read",
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Worlds",
+  "kind": "context",
+  "header": "src/scene/world.h:81",
+  "registered_as": "",
+  "summary": "The worlds of a scene in dynamical (host context variable), stepped by WorldStepper and drawn by WorldView.",
+  "description": "`list` of `World` (each its own registry, Jolt system, clock, RNG and fixed lane). `step(ticks, executor)` steps them in parallel.",
+  "fields": [
+    {
+      "name": "list",
+      "type": "std::vector<std::unique_ptr<World>>",
+      "default": "empty",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced in `Game::start` when the scene has worlds (`src/view/game.cpp:146`).",
+  "other_accessors": [
+    {
+      "where": "src/view/game.cpp:146",
+      "access": "write",
+      "notes": "create, preinit, init, finish"
+    },
+    {
+      "where": "src/onnx/policy_systems.cpp:134",
+      "access": "read",
+      "notes": "policies per world"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "path": "src/renderer",
+  "summary": "The Vulkan renderer: `Renderer` owns the context, two render targets (desktop window, OpenXR headset) recorded in parallel every frame, the lighting helpers and the scene passes. It reads the registry (components and context variables) on the main thread and only through const access while recording.",
+  "details": "Entry point: `Renderer` (renderer.h), created by `Game` before the systems; `prepare()` before the systems tick, `render()` after. Frame data flow: systems write components (Transform, Plant, Animal/AnimalPose, ModelRenderable, chunks via ChunkManager/ChunkGenerator/Terrain) and context (Camera, VRRig, Sky, RenderSettings) -> `render()` updates on the main thread `Lights` (lighting/), `TreeShade` (tree_shade.h), `SoilMaps` (terrain/), every pass's `update()` (passes/), and with ray tracing `PlantVolumes::prepare`, `RayScene`, `ProbeVolume`, `PlantVolumes::update` -> transfer and compute submits -> `ClassicRender` (classic_render/) and `VRRender` (vr_render/) write their ViewUBOs (view_ubo.h, set 0 binding 0) and record the passes concurrently (`ScenePass::record`, const registry) -> one graphics submit, present, xrEndFrame.\n\nSubfolders: `context/` (Vulkan/OpenXR/SDL objects, `Context*` context variable), `passes/` (ScenePass implementations), `lighting/` (sun/moon UBO, ray tracing, probes, plant volumes, sun visibility), `terrain/` (the `Terrain` system that meshes chunks on the GPU, soil maps, chunk layer tables), `model/` (glTF loading, ModelManager), `util/` (pipelines, textures, VMA wrappers), `shaders/`.",
+  "files": [
+    {
+      "file": "renderer.cpp",
+      "role": "Renderer: creation of context, settings, helpers and passes; prepare/render frame loop (updates, submits, parallel recording); captures; finish"
+    },
+    {
+      "file": "renderer.h",
+      "role": "Renderer class declaration"
+    },
+    {
+      "file": "scene_pass.h",
+      "role": "RenderTarget, RenderView, ScenePass interface (createPipeline, update on the main thread, record concurrently and read only, overlay), PassZones for the profiler"
+    },
+    {
+      "file": "tree_shade.cpp",
+      "role": "TreeShade: crown shadow discs splatted on a wrapping 2048 m map from Plant signals, follows the sun, uploads; treeShadeView()"
+    },
+    {
+      "file": "tree_shade.h",
+      "role": "TreeShade declaration and constants (size, reach, follow)"
+    },
+    {
+      "file": "view_ubo.h",
+      "role": "ViewUBO: set 0 binding 0 of every scene pipeline (view-projection, position + time, tree shade, inverse, previous matrices, lighting tier)"
+    }
+  ]
+}

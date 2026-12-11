@@ -1,0 +1,29 @@
+{
+  "name": "ChunkC",
+  "kind": "component",
+  "header": "src/logic/terrain/chunk.h:36",
+  "registered_as": "",
+  "summary": "A marching cubes chunk: its integer chunk coordinates.",
+  "description": "A chunk is 64^3 cubes of 4 units (256 units a side). `origin()` = pos * 256, `center()` = origin + 128. The entity of a chunk collects lifecycle tags and data from several systems.",
+  "fields": [
+    {
+      "name": "pos",
+      "type": "glm::ivec3",
+      "default": "",
+      "description": "chunk coordinates"
+    }
+  ],
+  "lifecycle": "Created by `ChunkManager` (with an entry in `ChunkMap`); destroyed by `Terrain` after `ChunkDestroying`.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/terrain/soil_maps.cpp:56",
+      "access": "read",
+      "notes": "chunk position of a soil map"
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:243",
+      "access": "read",
+      "notes": "chunk structures"
+    }
+  ]
+}

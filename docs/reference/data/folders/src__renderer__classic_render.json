@@ -1,0 +1,23 @@
+{
+  "path": "src/renderer/classic_render",
+  "summary": "The desktop render target: swapchain render pass and framebuffers, per-frame command buffer and view set, Camera-driven ViewUBO, optional SunVisibility, GPU pass timings and captures.",
+  "details": "`ClassicRender` is created by `Renderer` and driven by it: `prepare` (acquire, skipped when the window is hidden), `updateView` (main thread, reads Camera and RenderSettings), `record` (worker thread: scene passes, sun trace/composite with ray tracing, overlays), `present`. `ClRenderpass` owns the swapchain render pass (`getFinalRenderpass`), depth images and framebuffers.",
+  "files": [
+    {
+      "file": "classic_render.cpp",
+      "role": "ClassicRender implementation: per-frame resources, view UBO from Camera, recording of the desktop passes, gpu_times timestamps, capture readback, present"
+    },
+    {
+      "file": "classic_render.h",
+      "role": "ClassicRender declaration"
+    },
+    {
+      "file": "renderpass.cpp",
+      "role": "ClRenderpass: swapchain render pass (colour + scene depth/stencil format), depth images and framebuffers per swapchain image"
+    },
+    {
+      "file": "renderpass.h",
+      "role": "ClRenderpass declaration"
+    }
+  ]
+}

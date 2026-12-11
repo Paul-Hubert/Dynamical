@@ -1,0 +1,54 @@
+{
+  "name": "ModelC",
+  "kind": "component",
+  "header": "src/renderer/model/model.h:21",
+  "registered_as": "",
+  "summary": "GPU mesh of a loaded glTF file (or code mesh), on its own entity; instances point at that entity with ModelRenderable.",
+  "description": "One vertex buffer (`ModelVertex`: position, normal, uv; 32 bytes) and one 32-bit index buffer with node transforms baked in, split into parts (index range + material). Buffers are created with `Context::rayInputUsage()` so they can be traced.",
+  "fields": [
+    {
+      "name": "vertices",
+      "type": "std::shared_ptr<VmaBuffer>",
+      "default": "null",
+      "description": "ModelVertex buffer"
+    },
+    {
+      "name": "indices",
+      "type": "std::shared_ptr<VmaBuffer>",
+      "default": "null",
+      "description": "uint32 indices"
+    },
+    {
+      "name": "parts",
+      "type": "std::vector<Part>",
+      "default": "{}",
+      "description": "first_index, index_count, material"
+    },
+    {
+      "name": "materials",
+      "type": "std::vector<Material>",
+      "default": "{}",
+      "description": "base_color (vec4, default 1), image (null: white), set (material descriptor set, made by pass:model)"
+    },
+    {
+      "name": "min / max",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "bounds in model space, metres"
+    },
+    {
+      "name": "ray_mesh",
+      "type": "int32_t",
+      "default": "-1",
+      "description": "index in RayMeshes, given by pass:model with ray tracing"
+    }
+  ],
+  "lifecycle": "Created on a new entity by ModelManager::load / add; material sets and ray_mesh filled by ModelPass::update; all ModelC are cleared by Renderer::finish before the device is destroyed.",
+  "other_accessors": [
+    {
+      "where": "src/view/systems/base_scene.cpp:79",
+      "access": "read",
+      "notes": "mesh bounds of a loaded model"
+    }
+  ]
+}

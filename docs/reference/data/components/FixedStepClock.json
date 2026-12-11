@@ -1,0 +1,36 @@
+{
+  "name": "FixedStepClock",
+  "kind": "context",
+  "header": "src/physics/physics_sys.h:31",
+  "registered_as": "",
+  "summary": "The host's fixed 60 Hz step accumulator, shared by TerrainColliders (look-ahead) and Physics (steps).",
+  "description": "`stepsFor(dt)` = `min((accumulator + min(dt, 0.25)) / fixed_dt, max_steps)`.",
+  "fields": [
+    {
+      "name": "fixed_dt",
+      "type": "static constexpr float",
+      "default": "1/60",
+      "description": "seconds per step"
+    },
+    {
+      "name": "max_steps",
+      "type": "static constexpr int",
+      "default": "4",
+      "description": "per frame; slower frames drop simulation time"
+    },
+    {
+      "name": "accumulator",
+      "type": "double",
+      "default": "0",
+      "description": "seconds not simulated yet"
+    },
+    {
+      "name": "sim_time",
+      "type": "double",
+      "default": "0",
+      "description": "seconds simulated (collider eviction clock)"
+    }
+  ],
+  "lifecycle": "Created on demand by `Physics` and `TerrainColliders` (`fixedStepClock`, `src/physics/physics_sys.cpp:53`).",
+  "other_accessors": []
+}

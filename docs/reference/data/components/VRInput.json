@@ -1,0 +1,53 @@
+{
+  "name": "VRInput",
+  "kind": "context",
+  "header": "src/logic/components/vr.h:33",
+  "registered_as": "",
+  "summary": "Headset and controller state written by the VR renderer after xrWaitFrame, in stage space.",
+  "description": "`hands[VRInput::left]` (0) and `hands[VRInput::right]` (1). Each `VRPose` has `valid`, `position`, `rotation`, `matrix()`.",
+  "fields": [
+    {
+      "name": "enabled",
+      "type": "bool",
+      "default": "false",
+      "description": "a headset is connected"
+    },
+    {
+      "name": "session_running",
+      "type": "bool",
+      "default": "false",
+      "description": "OpenXR session running (ChunkManager streams around the rig only then)"
+    },
+    {
+      "name": "focused",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "head",
+      "type": "VRPose",
+      "default": "invalid",
+      "description": "stage space"
+    },
+    {
+      "name": "hands",
+      "type": "VRInput::Hand[2]",
+      "default": "",
+      "description": "pose, linear/angular velocity (stage, m/s, rad/s), trigger, grip, thumbstick, trigger_pressed (rising edge), primary (A/X), primary_pressed, thumbstick_click"
+    }
+  ],
+  "lifecycle": "Emplaced and written by `VRActions` (`src/renderer/vr_render/vr_input.cpp:22`).",
+  "other_accessors": [
+    {
+      "where": "src/renderer/vr_render/vr_input.cpp:22",
+      "access": "write",
+      "notes": "emplaced and written every frame"
+    },
+    {
+      "where": "src/renderer/lighting/lights.cpp:69",
+      "access": "read",
+      "notes": "headset viewer"
+    }
+  ]
+}

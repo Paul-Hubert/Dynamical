@@ -1,0 +1,11 @@
+{
+  "name": "ChunkLit",
+  "kind": "tag",
+  "header": "src/renderer/lighting/ray_scene.h:30",
+  "registered_as": "",
+  "summary": "Tag (ray tracing): the chunk's acceleration structure is in the scene the rays see, or the chunk has no triangle.",
+  "description": "Chunks without it but with ChunkReady count in LightingStats::chunks_pending. ProbeVolume gives probe bricks only to ChunkLit chunks.",
+  "fields": [],
+  "lifecycle": "Emplaced by RayScene::updateChunks after queuing the build (or for an empty chunk); removed when the chunk lost ChunkTriangles (remeshed); cleared when RayScene is destroyed.",
+  "other_accessors": []
+}

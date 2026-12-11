@@ -1,0 +1,35 @@
+{
+  "name": "FixedSteps",
+  "kind": "context",
+  "header": "src/physics/physics_sys.h:45",
+  "registered_as": "",
+  "summary": "Hooks the host's systems run at the physics rate, before and after each Jolt step of Physics.",
+  "description": "`before` / `after` lists of `{owner, run(h)}`, called in registration order (the scene order of the systems). A system adds its step in preinit and removes it with `remove(this)` in finish. `fixedSteps(reg)` gets or creates it.",
+  "fields": [
+    {
+      "name": "before",
+      "type": "std::vector<FixedSteps::Step>",
+      "default": "empty",
+      "description": "run before each Jolt step (forces, motor targets)"
+    },
+    {
+      "name": "after",
+      "type": "std::vector<FixedSteps::Step>",
+      "default": "empty",
+      "description": "run after it, poses of the step read"
+    }
+  ],
+  "lifecycle": "Created on demand (`fixedSteps(reg)`, `src/physics/physics_sys.cpp:71`) by player systems (PlayerLegs, Grab, Hold, RiderSeat, BodyDrives...).",
+  "other_accessors": [
+    {
+      "where": "src/logic/player/grab.cpp:68",
+      "access": "write",
+      "notes": "adds/removes its step"
+    },
+    {
+      "where": "src/logic/player/mount.cpp:418",
+      "access": "write",
+      "notes": "adds/removes its step"
+    }
+  ]
+}

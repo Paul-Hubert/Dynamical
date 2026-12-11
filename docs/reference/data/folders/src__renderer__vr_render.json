@@ -1,0 +1,31 @@
+{
+  "path": "src/renderer/vr_render",
+  "summary": "The OpenXR headset render target and its controller input: session events, frame loop, per-eye views placed by VRRig, VRActions writing VRInput.",
+  "details": "`VRRender` (created by Renderer) emplaces `VRRig` and owns `VRActions`, which emplaces `VRInput`. `Renderer::prepare` -> `VRRender::prepare` polls events (VRInput::focused/session_running), waits and begins the XR frame and calls `VRActions::sync` (head and hands into VRInput) before the systems tick. `render()` -> `acquire`, `updateView` (per eye ViewUBO from VRRig x eye pose), `record` (worker thread), `endFrame`. Without a runtime or with vr_mode 0 only VRRig and VRInput exist.",
+  "files": [
+    {
+      "file": "renderpass.cpp",
+      "role": "VRRenderpass: render pass, depth buffers and framebuffers per eye and swapchain image"
+    },
+    {
+      "file": "renderpass.h",
+      "role": "VRRenderpass declaration"
+    },
+    {
+      "file": "vr_input.cpp",
+      "role": "VRActions: OpenXR action set, bindings for Touch/Index/simple controllers, sync() writes VRInput (head, hands, buttons, velocities)"
+    },
+    {
+      "file": "vr_input.h",
+      "role": "VRActions declaration"
+    },
+    {
+      "file": "vr_render.cpp",
+      "role": "VRRender: session events, xrWaitFrame/BeginFrame/EndFrame, per-eye view UBOs and recording, SunVisibility per eye"
+    },
+    {
+      "file": "vr_render.h",
+      "role": "VRRender declaration"
+    }
+  ]
+}

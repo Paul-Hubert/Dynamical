@@ -1,0 +1,47 @@
+{
+  "path": "src/logic/grass",
+  "summary": "The CPU side of the grass (in dynamical_sim, no registry access): plant tile models of ten kinds, the ray baker and its file format, the CPU mirror of the shader lookup, texture packing (BC1/BC4), the meadow height noise and the species choice and top-of-plants field.",
+  "details": "Flow: `generateGrassTile(GrassModelParams)` (grass_model) -> `bakeGrass` / `bakeGrassModel` (grass_bake, `GrassTracer` against the tile repeated to infinity) -> `GrassRaycast` saved as `resources/grass_raycast_<kind>.bin` -> `makeGrassTextures` / `makeGrassColour` (grass_textures) -> uploaded by `pass:grass`. `TerrainPass` reuses the baker for the ground relief (logic/terrain/ground_relief). `GrassTopField` (grass_species, with `GrassHeightField` of grass_height) is baked per chunk by `GrassPass::update` into the height maps the shell reads; `bakeSpeciesNoise` is the species texture. `lookupGrass`, `grassSpeciesAt`, `grassSeeThrough` mirror grass.frag.glsl for tests (GRASS.* in tests/unit/grass.cpp, tests/unit/grass_textures.cpp) and `tools/raycast`. Its parameter structs (`GrassSpeciesParams`, `GrassHeightParams`) are fields of `RenderSettings::Grass`; it defines no component or context variable.",
+  "files": [
+    {
+      "file": "grass_bake.cpp",
+      "role": "GrassTracer (grid-accelerated ray/triangle tests), bakeGrass/bakeGrassModel (oblique rays at 4 elevations + top rays, height/normal/id/colour), keys, save/load, mip chains, CPU lookup mirror (lookupGrass, samplers, encoders), grassSeeThrough"
+    },
+    {
+      "file": "grass_bake.h",
+      "role": "GrassTracer, GrassBakeParams (192², 72/56/48/28 azimuths), GrassRaycast layout, GrassLookup and declarations"
+    },
+    {
+      "file": "grass_height.cpp",
+      "role": "GrassHeightField: FastNoise2 octaves of the meadow height, per-chunk 65² bake, sampleGrassHeightMap"
+    },
+    {
+      "file": "grass_height.h",
+      "role": "GrassHeightParams, grass_height:: constants, GrassHeightField declaration"
+    },
+    {
+      "file": "grass_model.cpp",
+      "role": "generateGrassTile for the ten GrassKinds (ribbons, tubes, spindles, leaflets), plant ids by best-candidate order, part colours; kind table and names"
+    },
+    {
+      "file": "grass_model.h",
+      "role": "GrassKind, GrassPart, GrassKindInfo, GrassModel, GrassModelParams"
+    },
+    {
+      "file": "grass_species.cpp",
+      "role": "bakeSpeciesNoise, grassSpeciesAt (the four best kinds, keep, tall, canopy, fade, stunted), GrassTopField bake/sample, keys"
+    },
+    {
+      "file": "grass_species.h",
+      "role": "GrassSpeciesParams, grass_species:: constants (mirrored in grass.frag.glsl), GrassSpecies, GrassTopParams, GrassTopField"
+    },
+    {
+      "file": "grass_textures.cpp",
+      "role": "BC4/BC1 encode/decode, makeGrassTextures (height, normal, id split, mips, blocks), makeGrassColour, compressedGrassRaycast"
+    },
+    {
+      "file": "grass_textures.h",
+      "role": "GrassTexture, GrassTextures and declarations"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "TerrainUsers",
+  "kind": "context",
+  "header": "src/physics/terrain_colliders.h:30",
+  "registered_as": "",
+  "summary": "Jolt bodies that are not RigidBody components (a ragdoll's segments) but need the terrain under them; read by WorldTerrain.",
+  "description": "World context variable; WorldTerrain builds one box around all of them.",
+  "fields": [
+    {
+      "name": "bodies",
+      "type": "std::vector<JPH::BodyID>",
+      "default": "empty",
+      "description": "segment bodies"
+    }
+  ],
+  "lifecycle": "Set (`insert_or_assign`) by the humanbot and animal ragdoll factories when the world has `std::shared_ptr<TerrainColliders>`.",
+  "other_accessors": [
+    {
+      "where": "src/logic/agents/humanbot.cpp:513",
+      "access": "write",
+      "notes": ""
+    },
+    {
+      "where": "src/logic/animals/animal_agent.cpp:655",
+      "access": "write",
+      "notes": ""
+    }
+  ]
+}

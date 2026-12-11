@@ -1,0 +1,29 @@
+{
+  "name": "ChunkVolume",
+  "kind": "component",
+  "header": "src/logic/terrain/chunk.h:50",
+  "registered_as": "",
+  "summary": "Density samples of a chunk that crosses the surface.",
+  "description": "67^3 floats (`chunk::num_values`, one sample of border on each side), `[x][z][y]` layout (`chunk::index`), > 0 is solid. Input of the GPU marching cubes, the terrain colliders, the forests and scattered plants, the probes.",
+  "fields": [
+    {
+      "name": "values",
+      "type": "std::vector<float>",
+      "default": "empty",
+      "description": "densities"
+    }
+  ],
+  "lifecycle": "Emplaced by `ChunkGenerator` when a job finishes with a surface; destroyed with the chunk.",
+  "other_accessors": [
+    {
+      "where": "src/physics/terrain_colliders.cpp:70",
+      "access": "read",
+      "notes": "copied into collider cells"
+    },
+    {
+      "where": "src/renderer/lighting/probe_volume.cpp:244",
+      "access": "read",
+      "notes": "probes near the ground"
+    }
+  ]
+}

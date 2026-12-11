@@ -1,0 +1,35 @@
+{
+  "name": "ForestField",
+  "kind": "context",
+  "header": "src/logic/vegetation/forest.h:35",
+  "registered_as": "",
+  "summary": "Where the forests are: cover 0..1 and kind of forest (stand) over the world, from patch noise and the land's slope.",
+  "description": "Held as `std::shared_ptr<ForestField>`. Defined on 8 m lattice nodes anchored to the world, bilinear between them; thread safe. `nodes(start, count, cover, stand)`, `cover(x, z)`, `stand(x, z)`, `landSlope(x, z)`; `params` (ForestParams: seed 1, patch_size 320, coverage 0.5, edge 0.1, max_slope 24, slope_fade 9, slope_reach 48, stand_size 130).",
+  "fields": [
+    {
+      "name": "node",
+      "type": "static constexpr float",
+      "default": "8",
+      "description": "metres between lattice nodes"
+    },
+    {
+      "name": "params",
+      "type": "const ForestParams",
+      "default": "",
+      "description": "parameters of the definition (with the system's overrides)"
+    }
+  ],
+  "lifecycle": "Set by `Forest` init.",
+  "other_accessors": [
+    {
+      "where": "src/view/camera_walk.cpp:126",
+      "access": "read",
+      "notes": "routes through open land and forest"
+    },
+    {
+      "where": "src/logic/animals/herd.cpp:191",
+      "access": "read",
+      "notes": "herds"
+    }
+  ]
+}

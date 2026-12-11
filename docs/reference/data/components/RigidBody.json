@@ -1,0 +1,100 @@
+{
+  "name": "RigidBody",
+  "kind": "component",
+  "header": "src/logic/components/rigid_body.h:15",
+  "registered_as": "RigidBody",
+  "summary": "A Jolt body for the entity: shape, motion type and material; the Jolt body id once created.",
+  "description": "Needs a `Transform`. `RigidBodySys` (\"RigidBody\") creates the body on its next tick; destroying the entity or removing the component removes the body. Dynamic: simulated, the Transform is written back (with a `PhysicsPose`). Kinematic: follows the Transform written by gameplay code (VR hands), pushes dynamic bodies. Static: never moves. Fields are only read when the body is made. Dynamic bodies get LinearCast motion quality and enhanced internal edge removal. Scene JSON: `motion` (static|dynamic|kinematic), `shape` (box|sphere|capsule) and the fields below.",
+  "fields": [
+    {
+      "name": "motion",
+      "type": "RigidBody::Motion",
+      "default": "Dynamic",
+      "description": "Static, Dynamic or Kinematic"
+    },
+    {
+      "name": "shape",
+      "type": "RigidBody::Shape",
+      "default": "Box",
+      "description": "Box, Sphere or Capsule"
+    },
+    {
+      "name": "half_extent",
+      "type": "glm::vec3",
+      "default": "(0.5, 0.5, 0.5)",
+      "description": "metres, scale included. Sphere radius = x; capsule radius = x, half height of the cylinder = y (local Y)"
+    },
+    {
+      "name": "offset",
+      "type": "glm::vec3",
+      "default": "(0, 0, 0)",
+      "description": "shape centre relative to the Transform position, local space"
+    },
+    {
+      "name": "friction",
+      "type": "float",
+      "default": "0.6",
+      "description": "Jolt friction"
+    },
+    {
+      "name": "restitution",
+      "type": "float",
+      "default": "0.1",
+      "description": "Jolt restitution"
+    },
+    {
+      "name": "angular_damping",
+      "type": "float",
+      "default": "0.05",
+      "description": "Jolt's default"
+    },
+    {
+      "name": "mass",
+      "type": "float",
+      "default": "0",
+      "description": "kg, inertia scaled to it (dynamic only); 0: Jolt's density of 1000 kg/m3"
+    },
+    {
+      "name": "lock_rotation",
+      "type": "bool",
+      "default": "false",
+      "description": "dynamic body translates only (player bodies)"
+    },
+    {
+      "name": "initial_velocity",
+      "type": "glm::vec3",
+      "default": "(0, 0, 0)",
+      "description": "m/s at creation (dynamic only)"
+    },
+    {
+      "name": "initial_angular_velocity",
+      "type": "glm::vec3",
+      "default": "(0, 0, 0)",
+      "description": "rad/s at creation (dynamic only)"
+    },
+    {
+      "name": "body",
+      "type": "uint32_t",
+      "default": "0xffffffff",
+      "description": "JPH::BodyID index and sequence number, written by RigidBodySys; `created()` when valid"
+    }
+  ],
+  "lifecycle": "Added by scenes, prefabs, BoxDrop, BoxThrower, PlayerSpawn, agents; removed by RigidBodySys when Jolt refuses it; removing it or destroying the entity removes the Jolt body (RigidBodySys on_destroy).",
+  "other_accessors": [
+    {
+      "where": "src/scene/system_registry.cpp:60",
+      "access": "readwrite",
+      "notes": "JSON emplace and save"
+    },
+    {
+      "where": "src/scene/world.cpp:181",
+      "access": "read",
+      "notes": "`World::hash`: poses of every created body (determinism tests)"
+    },
+    {
+      "where": "src/scene/probe.cpp:32",
+      "access": "read",
+      "notes": "behaviour probe of RigidBody entities"
+    }
+  ]
+}

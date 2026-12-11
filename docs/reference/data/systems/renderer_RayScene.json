@@ -1,0 +1,248 @@
+{
+  "name": "renderer:RayScene",
+  "kind": "renderer",
+  "class": "RayScene",
+  "sources": [
+    "src/renderer/lighting/ray_scene.h:41",
+    "src/renderer/lighting/ray_scene.cpp:39",
+    "src/renderer/lighting/ray_scene.cpp:219",
+    "src/renderer/lighting/ray_scene.cpp:476",
+    "src/renderer/lighting/ray_scene.cpp:642"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "With ray tracing only: builds the bottom-level acceleration structures (chunks, pass meshes, animals, the unit box of far plants) and every frame the top-level structure and geometry table the shaders trace.",
+  "functionality": "Exists only when `ctx.device.ray.enabled()` (src/renderer/renderer.cpp:67).\n\n**Construction** (src/renderer/lighting/ray_scene.cpp:39): storages `ChunkLit`, `ChunkTriangles`, `PlantInRays`, `PlantRayTransforms`; connects `on_destroy<ChunkTriangles>` to `onChunkGone` (retires the chunk's structure and frees its geometry entry); emplaces `LightingStats`, `RayMeshes` and `RayBake`; adds geometry entry 0 (terrain) and a top level of 4096 instances (`ctx.tlas`).\n\n**update()** (line 642, main thread, after the pass updates and `PlantVolumes::prepare`): retires structures older than NUM_FRAMES + 1 frames, records into the frame's compute command buffer (GPU zone `Ray scene`) after a full barrier:\n- `updateChunks` (line 219): removes `ChunkLit` from chunks that lost `ChunkTriangles` (remeshed). Chunks with `ChunkC`, `ChunkGPU`, `ChunkTriangles` (matching slot) and no `ChunkLit`/`ChunkDestroying` are built nearest to the `Camera` first, at most `RenderSettings::streaming.ray_chunks` a frame (8 without settings), straight from the slot's vertex buffer (non-indexed, stride 32); empty chunks just get `ChunkLit`. Writes `LightingStats::chunks_lit` and `chunks_pending` (ChunkReady without ChunkLit).\n- `updateMeshes` (line 292): a structure for each new `RayMeshes` mesh (parts opaque or alpha-tested with no-duplicate any-hit), its entries in the geometry table; `ctx.ray_textures` = `RayMeshes::textures`; the unit AABB box once; a table entry per `RayBox`. `LightingStats::structures_pending` = meshes waiting for scratch memory.\n- `updateAnimals` (line 394): from `RayAnimals`, a structure per new animal, a refit for known ones (rebuilt after ~240 frames), released when no longer listed.\n- builds are flushed with a shared scratch buffer (32 MB first).\n- `gatherInstances` (line 476): chunks (mask Terrain); plants (`Transform` + `Plant`): each gets `PlantRayTransforms` once (rows of its matrix); within `lighting[].plant_geometry_range` of a viewer (camera, running headset via `VRRig`; leaving at 1.15x) a plant gets `PlantInRays` and its species mesh instance (mask Plants), farther its species box over its bounds when baked and `far_plants_in_rays` (mask Volumes); `LightingStats::plants_near/plants_far`; animals (Dynamic); the `RayBake` mesh at its origin (mask Bake, sets `placed`); models (`Transform` + `ModelRenderable` -> `ModelC::ray_mesh`), Dynamic when the entity has a non-static `RigidBody`, else Static.\n- `buildTop` (line 590): copies instances to this compute ring slot's buffer, grows the top level when needed, builds it, barrier, `LightingStats::instances`.",
+  "lifecycle": {
+    "construct": "Storages, on_destroy<ChunkTriangles> signal, emplaces LightingStats, RayMeshes, RayBake, top level (src/renderer/lighting/ray_scene.cpp:39).",
+    "update": "Main thread, records into the compute command buffer of the frame (line 642).",
+    "destroy": "Disconnects the signal, waits idle, destroys structures, clears PlantInRays, PlantRayTransforms, ChunkLit, erases RayBake and RayMeshes (line 671). LightingStats stays."
+  },
+  "expected_behavior": [
+    "Absent without ray tracing: no LightingStats, RayMeshes, RayBake, ChunkLit, PlantInRays.",
+    "A chunk is in the rays (ChunkLit) only after its triangle count came back from the GPU (ChunkTriangles, a few frames after meshing).",
+    "LightingStats::settled() is false while chunks, meshes, plant volumes or probes are pending; captures wait for it.",
+    "Plants do not move: their instance transforms are computed once (PlantRayTransforms).",
+    "Moving models (non-static RigidBody) are masked Dynamic and left out of the probe rays."
+  ],
+  "ordering": "After every pass update (their RayMeshes/RayAnimals additions are built the same frame) and after PlantVolumes::prepare (RayBake request); before ProbeVolume::update and PlantVolumes::update which trace the scene it builds. Needs ChunkTriangles from the `Terrain` system.",
+  "components": [
+    {
+      "name": "ChunkC",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "chunk centre for the build order"
+    },
+    {
+      "name": "ChunkGPU",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "slot; must match ChunkTriangles::slot"
+    },
+    {
+      "name": "ChunkTriangles",
+      "access": "read",
+      "ops": [
+        "view",
+        "get",
+        "all_of",
+        "on_destroy"
+      ],
+      "notes": "triangle count and slot of the counted mesh; its destruction retires the chunk's structure"
+    },
+    {
+      "name": "ChunkReady",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "pending count (LightingStats::chunks_pending)"
+    },
+    {
+      "name": "ChunkDestroying",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "exclude filter"
+    },
+    {
+      "name": "ChunkLit",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "emplace",
+        "remove",
+        "erase"
+      ],
+      "notes": "marks chunks whose structure is in the scene; removed when stale; cleared at destruction"
+    },
+    {
+      "name": "Plant",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "species of each plant"
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "plant and model matrices"
+    },
+    {
+      "name": "PlantRayTransforms",
+      "access": "readwrite",
+      "ops": [
+        "view",
+        "emplace",
+        "erase"
+      ],
+      "notes": "instance rows of each plant, computed once; box rows recomputed when the species box changes"
+    },
+    {
+      "name": "PlantInRays",
+      "access": "readwrite",
+      "ops": [
+        "all_of",
+        "emplace",
+        "remove",
+        "erase"
+      ],
+      "notes": "plants within the plant geometry range (hysteresis)"
+    },
+    {
+      "name": "ModelRenderable",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "model entity of an instance"
+    },
+    {
+      "name": "ModelC",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "ray_mesh of the model"
+    },
+    {
+      "name": "RigidBody",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "motion: Static or moving"
+    }
+  ],
+  "context": [
+    {
+      "name": "LightingStats",
+      "access": "write",
+      "ops": [
+        "emplace",
+        "get"
+      ],
+      "notes": "chunks_lit, chunks_pending, structures_pending, plants_near, plants_far, instances"
+    },
+    {
+      "name": "RayMeshes",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get",
+        "erase"
+      ],
+      "notes": "meshes, boxes, textures given by the passes"
+    },
+    {
+      "name": "RayBake",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "find",
+        "erase"
+      ],
+      "notes": "reads mesh/origin, writes placed"
+    },
+    {
+      "name": "RayAnimals",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "animals skinned this frame"
+    },
+    {
+      "name": "RayPlantMeshes",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "mesh and box of each species"
+    },
+    {
+      "name": "TerrainBuffers",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "vertex buffer of each slot"
+    },
+    {
+      "name": "RenderSettings",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "streaming.ray_chunks, lighting[].plant_geometry_range, far_plants_in_rays"
+    },
+    {
+      "name": "Camera",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "build order and desktop viewer"
+    },
+    {
+      "name": "VRInput",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "headset viewer"
+    },
+    {
+      "name": "VRRig",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "headset viewer placement"
+    }
+  ],
+  "side_effects": [
+    "GPU acceleration structure builds and refits recorded in the compute command buffer each frame",
+    "GPU memory allocations (scratch, structures, geometry table, instance buffers)",
+    "Entt signal on ChunkTriangles destruction"
+  ],
+  "tests": [
+    "LIGHT.* tests/unit/lighting.cpp",
+    "captures tests/capture/lighting*.capture.json"
+  ],
+  "docs": [
+    "docs/lighting.md",
+    "docs/lighting/built.md"
+  ]
+}

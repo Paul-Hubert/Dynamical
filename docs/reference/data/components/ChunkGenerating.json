@@ -1,0 +1,11 @@
+{
+  "name": "ChunkGenerating",
+  "kind": "tag",
+  "header": "src/logic/terrain/chunk.h:62",
+  "registered_as": "",
+  "summary": "The chunk's densities are being computed on a worker thread.",
+  "description": "While present the chunk is not destroyed by `Terrain` even if tagged `ChunkDestroying`.",
+  "fields": [],
+  "lifecycle": "Added by `ChunkGenerator` when it starts a job, removed when it collects it.",
+  "other_accessors": []
+}

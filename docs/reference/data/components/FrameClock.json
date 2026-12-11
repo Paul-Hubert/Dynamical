@@ -1,0 +1,41 @@
+{
+  "name": "FrameClock",
+  "kind": "context",
+  "header": "src/logic/components/frame_clock.h:10",
+  "registered_as": "",
+  "summary": "Frame time of the main loop, written before the systems tick.",
+  "description": "With `RunArgs::fixed_frame_dt` the dt is fixed and `time = frame * dt`: nothing reads the wall clock (captures, probes).",
+  "fields": [
+    {
+      "name": "dt",
+      "type": "double",
+      "default": "0",
+      "description": "seconds of this frame"
+    },
+    {
+      "name": "time",
+      "type": "double",
+      "default": "0",
+      "description": "seconds since start"
+    },
+    {
+      "name": "frame",
+      "type": "uint64_t",
+      "default": "0",
+      "description": "1 for the first frame"
+    }
+  ],
+  "lifecycle": "Emplaced in `Game::Game` (`src/view/game.cpp:94`), written by the main loop every frame.",
+  "other_accessors": [
+    {
+      "where": "src/view/game.cpp:183",
+      "access": "write",
+      "notes": "every frame"
+    },
+    {
+      "where": "src/renderer/renderer.cpp:150",
+      "access": "read",
+      "notes": "shader time in deterministic runs"
+    }
+  ]
+}

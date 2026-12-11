@@ -1,0 +1,111 @@
+{
+  "name": "Settings",
+  "kind": "context",
+  "header": "src/logic/settings/settings.h:14",
+  "registered_as": "",
+  "summary": "dynamical's settings, saved to ./config.7.json (Cereal JSON) and overridable with key=value arguments.",
+  "description": "Constructed from argc/argv: loads the config file (and writes it back), then applies the arguments. `grass_kind` and `ground_relief` are not saved. Only exists in `dynamical` (not in tests or dynamical_train).",
+  "fields": [
+    {
+      "name": "window_width",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "window_height",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "fullscreen",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "fps_max",
+      "type": "int",
+      "default": "60",
+      "description": ""
+    },
+    {
+      "name": "username",
+      "type": "std::string",
+      "default": "\"John Doe\"",
+      "description": ""
+    },
+    {
+      "name": "server_side",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "client_side",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "vr_mode",
+      "type": "int",
+      "default": "1",
+      "description": "0 desktop only, 1 VR alongside when a headset is found"
+    },
+    {
+      "name": "spectator_mode",
+      "type": "int",
+      "default": "2",
+      "description": ""
+    },
+    {
+      "name": "view_distance",
+      "type": "int",
+      "default": "768",
+      "description": "units: chunks are loaded within (ChunkManager); also set by the graphics level"
+    },
+    {
+      "name": "graphics",
+      "type": "std::string",
+      "default": "\"high\"",
+      "description": "level of resources/graphics.json"
+    },
+    {
+      "name": "grass_kind",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "one grass kind everywhere (not saved)"
+    },
+    {
+      "name": "ground_relief",
+      "type": "float",
+      "default": "1",
+      "description": "times the relief depth (not saved)"
+    }
+  ],
+  "lifecycle": "Emplaced first in `Game::Game` (`src/view/game.cpp:37`); adjusted there for deterministic runs and the graphics level.",
+  "other_accessors": [
+    {
+      "where": "src/view/game.cpp:58",
+      "access": "write",
+      "notes": "capture window size, graphics level view distance"
+    },
+    {
+      "where": "src/renderer/context/windu.cpp:22",
+      "access": "read",
+      "notes": "window"
+    },
+    {
+      "where": "src/renderer/context/vr_context.cpp:35",
+      "access": "read",
+      "notes": "vr_mode"
+    },
+    {
+      "where": "src/renderer/passes/terrain_pass.cpp:343",
+      "access": "read",
+      "notes": "ground_relief"
+    }
+  ]
+}

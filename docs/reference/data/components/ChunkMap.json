@@ -1,0 +1,24 @@
+{
+  "name": "ChunkMap",
+  "kind": "context",
+  "header": "src/logic/terrain/chunk.h:74",
+  "registered_as": "",
+  "summary": "Chunk coordinates to chunk entity, for the chunks currently loaded.",
+  "description": "`get(pos)` returns `entt::null` for a missing chunk. Chunks marked `ChunkDestroying` are no longer in it.",
+  "fields": [
+    {
+      "name": "chunks",
+      "type": "std::unordered_map<glm::ivec3, entt::entity, IVec3Hash>",
+      "default": "empty",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced by `ChunkManager` preinit, maintained by it.",
+  "other_accessors": [
+    {
+      "where": "src/physics/terrain_colliders.cpp:63",
+      "access": "read",
+      "notes": "find the loaded chunk of a collider cell"
+    }
+  ]
+}

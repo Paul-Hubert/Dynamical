@@ -1,0 +1,18 @@
+{
+  "name": "RayAnimals",
+  "kind": "context",
+  "header": "src/renderer/lighting/ray_meshes.h:116",
+  "registered_as": "",
+  "summary": "Context variable (ray tracing): the animals casting shadows this frame, their skinned positions in a GPU buffer.",
+  "description": "RayScene builds a structure per listed entity, refits it while it stays listed, and releases it when it is not.",
+  "fields": [
+    {
+      "name": "animals",
+      "type": "std::vector<Animal>",
+      "default": "{}",
+      "description": "entity, vertices (buffer, 4 floats a vertex), first_vertex, vertex_count, indices (shadow level, relative to its first vertex), index_count, matrix (model to world), color (default 0.3)"
+    }
+  ],
+  "lifecycle": "Emplaced by pass:animals' constructor with ray tracing, rewritten in every AnimalPass::update, erased in its destructor.",
+  "other_accessors": []
+}

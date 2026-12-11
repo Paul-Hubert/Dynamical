@@ -1,0 +1,58 @@
+{
+  "name": "renderer:ModelManager",
+  "kind": "renderer",
+  "class": "ModelManager",
+  "sources": [
+    "src/renderer/model/model_manager.h:15",
+    "src/renderer/model/model_manager.cpp:18",
+    "src/renderer/model/model_manager.cpp:37",
+    "src/renderer/model/gltf_loader.cpp:111"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "Context variable that loads glTF files (or code-built meshes) once and hands out the entity holding their ModelC.",
+  "functionality": "Emplaced by the `Renderer` constructor (src/renderer/renderer.cpp:45), erased in `Renderer::finish`.\n\n`load(path)` (src/renderer/model/model_manager.cpp:18): returns the cached entity for the path; otherwise creates an entity and emplaces `ModelC` from `loadGLTF(reg, path)` (src/renderer/model/gltf_loader.cpp:111: tinygltf, default scene flattened with node transforms baked in, POSITION/NORMAL/TEXCOORD_0, base colour factor and texture; buffers created through `Context*` with `rayInputUsage`). On an exception it logs an error and returns `entt::null` (the failed entity created before the throw is left without a component).\n\n`add(key, MeshData)` (line 37): caches a mesh built in code (capsules of WorldView, players) as one white material and one part, computing its bounds.\n\n`get(path)` returns the cached entity or `entt::null`. Instances are other entities with `Transform` + `ModelRenderable { model = that entity }`; `pass:model` gives the ModelC its material sets and ray mesh.",
+  "lifecycle": {
+    "construct": "Emplaced by Renderer's constructor.",
+    "load": "On demand from systems and views (BaseScene, Spawn, VRControl, WorldView, SphereView, GaitView, AnimalView, PlayerInput).",
+    "finish": "Renderer::finish clears every ModelC and erases the ModelManager."
+  },
+  "expected_behavior": [
+    "A path is loaded at most once; repeated loads return the same entity.",
+    "An unreadable file returns entt::null and logs an error.",
+    "Only valid while the renderer exists (headless worlds have no ModelManager)."
+  ],
+  "ordering": "Available to every system of a rendered scene (the Renderer is made first).",
+  "components": [
+    {
+      "name": "ModelC",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace"
+      ],
+      "notes": "one entity per loaded file or code mesh"
+    }
+  ],
+  "context": [
+    {
+      "name": "Context*",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "transfer queue for the buffer/texture uploads (add, loadGLTF)"
+    }
+  ],
+  "side_effects": [
+    "Reads glTF/glb files and their images",
+    "Creates entities",
+    "GPU uploads",
+    "Logs load errors"
+  ],
+  "tests": [
+    "tests/unit/base_scene.cpp"
+  ],
+  "docs": []
+}

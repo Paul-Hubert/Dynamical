@@ -1,0 +1,27 @@
+{
+  "path": "src/renderer/terrain",
+  "summary": "Terrain on the GPU: the `Terrain` system (TerrainSys) that turns chunk densities into meshes with the marching cubes compute shader and manages mesh slots, the soil maps of the chunks, and the chunk->layer tables shared with the grass height maps.",
+  "details": "`TerrainSys` (registered system `Terrain`, post tick; terrain_sys.cpp) uploads `ChunkVolume` densities of `ChunkMeshPending` chunks nearest the Camera (8 a frame) to a staging ring, records marching cubes into the compute command buffer, emplaces `ChunkGPU` + `ChunkReady`, removes `ChunkMeshPending`/`ChunkTriangles`, reads back triangle counts into `ChunkTriangles` with ray tracing, destroys `ChunkDestroying` chunks and frees their slots NUM_FRAMES + 1 frames later; it publishes `TerrainBuffers`. `SoilMaps` (renderer helper) bakes a soil map per ready chunk into a layer tracked by `ChunkLayers` and publishes `SoilLayers`; `GrassPass` uses another `ChunkLayers` for its height maps. Note: the `Terrain` system's own reference entry is not part of this folder's pass/renderer entries.",
+  "files": [
+    {
+      "file": "chunk_layers.h",
+      "role": "ChunkLayers: per TerrainSys slot which layer of a 2D array holds a chunk's map; bakes new chunks, a few stale ones a frame, retires layers for NUM_FRAMES + 1 frames"
+    },
+    {
+      "file": "soil_maps.cpp",
+      "role": "SoilMaps: soil-map array image, per-chunk bake of SoilField and upload"
+    },
+    {
+      "file": "soil_maps.h",
+      "role": "SoilLayers context variable and SoilMaps declaration"
+    },
+    {
+      "file": "terrain_sys.cpp",
+      "role": "TerrainSys (`Terrain` system): marching cubes pipeline, slots, staging, dispatch per chunk, triangle count readback, chunk destruction"
+    },
+    {
+      "file": "terrain_sys.h",
+      "role": "TerrainVertex, ChunkGPU, ChunkReady, ChunkTriangles, TerrainBuffers and TerrainSys declaration (max_slots 2048, max_triangles 32768, 8 a frame)"
+    }
+  ]
+}

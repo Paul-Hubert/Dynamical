@@ -1,0 +1,22 @@
+{
+  "name": "ChunkDestroying",
+  "kind": "tag",
+  "header": "src/logic/terrain/chunk.h:65",
+  "registered_as": "",
+  "summary": "The chunk is out of view distance; destroyed once the GPU and the workers are done with it.",
+  "description": "Systems exclude such chunks from new work.",
+  "fields": [],
+  "lifecycle": "Added by `ChunkManager`; the entity is destroyed by `Terrain` when it has no `ChunkGenerating`.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:243",
+      "access": "read",
+      "notes": "excluded"
+    },
+    {
+      "where": "src/renderer/lighting/probe_volume.cpp:234",
+      "access": "read",
+      "notes": "bricks freed"
+    }
+  ]
+}

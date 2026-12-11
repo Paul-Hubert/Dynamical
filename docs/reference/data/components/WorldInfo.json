@@ -1,0 +1,30 @@
+{
+  "name": "WorldInfo",
+  "kind": "context",
+  "header": "src/scene/world.h:41",
+  "registered_as": "",
+  "summary": "Index, seed and template name of a world.",
+  "description": "",
+  "fields": [
+    {
+      "name": "index",
+      "type": "uint32_t",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "seed",
+      "type": "uint64_t",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "template_name",
+      "type": "std::string",
+      "default": "",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced by `World::World`.",
+  "other_accessors": []
+}

@@ -1,0 +1,100 @@
+{
+  "name": "renderer:Lights",
+  "kind": "renderer",
+  "class": "Lights",
+  "sources": [
+    "src/renderer/lighting/lights.h:41",
+    "src/renderer/lighting/lights.cpp:18",
+    "src/renderer/lighting/lights.cpp:39",
+    "src/renderer/lighting/lights.cpp:98"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "Fills the LightsUBO of the frame (set 0 binding 3): the sun or moon, sky colours, ambient light, the open-sky probe light and the 8 point lights nearest to a viewer.",
+  "functionality": "**Construction** (src/renderer/lighting/lights.cpp:18): emplaces a default `Sky` when no `Sky` system made one (the sun stays where it always was), ensures the `PointLight` storage, and creates one mapped uniform buffer per frame in flight, published in `ctx.lights_buffers` for `writeViewSet`.\n\n**update(frame, time)** (line 39, first thing of `Renderer::render`): `skyLight(Sky)` gives the light direction/radius/colour, zenith, horizon, night, glow, sun and moon discs and ambient terms; `frame` = frames drawn (mod 65536) and seconds. The open-sky light a probe would store (`ProbeLight`) is integrated over 256 Fibonacci directions (sky radiance above the horizon, ambient ground below). Viewers are the `Camera` position and, when `VRInput::session_running`, the head placed by `VRRig`. Every `Transform` + `PointLight` with positive intensity and radius is sorted by distance to the nearest viewer minus its radius; the nearest 8 are written (position + radius, colour x intensity), their count in `ambient_ground.w`.\n\n`lightingView(reg, target)` (line 98) is the helper the targets use for `ViewUBO::lighting`: `RenderSettings::lighting[target]` traced range, sun rays, shadowed torches.",
+  "lifecycle": {
+    "construct": "Emplaces Sky if absent, PointLight storage, per-frame UBOs (src/renderer/lighting/lights.cpp:18).",
+    "update": "Main thread, first update of Renderer::render (line 39).",
+    "destroy": "Clears ctx.lights_buffers."
+  },
+  "expected_behavior": [
+    "A scene without the Sky system still has a Sky context variable (default sun).",
+    "At most 8 point lights, the nearest to any viewer (desktop camera or running headset).",
+    "Lights with intensity <= 0 or radius <= 0 are ignored."
+  ],
+  "ordering": "Updated before every pass update and before the targets write their view sets. Reads the Sky the `Sky` system advanced during the tick and PointLights moved by `Torch`.",
+  "components": [
+    {
+      "name": "PointLight",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "colour, intensity, radius"
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "position of the point light"
+    }
+  ],
+  "context": [
+    {
+      "name": "Sky",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace",
+        "get"
+      ],
+      "notes": "emplaced when absent (constructor); read every frame through skyLight()"
+    },
+    {
+      "name": "Camera",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "desktop viewer position"
+    },
+    {
+      "name": "VRInput",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "session_running, head pose"
+    },
+    {
+      "name": "VRRig",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "headset viewer placement"
+    },
+    {
+      "name": "RenderSettings",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "lightingView(): lighting[target] tier"
+    }
+  ],
+  "side_effects": [
+    "Writes a host-visible uniform buffer each frame"
+  ],
+  "tests": [
+    "LIGHT.* tests/unit/lighting.cpp",
+    "captures tests/capture/lighting*.capture.json"
+  ],
+  "docs": [
+    "docs/lighting.md",
+    "docs/lighting/built.md"
+  ]
+}

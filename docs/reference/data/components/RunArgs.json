@@ -1,0 +1,155 @@
+{
+  "name": "RunArgs",
+  "kind": "context",
+  "header": "src/scene/run_args.h:13",
+  "registered_as": "",
+  "summary": "Process arguments (scene, mode, capture, probe...) parsed from key=value pairs.",
+  "description": "`deterministic()` = `fixed_frame_dt > 0` (captures and probes): fixed frame clock, synchronous terrain generation and planting, no collider prefetch, stopped sun.",
+  "fields": [
+    {
+      "name": "scene",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": ""
+    },
+    {
+      "name": "vars",
+      "type": "std::vector<std::pair<std::string, std::string>>",
+      "default": "",
+      "description": "var.<name>=<value>"
+    },
+    {
+      "name": "mode",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": ""
+    },
+    {
+      "name": "threads",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "ticks",
+      "type": "int64_t",
+      "default": "0",
+      "description": "exit after n frames"
+    },
+    {
+      "name": "episodes",
+      "type": "int",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "seed",
+      "type": "int64_t",
+      "default": "0",
+      "description": "worlds' base seed"
+    },
+    {
+      "name": "profile",
+      "type": "bool",
+      "default": "false",
+      "description": "start Tracy"
+    },
+    {
+      "name": "capture",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "capture script"
+    },
+    {
+      "name": "capture_dir",
+      "type": "std::string",
+      "default": "\"captures\"",
+      "description": ""
+    },
+    {
+      "name": "fixed_frame_dt",
+      "type": "double",
+      "default": "0",
+      "description": "> 0: fixed frame clock"
+    },
+    {
+      "name": "window_hidden",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "exit_after_capture",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "gpu_times",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "capture_window",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "ray_tracing",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "lighting",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "tier of both targets"
+    },
+    {
+      "name": "probe_rays",
+      "type": "int",
+      "default": "-1",
+      "description": ""
+    },
+    {
+      "name": "far_plants",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": ""
+    },
+    {
+      "name": "probe",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "probe csv"
+    },
+    {
+      "name": "probe_entities",
+      "type": "std::string",
+      "default": "\"RigidBody\"",
+      "description": ""
+    },
+    {
+      "name": "probe_every",
+      "type": "int",
+      "default": "60",
+      "description": ""
+    }
+  ],
+  "lifecycle": "Emplaced in `Game::Game` (`src/view/game.cpp:52`).",
+  "other_accessors": [
+    {
+      "where": "src/renderer/renderer.cpp:51",
+      "access": "read",
+      "notes": "lighting overrides"
+    },
+    {
+      "where": "src/renderer/context/swapchain.cpp:35",
+      "access": "read",
+      "notes": ""
+    }
+  ]
+}

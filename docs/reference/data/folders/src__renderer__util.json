@@ -1,0 +1,55 @@
+{
+  "path": "src/renderer/util",
+  "summary": "Vulkan/OpenXR helpers with no registry access: graphics pipeline creation, shader loading, texture decoding and upload, VMA buffer/image RAII wrappers, error checks.",
+  "details": "`createGraphicsPipeline(GraphicsPipelineDesc)` is used by every pass; `sceneFragmentShader(ctx, name)` picks the plain or ray-traced SPIR-V of a scene fragment shader; `loadShader` reads `./resources/shaders/*.spv`. Textures: `decodeTextureMips` (stb, mips, alpha-coverage preserving), `uploadTexture`, `uploadTextureArray`, `loadTextureArray`, `makeSolidTexture`.",
+  "files": [
+    {
+      "file": "pipeline.cpp",
+      "role": "loadShader, createGraphicsPipeline, sceneFragmentShader"
+    },
+    {
+      "file": "pipeline.h",
+      "role": "GraphicsPipelineDesc (shaders, specialization, vertex input, cull, depth, stencil, blending, attachments)"
+    },
+    {
+      "file": "texture.cpp",
+      "role": "image decoding with mip chains, texture and texture-array upload, solid textures"
+    },
+    {
+      "file": "texture.h",
+      "role": "TexturePixels and texture helper declarations"
+    },
+    {
+      "file": "vk.h",
+      "role": "Vulkan-Hpp include with the dynamic dispatch loader (VULKAN_HPP_DISPATCH_LOADER_DYNAMIC)"
+    },
+    {
+      "file": "vk_util.cpp",
+      "role": "layer/extension checks, debug messenger callback, vkCheckResult"
+    },
+    {
+      "file": "vk_util.h",
+      "role": "declarations of vk_util.cpp"
+    },
+    {
+      "file": "vma.cpp",
+      "role": "VulkanMemoryAllocator implementation unit (VMA_IMPLEMENTATION)"
+    },
+    {
+      "file": "vmapp.cpp",
+      "role": "VmaBuffer / VmaImage implementation"
+    },
+    {
+      "file": "vmapp.h",
+      "role": "VmaBuffer and VmaImage RAII wrappers"
+    },
+    {
+      "file": "xr.h",
+      "role": "OpenXR includes and helpers (xrCheckResult, layer/extension checks, splitExtensionString)"
+    },
+    {
+      "file": "xr_util.cpp",
+      "role": "implementation of xr.h helpers"
+    }
+  ]
+}

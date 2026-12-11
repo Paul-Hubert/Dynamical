@@ -1,0 +1,24 @@
+{
+  "name": "VegetationPreload",
+  "kind": "context",
+  "header": "src/logic/vegetation/vegetation.h:102",
+  "registered_as": "",
+  "summary": "Species the vegetation pass loads before any plant uses them.",
+  "description": "",
+  "fields": [
+    {
+      "name": "species",
+      "type": "std::vector<uint32_t>",
+      "default": "empty",
+      "description": "library indices, sorted"
+    }
+  ],
+  "lifecycle": "Set by `Forest` init.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/passes/vegetation_pass.cpp:352",
+      "access": "read",
+      "notes": ""
+    }
+  ]
+}

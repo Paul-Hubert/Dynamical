@@ -1,0 +1,74 @@
+{
+  "name": "TerrainGenerator",
+  "kind": "context",
+  "header": "src/logic/terrain/terrain_generator.h:14",
+  "registered_as": "",
+  "summary": "Density function of the marching cubes world: a FastNoise2 heightfield plus 3D noise for overhangs.",
+  "description": "Held as `std::shared_ptr<TerrainGenerator>`. Density = `base_level + height_amplitude * fbm2d(x, z) - y + overhang_amplitude * fbm3d(x, y, z)`. `generate(pos, values, mean)` fills a chunk (false without a surface), `sample(start, count, values)` any box of the sample grid (identical values to chunks), `surfaceHeight(x, z)` / `surfaceHeights` the heightfield part. Thread safe.",
+  "fields": [
+    {
+      "name": "seed",
+      "type": "int",
+      "default": "1337",
+      "description": ""
+    },
+    {
+      "name": "base_level",
+      "type": "float",
+      "default": "60",
+      "description": "metres"
+    },
+    {
+      "name": "height_amplitude",
+      "type": "float",
+      "default": "90",
+      "description": "metres"
+    },
+    {
+      "name": "height_frequency",
+      "type": "float",
+      "default": "1/700",
+      "description": "per metre"
+    },
+    {
+      "name": "overhang_amplitude",
+      "type": "float",
+      "default": "14",
+      "description": "metres"
+    },
+    {
+      "name": "overhang_frequency",
+      "type": "float",
+      "default": "1/90",
+      "description": "per metre"
+    }
+  ],
+  "lifecycle": "Emplaced by `ChunkGenerator` (host, seed 1337), `WorldTerrain` (worlds, its seed) or ground fields; EnTT keeps the first.",
+  "other_accessors": [
+    {
+      "where": "src/view/systems/player_control.cpp:28",
+      "access": "read",
+      "notes": "spawn height"
+    },
+    {
+      "where": "src/view/camera_walk.cpp:127",
+      "access": "read",
+      "notes": "walk route heights"
+    },
+    {
+      "where": "src/logic/agents/ground_field.cpp:135",
+      "access": "readwrite",
+      "notes": "GroundTerrain field (emplaces one when missing)"
+    },
+    {
+      "where": "src/logic/animals/herd.cpp:187",
+      "access": "read",
+      "notes": "herds on the ground"
+    },
+    {
+      "where": "src/view/capture.cpp:194",
+      "access": "read",
+      "notes": ""
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "name": "renderer:ProbeVolume",
+  "kind": "renderer",
+  "class": "ProbeVolume",
+  "sources": [
+    "src/renderer/lighting/probe_volume.h:31",
+    "src/renderer/lighting/probe_volume.cpp:226",
+    "src/renderer/lighting/probe_volume.cpp:325"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "With ray tracing only: a brick of 65³ irradiance probes per lit chunk (pages of 8 bricks, 8 pages), traced in the compute commands within a ray budget a frame; the ambient light of every scene shader.",
+  "functionality": "**Construction**: an empty 16³ R16 brick index (binding 7), samplers, page/work descriptor layouts, the `probe_update.rt.comp.glsl` pipeline, and per frame in flight a view set (its own `ViewUBO`) and a work list buffer (2^18 probes). Publishes `ctx.probe_index_view`, `probe_light`, `probe_direct` for `writeViewSet` (bindings 8, 9).\n\n**syncBricks(viewer)** (src/renderer/lighting/probe_volume.cpp:226): releases bricks whose chunk is no longer valid, `ChunkLit` + `ChunkVolume`, or is `ChunkDestroying`. Of the chunks with `ChunkC`, `ChunkVolume`, `ChunkLit` (not destroying) without a brick, the nearest to the viewer gets one (evicting the furthest brick when full and clearly further); its probes are classified (`classifyProbes` of logic/lighting/probes.h from `ChunkVolume::values` and the bounds of the `Transform` + `Plant` entities taller than 1.5 m around the chunk, species sizes from `VegetationLibrary`) and the class texture uploaded; the index is re-uploaded on change. Writes `LightingStats::bricks` and `probes_pending`.\n\n**update(time)** (line 325, after `RayScene::update`): the viewer is the `Camera` or the running headset (`VRInput`, `VRRig`). Writes its view UBO (identity matrices, viewer position, `treeShadeView`). Budget = `RenderSettings::probe_rays_per_frame` (default 250000, clamped 0..4M) / `rays_per_probe` (8..256, default 64). `LightingStats::probes_active` and pending. Dispatches into the frame's compute buffer (GPU zone `Probes`): First mode for new bricks; probes within a `Transform` + `PointLight` radius are traced every frame (and 30 frames after); never-swept bricks nearest first; the others by a schedule that favours near bricks (a quarter of their probes a turn); one brick's open air a frame. Trace + Gather blend rays into the stored L1 light (keep 0.85, 0.7 near torches); Fill averages ground probes next to the air.",
+  "lifecycle": {
+    "construct": "Index image, pipeline, per-frame view and work sets; publishes the probe bindings in Context.",
+    "update": "Main thread, after RayScene::update: syncBricks, then compute dispatches within the ray budget (src/renderer/lighting/probe_volume.cpp:325).",
+    "destroy": "Waits idle, clears the Context bindings, destroys views and pipeline."
+  },
+  "expected_behavior": [
+    "Only chunks in the rays (ChunkLit) with a density volume get a brick; at most 64 bricks.",
+    "At most one new brick per frame.",
+    "probe_rays_per_frame = 0 traces nothing (probes keep their first look).",
+    "LightingStats::probes_pending reaches 0 once every brick was swept once and no chunk is waiting for a brick."
+  ],
+  "ordering": "After RayScene::update (traces this frame's top level), before PlantVolumes::update, which binds `viewSet()`.",
+  "components": [
+    {
+      "name": "ChunkC",
+      "access": "read",
+      "ops": [
+        "view",
+        "get"
+      ],
+      "notes": "chunk position and centre"
+    },
+    {
+      "name": "ChunkVolume",
+      "access": "read",
+      "ops": [
+        "view",
+        "get",
+        "all_of"
+      ],
+      "notes": "density samples for classifyProbes"
+    },
+    {
+      "name": "ChunkLit",
+      "access": "read",
+      "ops": [
+        "view",
+        "all_of"
+      ],
+      "notes": "only chunks in the rays get probes"
+    },
+    {
+      "name": "ChunkDestroying",
+      "access": "read",
+      "ops": [
+        "view",
+        "all_of"
+      ],
+      "notes": "exclude / release"
+    },
+    {
+      "name": "Plant",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "plants around the chunk: their air is traced"
+    },
+    {
+      "name": "Transform",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "plant and point light positions"
+    },
+    {
+      "name": "PointLight",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "probes within the radius are traced every frame"
+    }
+  ],
+  "context": [
+    {
+      "name": "LightingStats",
+      "access": "write",
+      "ops": [
+        "get"
+      ],
+      "notes": "bricks, probes_pending, probes_active"
+    },
+    {
+      "name": "RenderSettings",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "rays_per_probe, probe_rays_per_frame, tree_shade (treeShadeView)"
+    },
+    {
+      "name": "VegetationLibrary",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "species height/radius for the plant bounds"
+    },
+    {
+      "name": "Camera",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "viewer"
+    },
+    {
+      "name": "VRInput",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "headset viewer when the session runs"
+    },
+    {
+      "name": "VRRig",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "headset placement"
+    }
+  ],
+  "side_effects": [
+    "Compute dispatches with ray queries every frame",
+    "GPU uploads of brick classes and the index",
+    "GPU memory for up to 8 pages of probe textures"
+  ],
+  "tests": [
+    "LIGHT.* tests/unit/lighting.cpp",
+    "captures tests/capture/lighting*.capture.json"
+  ],
+  "docs": [
+    "docs/lighting.md",
+    "docs/lighting/built.md"
+  ]
+}

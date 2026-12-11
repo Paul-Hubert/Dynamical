@@ -1,0 +1,40 @@
+{
+  "name": "VegetationLibrary",
+  "kind": "context",
+  "header": "src/logic/vegetation/vegetation.h:69",
+  "registered_as": "",
+  "summary": "Index of resources/vegetation (80 SpeedTree species): ids, names, categories, sizes, levels of detail.",
+  "description": "`vegetationLibrary(reg)` loads it from `vegetationDirectory()` (`./resources/vegetation`, else the source tree) on first use, empty with a warning when there is none. `find(id)`, `loadSpecies(i)` (species/<id>.json), `loadGeometry` (species/<id>.bin, 28-byte vertices).",
+  "fields": [
+    {
+      "name": "directory",
+      "type": "std::filesystem::path",
+      "default": "",
+      "description": "library folder"
+    },
+    {
+      "name": "species",
+      "type": "std::vector<VegetationLibrary::Species>",
+      "default": "empty",
+      "description": "id, name, category (ground/shrub/tree), height, radius, triangles, lods"
+    }
+  ],
+  "lifecycle": "Emplaced on first use by Forest, VegetationScatter, VegetationLineup, VegetationPass, herds.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/passes/vegetation_pass.cpp",
+      "access": "read",
+      "notes": "species to load"
+    },
+    {
+      "where": "src/renderer/tree_shade.cpp",
+      "access": "read",
+      "notes": "crown sizes"
+    },
+    {
+      "where": "src/logic/animals/herd.cpp",
+      "access": "read",
+      "notes": "trunks to avoid"
+    }
+  ]
+}

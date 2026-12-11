@@ -1,0 +1,29 @@
+{
+  "name": "ChunkGPU",
+  "kind": "component",
+  "header": "src/renderer/terrain/terrain_sys.h:25",
+  "registered_as": "",
+  "summary": "GPU mesh slot of a chunk (vertex buffer + indirect draw command in TerrainBuffers).",
+  "description": "",
+  "fields": [
+    {
+      "name": "slot",
+      "type": "uint32_t",
+      "default": "",
+      "description": "index into `TerrainBuffers::vertices` and the indirect buffer"
+    }
+  ],
+  "lifecycle": "Set by `Terrain` when the chunk is meshed; cleared in its destructor; destroyed with the chunk.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/terrain/chunk_layers.h:48",
+      "access": "read",
+      "notes": "per-chunk map layers (soil, grass heights)"
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:243",
+      "access": "read",
+      "notes": ""
+    }
+  ]
+}

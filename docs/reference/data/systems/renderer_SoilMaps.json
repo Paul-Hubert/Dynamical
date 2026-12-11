@@ -1,0 +1,89 @@
+{
+  "name": "renderer:SoilMaps",
+  "kind": "renderer",
+  "class": "SoilMaps",
+  "sources": [
+    "src/renderer/terrain/soil_maps.h:32",
+    "src/renderer/terrain/soil_maps.cpp:17",
+    "src/renderer/terrain/soil_maps.cpp:41"
+  ],
+  "scope": "",
+  "needs_renderer": true,
+  "params": [],
+  "summary": "Bakes the soil map (mud, stones, sand, grass height next to patches) of each meshed chunk into a layer of a 2D array image (set 0 binding 2) and publishes the chunk->layer table as the SoilLayers context variable.",
+  "functionality": "**Construction** (src/renderer/terrain/soil_maps.cpp:17): a 67² RGBA8 2D array with min(2048 slots, maxImageArrayLayers) layers, cleared to 0 (no soil), its view and a clamp sampler published in `ctx.soil_view` / `ctx.soil_sampler`; emplaces `SoilLayers { ChunkLayers(layers) }`.\n\n**update()** (line 41, main thread, before the passes): needs `RenderSettings` and `TerrainBuffers` (returns otherwise). Copies `RenderSettings::soil` into `SoilLayers::enabled`; rebuilds the `SoilField` when `soilKey(soil_params)` changes; then `SoilLayers::chunks.update(reg, slots, key, 16, bake)`: every `ChunkGPU` + `ChunkReady` chunk without a map gets a free layer baked with `SoilField::bake(chunk x, z)` and uploaded with `Transfer::updateImage`; after a parameter change at most 16 chunks a frame are rebaked; layers of chunks that left a slot are retired for NUM_FRAMES + 1 frames.",
+  "lifecycle": {
+    "construct": "Image, view, sampler; emplaces SoilLayers (src/renderer/terrain/soil_maps.cpp:17).",
+    "update": "Main thread, after TreeShade and before the pass updates (line 41).",
+    "destroy": "Erases SoilLayers, waits idle, destroys view and sampler (line 66)."
+  },
+  "expected_behavior": [
+    "A chunk has its soil map from the first frame it is drawable (unless the layers ran out): SoilLayers::layer returns -1 before.",
+    "RenderSettings::soil false makes every SoilLayers::layer() return -1 (no patches drawn).",
+    "Changing soil_params rebakes at most 16 maps per frame; chunks keep their old map meanwhile."
+  ],
+  "ordering": "Before `pass:terrain` and `pass:grass` record (they read SoilLayers). Needs TerrainBuffers from the `Terrain` system.",
+  "components": [
+    {
+      "name": "ChunkGPU",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "slot of the chunk (through ChunkLayers::update)"
+    },
+    {
+      "name": "ChunkReady",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "filter: drawable chunks get a map"
+    },
+    {
+      "name": "ChunkC",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "chunk coordinates for the bake"
+    }
+  ],
+  "context": [
+    {
+      "name": "SoilLayers",
+      "access": "readwrite",
+      "ops": [
+        "emplace",
+        "get",
+        "erase"
+      ],
+      "notes": "chunk->layer table and the enabled flag"
+    },
+    {
+      "name": "RenderSettings",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "soil, soil_params"
+    },
+    {
+      "name": "TerrainBuffers",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "number of slots"
+    }
+  ],
+  "side_effects": [
+    "GPU uploads of one 67² layer per baked chunk"
+  ],
+  "tests": [
+    "SOIL.* tests/unit/soil.cpp"
+  ],
+  "docs": [
+    "docs/ground.md"
+  ]
+}

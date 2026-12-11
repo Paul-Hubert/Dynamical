@@ -1,0 +1,51 @@
+{
+  "path": "src/renderer/lighting",
+  "summary": "The lighting on the GPU: the per-frame lights UBO, and with ray tracing the ray scene (acceleration structures), the irradiance probes, the baked plant volumes and the per-pixel sun visibility.",
+  "details": "`Lights` (always) fills set 0 binding 3 from `Sky` and `PointLight`s. With ray tracing `Renderer` also makes `RayScene`, `ProbeVolume` and `PlantVolumes`, and each target a `SunVisibility`. Per frame in `Renderer::render`: passes add meshes (`RayMeshes`, `RayPlantMeshes`, `RayAnimals` in ray_meshes.h) in their update -> `PlantVolumes::prepare` (requests `RayBake`) -> `RayScene::update` (bottom levels for chunks with `ChunkTriangles`, meshes, animals; top level with chunks, plants (`PlantInRays`, `PlantRayTransforms`), animals, bake mesh, models) -> `ProbeVolume::update` (bricks for `ChunkLit` chunks, ray budget) -> `PlantVolumes::update` (bake slices, then `PlantVolumeSet`). `LightingStats` (logic/components) reports progress for the debug menu and captures. Recording: SunVisibility traces sun rays per pixel and composites.",
+  "files": [
+    {
+      "file": "lights.cpp",
+      "role": "Lights: LightsUBO from Sky (skyLight), open-sky probe light, 8 nearest point lights; lightingView()"
+    },
+    {
+      "file": "lights.h",
+      "role": "LightsUBO layout (set 0 binding 3) and Lights declaration"
+    },
+    {
+      "file": "plant_volumes.cpp",
+      "role": "PlantVolumes: per-species 3D volume bake (density, colour, normal) a few slices a frame, mips, RayBox and PlantVolumeSet"
+    },
+    {
+      "file": "plant_volumes.h",
+      "role": "PlantVolumes declaration and limits"
+    },
+    {
+      "file": "probe_volume.cpp",
+      "role": "ProbeVolume: brick allocation per lit chunk, probe classes upload, scheduled trace/gather/fill/open dispatches within the ray budget"
+    },
+    {
+      "file": "probe_volume.h",
+      "role": "ProbeVolume declaration"
+    },
+    {
+      "file": "ray_meshes.h",
+      "role": "RayMesh, RayBox and the context variables RayMeshes, RayBake, RayPlantMeshes, PlantVolumeSet, RayAnimals; tags/components PlantInRays, PlantRayTransforms"
+    },
+    {
+      "file": "ray_scene.cpp",
+      "role": "RayScene: builds/refits bottom levels, geometry table, instance gathering and per-frame top level build"
+    },
+    {
+      "file": "ray_scene.h",
+      "role": "RayScene declaration, Accel, ChunkLit tag, instance masks"
+    },
+    {
+      "file": "sun_visibility.cpp",
+      "role": "SunVisibility: scene images per eye, trace/resolve/composite pipelines and recording"
+    },
+    {
+      "file": "sun_visibility.h",
+      "role": "SunVisibility declaration"
+    }
+  ]
+}

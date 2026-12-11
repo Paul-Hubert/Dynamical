@@ -1,0 +1,22 @@
+{
+  "name": "ChunkReady",
+  "kind": "tag",
+  "header": "src/renderer/terrain/terrain_sys.h:29",
+  "registered_as": "",
+  "summary": "The chunk's mesh was computed in a submitted compute batch: drawable.",
+  "description": "",
+  "fields": [],
+  "lifecycle": "Set by `Terrain`; storage cleared in its destructor.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/terrain/chunk_layers.h:48",
+      "access": "read",
+      "notes": ""
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:286",
+      "access": "read",
+      "notes": "pending chunks"
+    }
+  ]
+}

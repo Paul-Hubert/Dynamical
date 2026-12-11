@@ -1,0 +1,60 @@
+{
+  "name": "PhysicsStats",
+  "kind": "context",
+  "header": "src/logic/components/rigid_body.h:80",
+  "registered_as": "",
+  "summary": "Counters and timings of the host physics for the debug menu.",
+  "description": "Created on demand by `RigidBody`, `TerrainColliders` and `Physics` (`physicsStats(reg)`). Timings are wall clock and reported as 0 in deterministic runs.",
+  "fields": [
+    {
+      "name": "bodies",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "Jolt bodies (Physics)"
+    },
+    {
+      "name": "active_bodies",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "active rigid bodies (Physics)"
+    },
+    {
+      "name": "terrain_cells",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "active terrain collider cells (TerrainColliders)"
+    },
+    {
+      "name": "terrain_triangles",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "triangles of those cells"
+    },
+    {
+      "name": "steps_last_frame",
+      "type": "int",
+      "default": "0",
+      "description": "fixed steps taken this frame"
+    },
+    {
+      "name": "step_ms",
+      "type": "float",
+      "default": "0",
+      "description": "wall time of the steps"
+    },
+    {
+      "name": "colliders_ms",
+      "type": "float",
+      "default": "0",
+      "description": "wall time of the collider update"
+    }
+  ],
+  "lifecycle": "Emplaced by the first host physics system; lives with the registry.",
+  "other_accessors": [
+    {
+      "where": "src/view/systems/debug_menu.cpp:145",
+      "access": "read",
+      "notes": "shown in the debug menu"
+    }
+  ]
+}

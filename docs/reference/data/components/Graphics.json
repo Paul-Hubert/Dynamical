@@ -1,0 +1,35 @@
+{
+  "name": "Graphics",
+  "kind": "context",
+  "header": "src/logic/settings/graphics.h:41",
+  "registered_as": "",
+  "summary": "The levels of resources/graphics.json and the one applied.",
+  "description": "Each `GraphicsPreset`: view distance, ray tracing, lighting per target, probe rays, far plants, textures, relief, grass layers/shadow/see through, LOD bias, normal maps, subsurface, streaming. `applyGraphicsPreset` writes them into `RenderSettings`.",
+  "fields": [
+    {
+      "name": "presets",
+      "type": "std::vector<GraphicsPreset>",
+      "default": "empty",
+      "description": "from cheapest"
+    },
+    {
+      "name": "current",
+      "type": "int",
+      "default": "-1",
+      "description": "-1: the defaults of the code"
+    }
+  ],
+  "lifecycle": "Emplaced in `Game::Game` (`src/view/game.cpp:79`).",
+  "other_accessors": [
+    {
+      "where": "src/renderer/renderer.cpp:48",
+      "access": "read",
+      "notes": "applied to RenderSettings"
+    },
+    {
+      "where": "src/view/systems/debug_menu.cpp:50",
+      "access": "readwrite",
+      "notes": "Graphics list"
+    }
+  ]
+}

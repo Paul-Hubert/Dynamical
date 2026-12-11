@@ -1,0 +1,131 @@
+{
+  "name": "Context",
+  "kind": "context",
+  "header": "src/renderer/context/context.h:25",
+  "registered_as": "",
+  "summary": "The renderer's Vulkan/OpenXR/SDL context, stored in the registry context as a raw pointer `Context*`.",
+  "description": "Stored as `reg.ctx().emplace<Context*>(this)` by its constructor (src/renderer/context/context.cpp:7); the object itself is a member of `Renderer`. Systems that need the GPU (`Terrain`, `ModelManager`, `loadGLTF`, `Input`) fetch `*reg.ctx().get<Context*>()`. It holds, in construction order, `VRContext vr` (OpenXR instance, session, swapchains), `Windu win` (SDL window and surface), `Instance`, `Device device` (+ VMA, `RayContext ray`), `GpuProfile`, `Transfer transfer` (staging uploads, `updateImage`), `Compute compute` (the frame's compute command buffer ring) and `Swapchain swap`, plus the shared descriptor layout of set 0 (`view_layout`) and the handles its owners publish for `writeViewSet`: tree shade view/sampler (binding 1), soil view/sampler (2), lights buffers (3), with ray tracing the TLAS (4), geometry table (5), ray textures (6, up to 512), probe index (7), probe pages (8, 9, up to 16) and plant volumes (10-12, up to 128). `frame_index` is the frame in flight (0..NUM_FRAMES-1).",
+  "fields": [
+    {
+      "name": "vr",
+      "type": "VRContext",
+      "default": "",
+      "description": "OpenXR instance/session/swapchains; enabled() false without a runtime or with vr_mode 0"
+    },
+    {
+      "name": "win",
+      "type": "Windu",
+      "default": "",
+      "description": "SDL window and Vulkan surface"
+    },
+    {
+      "name": "instance",
+      "type": "Instance",
+      "default": "",
+      "description": "Vulkan instance"
+    },
+    {
+      "name": "device",
+      "type": "Device",
+      "default": "",
+      "description": "logical/physical device, queues (g_i), VMA, ray (RayContext), sampler_anisotropy"
+    },
+    {
+      "name": "gpu_profile",
+      "type": "GpuProfile",
+      "default": "",
+      "description": "Tracy Vulkan context (profile=true)"
+    },
+    {
+      "name": "transfer",
+      "type": "Transfer",
+      "default": "",
+      "description": "upload queue: createBuffer/createImage/updateImage, flushed in Renderer::render"
+    },
+    {
+      "name": "compute",
+      "type": "Compute",
+      "default": "",
+      "description": "compute command buffer of the frame (marching cubes, rays, probes)"
+    },
+    {
+      "name": "swap",
+      "type": "Swapchain",
+      "default": "",
+      "description": "desktop swapchain"
+    },
+    {
+      "name": "view_layout",
+      "type": "vk::DescriptorSetLayout",
+      "default": "",
+      "description": "set 0 of every scene pipeline (bindings 0-3, 4-12 with ray tracing)"
+    },
+    {
+      "name": "tree_shade_view / tree_shade_sampler",
+      "type": "vk::ImageView / vk::Sampler",
+      "default": "null",
+      "description": "binding 1, set by TreeShade"
+    },
+    {
+      "name": "soil_view / soil_sampler",
+      "type": "vk::ImageView / vk::Sampler",
+      "default": "null",
+      "description": "binding 2, set by SoilMaps"
+    },
+    {
+      "name": "lights_buffers",
+      "type": "std::array<vk::Buffer, NUM_FRAMES>",
+      "default": "{}",
+      "description": "binding 3, set by Lights"
+    },
+    {
+      "name": "tlas",
+      "type": "vk::AccelerationStructureKHR",
+      "default": "null",
+      "description": "binding 4, RayScene's top level"
+    },
+    {
+      "name": "ray_geometries",
+      "type": "vk::Buffer",
+      "default": "null",
+      "description": "binding 5, RayScene's geometry table"
+    },
+    {
+      "name": "ray_textures",
+      "type": "const std::vector<vk::DescriptorImageInfo>*",
+      "default": "nullptr",
+      "description": "binding 6, RayMeshes::textures"
+    },
+    {
+      "name": "probe_index_view / probe_index_sampler / probe_light / probe_direct",
+      "type": "views and pointers",
+      "default": "null",
+      "description": "bindings 7-9, ProbeVolume"
+    },
+    {
+      "name": "plant_volumes",
+      "type": "const std::array<std::vector<vk::DescriptorImageInfo>, 3>*",
+      "default": "nullptr",
+      "description": "bindings 10-12, PlantVolumes"
+    },
+    {
+      "name": "frame_index",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "frame in flight, advanced by Renderer::prepare"
+    }
+  ],
+  "lifecycle": "Built by the Renderer constructor before any system exists; the pointer stays valid until the Renderer is destroyed after the systems (src/view/game.cpp). Never present in headless (dynamical_train) runs.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/model/gltf_loader.cpp:127",
+      "access": "read",
+      "notes": "uploads model buffers and textures"
+    },
+    {
+      "where": "src/renderer/model/model_manager.cpp:41",
+      "access": "read",
+      "notes": "uploads code-built meshes"
+    }
+  ]
+}

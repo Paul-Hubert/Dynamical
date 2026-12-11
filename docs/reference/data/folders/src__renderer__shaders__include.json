@@ -1,0 +1,27 @@
+{
+  "path": "src/renderer/shaders/include",
+  "summary": "GLSL headers shared by the scene and lighting shaders; never compiled on their own.",
+  "details": "`scene.glsl` is the entry point of every scene fragment shader: it includes `view.glsl` and `tree_shade.glsl`, and with RAY_TRACING `rays.glsl` and `probes.glsl`, declares the point-light shadows and defines `writeLit`. Compute and full-screen lighting shaders include `view.glsl`, `rays.glsl`, `probes.glsl` directly.",
+  "files": [
+    {
+      "file": "probes.glsl",
+      "role": "reading the irradiance probes (bindings 7-9): brick lookup through the wrapping index, trilinear L1 light per colour, sun and sky visibility; probeLight() is the ambient light of every scene shader (RAY_TRACING only)"
+    },
+    {
+      "file": "rays.glsl",
+      "role": "ray queries against the TLAS (binding 4) and the geometry table (binding 5): RayGeometry, alpha test of leaves against binding 6 textures, plant volume boxes, traceShadow (RAY_TRACING only)"
+    },
+    {
+      "file": "scene.glsl",
+      "role": "what every scene fragment shader shares: view, lights, tree shade, point lights, and writeLit (one or two outputs depending on RAY_TRACING)"
+    },
+    {
+      "file": "tree_shade.glsl",
+      "role": "treeShade(): samples the crown shadow map (binding 1) with flecks of sun from a noise, faded by distance"
+    },
+    {
+      "file": "view.glsl",
+      "role": "set 0 bindings 0 and 3: View UBO (renderer/view_ubo.h) and Lights UBO (renderer/lighting/lights.h); skyColor and skyRadiance mirroring logic/sky/sky.h"
+    }
+  ]
+}

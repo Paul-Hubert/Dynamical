@@ -1,0 +1,17 @@
+{
+  "name": "ChunkGenerated",
+  "kind": "tag",
+  "header": "src/logic/terrain/chunk.h:63",
+  "registered_as": "",
+  "summary": "Generation is done: the chunk holds a ChunkVolume or a ChunkEmpty.",
+  "description": "",
+  "fields": [],
+  "lifecycle": "Added by `ChunkGenerator` on collection; destroyed with the chunk.",
+  "other_accessors": [
+    {
+      "where": "src/view/capture.cpp:212",
+      "access": "read",
+      "notes": "captures wait for every chunk to be generated"
+    }
+  ]
+}

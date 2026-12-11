@@ -1,0 +1,46 @@
+{
+  "name": "PointLight",
+  "kind": "component",
+  "header": "src/logic/components/point_light.h:9",
+  "registered_as": "PointLight",
+  "summary": "A torch or a fire next to a Transform; the few nearest to the viewers light the scene.",
+  "description": "The renderer's `Lights` gathers every `Transform` + `PointLight`, keeps the nearest to the viewers as the frame's lights (set 0 binding 3); ray traced lighting traces shadows for `shadowed_torches` of them; probes see them. Scene JSON: `color`, `intensity`, `radius` (> 0).",
+  "fields": [
+    {
+      "name": "color",
+      "type": "glm::vec3",
+      "default": "(1, 0.62, 0.3)",
+      "description": "linear RGB"
+    },
+    {
+      "name": "intensity",
+      "type": "float",
+      "default": "12",
+      "description": "light on a surface facing it one metre away"
+    },
+    {
+      "name": "radius",
+      "type": "float",
+      "default": "18",
+      "description": "metres: nothing is lit beyond"
+    }
+  ],
+  "lifecycle": "Created by the `Torch` system (destroyed at its finish), by scene entities, or added from the debug menu.",
+  "other_accessors": [
+    {
+      "where": "src/scene/system_registry.cpp:135",
+      "access": "readwrite",
+      "notes": "JSON emplace and save"
+    },
+    {
+      "where": "src/renderer/lighting/lights.cpp:78",
+      "access": "read",
+      "notes": "the frame's lights"
+    },
+    {
+      "where": "src/renderer/lighting/probe_volume.cpp:454",
+      "access": "read",
+      "notes": "lights seen by the probes"
+    }
+  ]
+}

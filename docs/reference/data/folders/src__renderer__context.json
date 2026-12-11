@@ -1,0 +1,95 @@
+{
+  "path": "src/renderer/context",
+  "summary": "The GPU and windowing context: OpenXR first (it chooses extensions and GPU), SDL window, Vulkan instance and device (+ VMA, ray query support), transfer and compute queues, swapchain, GPU profiler; gathered in `Context`, published as the `Context*` context variable.",
+  "details": "`Context` (context.h) constructs its members in order VRContext -> Windu -> Instance -> Device -> GpuProfile -> Transfer -> Compute -> Swapchain, then the set-0 descriptor layout and `writeViewSet` used by every target and compute pass. Registry use: `Context*` emplaced; `Settings` (vr_mode, window size, fullscreen) read by VRContext and Windu; `RunArgs` (ray_tracing, window_hidden, gpu_times) by Device, Windu and Swapchain. `Transfer` batches staging uploads flushed by Renderer::render; `Compute` provides the frame's compute command buffer (ring of NUM_FRAMES).",
+  "files": [
+    {
+      "file": "compute.cpp",
+      "role": "Compute: ring of compute command buffers, flush with semaphores"
+    },
+    {
+      "file": "compute.h",
+      "role": "Compute declaration"
+    },
+    {
+      "file": "context.cpp",
+      "role": "Context construction (emplaces Context*), view set layout, sceneDepthFormat, viewPoolSizes, writeViewSet"
+    },
+    {
+      "file": "context.h",
+      "role": "Context declaration: members and the handles of set 0 published by their owners"
+    },
+    {
+      "file": "device.cpp",
+      "role": "Device: physical device choice (from OpenXR), queues, features, ray tracing detection (RunArgs::ray_tracing), calibrated timestamps, VMA"
+    },
+    {
+      "file": "device.h",
+      "role": "Device declaration"
+    },
+    {
+      "file": "gpu_profile.cpp",
+      "role": "GpuProfile: Tracy Vulkan context, collect"
+    },
+    {
+      "file": "gpu_profile.h",
+      "role": "GpuProfile and DY_GPU_ZONE macros"
+    },
+    {
+      "file": "instance.cpp",
+      "role": "Vulkan instance (extensions from SDL and OpenXR, validation layers, debug messenger)"
+    },
+    {
+      "file": "instance.h",
+      "role": "Instance declaration"
+    },
+    {
+      "file": "loader.inl",
+      "role": "macros loading instance/device function pointers"
+    },
+    {
+      "file": "num_frames.h",
+      "role": "NUM_FRAMES = 3 frames in flight"
+    },
+    {
+      "file": "ray_context.cpp",
+      "role": "RayContext: detects acceleration structures and ray queries, extensions and features"
+    },
+    {
+      "file": "ray_context.h",
+      "role": "RayContext declaration (enabled(), scratch alignment)"
+    },
+    {
+      "file": "swapchain.cpp",
+      "role": "Swapchain: format, present mode (unthrottled with VR or gpu_times), images, acquire/present"
+    },
+    {
+      "file": "swapchain.h",
+      "role": "Swapchain declaration"
+    },
+    {
+      "file": "transfer.cpp",
+      "role": "Transfer: staging buffers, createBuffer/createImage/createImageMips/updateImage, flush"
+    },
+    {
+      "file": "transfer.h",
+      "role": "Transfer declaration"
+    },
+    {
+      "file": "vr_context.cpp",
+      "role": "VRContext: OpenXR instance, system, Vulkan requirements, session, reference space, per-eye swapchains (Settings::vr_mode)"
+    },
+    {
+      "file": "vr_context.h",
+      "role": "VRContext declaration"
+    },
+    {
+      "file": "windu.cpp",
+      "role": "Windu: SDL window (Settings size/fullscreen, RunArgs::window_hidden) and Vulkan surface"
+    },
+    {
+      "file": "windu.h",
+      "role": "Windu declaration"
+    }
+  ]
+}

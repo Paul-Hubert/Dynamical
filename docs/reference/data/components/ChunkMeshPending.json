@@ -1,0 +1,17 @@
+{
+  "name": "ChunkMeshPending",
+  "kind": "tag",
+  "header": "src/logic/terrain/chunk.h:64",
+  "registered_as": "",
+  "summary": "The chunk waits for a marching cubes dispatch.",
+  "description": "",
+  "fields": [],
+  "lifecycle": "Added by `ChunkGenerator` with the `ChunkVolume`; removed by `Terrain` once dispatched.",
+  "other_accessors": [
+    {
+      "where": "src/view/capture.cpp:213",
+      "access": "read",
+      "notes": "captures wait for meshing"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "name": "HeightField",
+  "kind": "component",
+  "header": "src/logic/components/rigid_body.h:55",
+  "registered_as": "HeightField",
+  "summary": "Rolling hills: a static Jolt height field centred on the origin, sampled from a sum of plane waves.",
+  "description": "`RigidBodySys` draws the waves (`drawWaves`: wavelengths log-uniform in `wavelength`, directions and phases uniform, amplitudes `wave_slope / k`) from `seed`, or from one draw of the world RNG when `seed` is 0, samples them on `samples` x `samples` points `spacing` apart and adds a static HeightFieldShape body. `height(x, z)` is the smooth surface. Scene JSON validates: samples a power of 2 >= 8, spacing > 0, waves >= 0, 0 < wavelength.min <= max, seed >= 0.",
+  "fields": [
+    {
+      "name": "samples",
+      "type": "int",
+      "default": "256",
+      "description": "per side, power of 2 >= 8"
+    },
+    {
+      "name": "spacing",
+      "type": "float",
+      "default": "0.5",
+      "description": "metres between samples"
+    },
+    {
+      "name": "waves",
+      "type": "int",
+      "default": "6",
+      "description": "number of plane waves"
+    },
+    {
+      "name": "wavelength",
+      "type": "glm::vec2",
+      "default": "(6, 40)",
+      "description": "log-uniform range of the wavelengths, metres"
+    },
+    {
+      "name": "wave_slope",
+      "type": "float",
+      "default": "0.07",
+      "description": "steepest slope of each wave (amplitude x wavenumber)"
+    },
+    {
+      "name": "friction",
+      "type": "float",
+      "default": "1",
+      "description": ""
+    },
+    {
+      "name": "restitution",
+      "type": "float",
+      "default": "0",
+      "description": ""
+    },
+    {
+      "name": "seed",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "0: one draw of the world RNG"
+    },
+    {
+      "name": "wave_list",
+      "type": "std::vector<HeightField::Wave>",
+      "default": "empty",
+      "description": "drawn at creation: `k` (wave vector, rad/m), `amplitude`, `phase`"
+    },
+    {
+      "name": "body",
+      "type": "uint32_t",
+      "default": "0xffffffff",
+      "description": "Jolt body id"
+    }
+  ],
+  "lifecycle": "Created from scene entities (`common/sphere_world_hills.json`); body removed with the component or at finish.",
+  "other_accessors": [
+    {
+      "where": "src/scene/system_registry.cpp:105",
+      "access": "readwrite",
+      "notes": "JSON emplace and save"
+    },
+    {
+      "where": "src/physics/height_field.cpp",
+      "access": "readwrite",
+      "notes": "`drawWaves`, `sampleHeights`, `HeightField::height`"
+    }
+  ]
+}

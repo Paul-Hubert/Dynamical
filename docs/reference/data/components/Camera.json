@@ -1,0 +1,70 @@
+{
+  "name": "Camera",
+  "kind": "context",
+  "header": "src/logic/components/camera.h:13",
+  "registered_as": "",
+  "summary": "The free flying camera of the desktop window.",
+  "description": "World Y up, yaw 0 looks toward -Z; `forward()`, `right()`, `getView()`, `getProjection(aspect)` (Vulkan clip space: depth 0..1, Y flipped). Also the load centre of chunk streaming and the priority centre of generation and meshing.",
+  "fields": [
+    {
+      "name": "position",
+      "type": "glm::vec3",
+      "default": "(0, 150, 0)",
+      "description": "metres"
+    },
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "0",
+      "description": "radians"
+    },
+    {
+      "name": "pitch",
+      "type": "float",
+      "default": "-0.4",
+      "description": "radians"
+    },
+    {
+      "name": "fov",
+      "type": "float",
+      "default": "70 degrees",
+      "description": "vertical field of view, radians"
+    },
+    {
+      "name": "near_plane",
+      "type": "float",
+      "default": "0.1",
+      "description": "metres"
+    },
+    {
+      "name": "far_plane",
+      "type": "float",
+      "default": "3000",
+      "description": "metres"
+    },
+    {
+      "name": "sprinting",
+      "type": "bool",
+      "default": "false",
+      "description": "PlayerControl"
+    }
+  ],
+  "lifecycle": "Emplaced by `PlayerControl` preinit (or a player body); written by PlayerControl, CameraWalk, DesktopView/PlayerViewpoint and other camera systems.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/classic_render/classic_render.cpp:151",
+      "access": "read",
+      "notes": "desktop view and projection"
+    },
+    {
+      "where": "src/renderer/lighting/lights.cpp:68",
+      "access": "read",
+      "notes": "viewer position"
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:239",
+      "access": "read",
+      "notes": "viewer position"
+    }
+  ]
+}

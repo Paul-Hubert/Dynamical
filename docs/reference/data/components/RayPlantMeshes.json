@@ -1,0 +1,30 @@
+{
+  "name": "RayPlantMeshes",
+  "kind": "context",
+  "header": "src/renderer/lighting/ray_meshes.h:95",
+  "registered_as": "",
+  "summary": "Context variable (ray tracing): per vegetation species, its ray mesh, its volume box and its bounds.",
+  "description": "Indexed by `VegetationLibrary` species index.",
+  "fields": [
+    {
+      "name": "mesh",
+      "type": "std::vector<int32_t>",
+      "default": "-1 per species",
+      "description": "RayMeshes index of the most detailed level, -1 until loaded"
+    },
+    {
+      "name": "box",
+      "type": "std::vector<int32_t>",
+      "default": "{}",
+      "description": "RayMeshes::boxes index, -1 until its volume is baked"
+    },
+    {
+      "name": "min / max",
+      "type": "std::vector<glm::vec3>",
+      "default": "{}",
+      "description": "bounds of the most detailed level, plant space, metres"
+    }
+  ],
+  "lifecycle": "Emplaced by pass:vegetation's constructor when RayMeshes exists; mesh/min/max written as species load (VegetationPass::finishJob); box by PlantVolumes::finish. Never erased explicitly.",
+  "other_accessors": []
+}

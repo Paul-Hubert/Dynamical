@@ -1,0 +1,24 @@
+{
+  "name": "TerrainNeeds",
+  "kind": "context",
+  "header": "src/physics/physics_sys.h:60",
+  "registered_as": "",
+  "summary": "Boxes of the world that need terrain colliders this frame without a dynamic RigidBody in them.",
+  "description": "Filled every frame (the ground under a player's legs), consumed and cleared by `TerrainColliders`.",
+  "fields": [
+    {
+      "name": "boxes",
+      "type": "std::vector<std::pair<glm::vec3, glm::vec3>>",
+      "default": "empty",
+      "description": "min, max corners, world metres"
+    }
+  ],
+  "lifecycle": "Emplaced by the player body code on first use; emptied by TerrainColliders every tick.",
+  "other_accessors": [
+    {
+      "where": "src/logic/player/player_body.cpp:191",
+      "access": "write",
+      "notes": "posts the box under the legs"
+    }
+  ]
+}

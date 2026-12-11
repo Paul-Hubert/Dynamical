@@ -1,0 +1,30 @@
+{
+  "name": "ChunkTriangles",
+  "kind": "component",
+  "header": "src/renderer/terrain/terrain_sys.h:33",
+  "registered_as": "",
+  "summary": "Triangle count of the chunk's mesh, read back from the GPU a few frames later (ray tracing only).",
+  "description": "Valid only while `slot` equals the chunk's `ChunkGPU::slot`.",
+  "fields": [
+    {
+      "name": "count",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "triangles"
+    },
+    {
+      "name": "slot",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "slot of the mesh that was counted"
+    }
+  ],
+  "lifecycle": "Set by `Terrain` `NUM_FRAMES` frames after meshing, removed on re-mesh.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:42",
+      "access": "read",
+      "notes": "bottom level structures per chunk; on_destroy hook"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "name": "RenderSettings",
+  "kind": "context",
+  "header": "src/logic/components/render_settings.h:13",
+  "registered_as": "",
+  "summary": "Runtime toggles and quality values of the scene passes, edited from the debug menu and set from the graphics level.",
+  "description": "Emplaced by the `Renderer` (`src/renderer/renderer.cpp:46`), which applies the `Graphics` level then the command line keys. Read by the passes and renderer helpers every frame; `textures` only when passes are made. Nested structs: `Lighting` per target (tier, traced range, sun rays, plant geometry range, shadowed torches, animals; `Lighting::of(tier)` gives Off/Low/Medium/High), `Textures` (anisotropy per pass), `Streaming` (per-frame budgets), `SoilParams`, `Vegetation`, `Grass` (shell grass look-up: tile, height map, species, wind, colours, see-through...).",
+  "fields": [
+    {
+      "name": "terrain",
+      "type": "bool",
+      "default": "true",
+      "description": "draw the terrain pass"
+    },
+    {
+      "name": "grass",
+      "type": "bool",
+      "default": "true",
+      "description": "draw the grass pass"
+    },
+    {
+      "name": "grass_pass",
+      "type": "bool",
+      "default": "false",
+      "description": "set by GrassPass: the scene draws grass (terrain darkened under it)"
+    },
+    {
+      "name": "models",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "vegetation",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "animals",
+      "type": "bool",
+      "default": "true",
+      "description": ""
+    },
+    {
+      "name": "tree_shade",
+      "type": "float",
+      "default": "0.85",
+      "description": "darkness under the plants (TreeShade), 0 none"
+    },
+    {
+      "name": "lighting",
+      "type": "RenderSettings::Lighting[2]",
+      "default": "{High, Medium}",
+      "description": "ray traced lighting per target (desktop, VR)"
+    },
+    {
+      "name": "far_plants_in_rays",
+      "type": "bool",
+      "default": "true",
+      "description": "far plants are boxes reading their baked volume in the rays"
+    },
+    {
+      "name": "far_plants_on_screen",
+      "type": "bool",
+      "default": "true",
+      "description": "and drawn from the volume instead of billboards"
+    },
+    {
+      "name": "probe_rays_per_frame",
+      "type": "int",
+      "default": "250000",
+      "description": "probe ray budget"
+    },
+    {
+      "name": "rays_per_probe",
+      "type": "int",
+      "default": "48",
+      "description": ""
+    },
+    {
+      "name": "textures",
+      "type": "RenderSettings::Textures",
+      "default": "grass 16, ground 8, vegetation 8, animals 8",
+      "description": "sampler anisotropy per pass"
+    },
+    {
+      "name": "streaming",
+      "type": "RenderSettings::Streaming",
+      "default": "chunk_meshes 8, ray_chunks 8, plant_volume_slices 8",
+      "description": "work per frame: `chunk_meshes` is read by TerrainSys"
+    },
+    {
+      "name": "soil",
+      "type": "bool",
+      "default": "true",
+      "description": "patches of mud, stones and sand (SoilMaps)"
+    },
+    {
+      "name": "soil_params",
+      "type": "SoilParams",
+      "default": "seed 4242, 3 octaves...",
+      "description": "noise of the soil patches"
+    },
+    {
+      "name": "scree",
+      "type": "float",
+      "default": "1",
+      "description": "stones at the foot of the rock, 0 none"
+    },
+    {
+      "name": "relief",
+      "type": "float",
+      "default": "1",
+      "description": "depth of the soil relief, 0 flat"
+    },
+    {
+      "name": "vegetation_params",
+      "type": "RenderSettings::Vegetation",
+      "default": "lod_bias 2, force_lod -1, normal_maps, subsurface, cull",
+      "description": "VegetationPass"
+    },
+    {
+      "name": "grass_params",
+      "type": "RenderSettings::Grass",
+      "default": "see header",
+      "description": "every parameter of the grass look-up (docs/grass.md)"
+    }
+  ],
+  "lifecycle": "Emplaced by the Renderer at construction; edited by the debug menu; lives with the registry.",
+  "other_accessors": [
+    {
+      "where": "src/renderer/renderer.cpp:46",
+      "access": "write",
+      "notes": "emplaced, graphics level and command line applied"
+    },
+    {
+      "where": "src/renderer/terrain/soil_maps.cpp:43",
+      "access": "read",
+      "notes": "`soil`, `soil_params`"
+    },
+    {
+      "where": "src/renderer/lighting/ray_scene.cpp:250",
+      "access": "read",
+      "notes": "lighting tiers, streaming"
+    },
+    {
+      "where": "src/renderer/lighting/lights.cpp:99",
+      "access": "read",
+      "notes": "lighting tiers"
+    }
+  ]
+}

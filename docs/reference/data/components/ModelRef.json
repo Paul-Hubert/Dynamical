@@ -1,0 +1,35 @@
+{
+  "name": "ModelRef",
+  "kind": "component",
+  "header": "src/logic/components/model_ref.h:12",
+  "registered_as": "ModelRef",
+  "summary": "A glTF model (path under resources/) and colour to draw at the entity's Transform, in a form headless code can carry.",
+  "description": "Headless and world code (BoxDrop, agents, sandbox) put it on bodies; the viewer of the worlds (`WorldView`) draws them, taking `color` (an empty path is a shape drawn from the body). `dynamical`'s own entities use `ModelRenderable` instead. Scene JSON requires `path`.",
+  "fields": [
+    {
+      "name": "path",
+      "type": "std::string",
+      "default": "\"\"",
+      "description": "model path under resources/"
+    },
+    {
+      "name": "color",
+      "type": "glm::vec4",
+      "default": "(1, 1, 1, 1)",
+      "description": "RGBA tint"
+    }
+  ],
+  "lifecycle": "Emplaced by scene entities, BoxDrop, humanbot/animal agents, sandbox; removed with the entity.",
+  "other_accessors": [
+    {
+      "where": "src/scene/system_registry.cpp:152",
+      "access": "readwrite",
+      "notes": "JSON emplace and save"
+    },
+    {
+      "where": "src/view/world_view.cpp:105",
+      "access": "read",
+      "notes": "colour of the drawn body"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Parked",
+  "kind": "context",
+  "header": "src/logic/systems/system_set.h:14",
+  "registered_as": "",
+  "summary": "World flag: a killed agent waits for the end of its decision window; only Observe systems run.",
+  "description": "Checked by `SystemSet::fixed_tick`.",
+  "fields": [
+    {
+      "name": "value",
+      "type": "bool",
+      "default": "false",
+      "description": "parked"
+    }
+  ],
+  "lifecycle": "Emplaced by `World::World`; set by agents (sphere roller, humanbot, animal agents) when an episode ends mid-window.",
+  "other_accessors": [
+    {
+      "where": "src/logic/systems/system_set.cpp:76",
+      "access": "read",
+      "notes": "skips Every/Act systems"
+    },
+    {
+      "where": "src/logic/agents/humanbot.cpp:212",
+      "access": "write",
+      "notes": ""
+    },
+    {
+      "where": "src/logic/agents/sphere_roller.cpp:66",
+      "access": "write",
+      "notes": ""
+    },
+    {
+      "where": "src/logic/animals/animal_agent.cpp:64",
+      "access": "write",
+      "notes": ""
+    }
+  ]
+}

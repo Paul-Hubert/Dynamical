@@ -1,0 +1,24 @@
+{
+  "name": "ChunkEmpty",
+  "kind": "component",
+  "header": "src/logic/terrain/chunk.h:56",
+  "registered_as": "",
+  "summary": "Every sample of the chunk is on the same side of the surface: nothing to mesh.",
+  "description": "Exclusive with `ChunkVolume`.",
+  "fields": [
+    {
+      "name": "mean",
+      "type": "float",
+      "default": "",
+      "description": "mean density (> 0 solid, <= 0 air)"
+    }
+  ],
+  "lifecycle": "Emplaced by `ChunkGenerator`; destroyed with the chunk.",
+  "other_accessors": [
+    {
+      "where": "src/physics/terrain_colliders.cpp:67",
+      "access": "read",
+      "notes": "empty collider cells"
+    }
+  ]
+}

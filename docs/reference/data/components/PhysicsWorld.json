@@ -1,0 +1,40 @@
+{
+  "name": "PhysicsWorld",
+  "kind": "context",
+  "header": "src/physics/physics_world.h:97",
+  "registered_as": "",
+  "summary": "A Jolt physics system with its job system and temporary allocator.",
+  "description": "Host: created with the default `PhysicsConfig` (thread pool of hardware/2 - 1 threads) by the first physics system (`physicsWorld(reg)`). Worlds: emplaced by `World::World` from the template's `physics` block (`threads`, `max_bodies`, `max_body_pairs`, `max_contacts`, `temp_bytes`, `gravity`, `substeps`, `allow_sleeping`, `friction_combine`/`restitution_combine` geometric|max|min, solver overrides). Object layers static/moving/agent/sensor/animal with the collision table of `PhysicsLayers`. Queries outside the step: `groundBelow`, `castStatic`, `sphereContact`. Needs a `JoltRuntime` alive.",
+  "fields": [
+    {
+      "name": "settings",
+      "type": "PhysicsConfig",
+      "default": "defaults",
+      "description": "`config()`"
+    },
+    {
+      "name": "physics",
+      "type": "std::unique_ptr<JPH::PhysicsSystem>",
+      "default": "",
+      "description": "`system()`, `bodies()`"
+    }
+  ],
+  "lifecycle": "Emplaced by the World constructor or on first use in the host; destroyed with the registry.",
+  "other_accessors": [
+    {
+      "where": "src/scene/world.cpp:127",
+      "access": "write",
+      "notes": "emplaced from the template"
+    },
+    {
+      "where": "src/scene/world.cpp:184",
+      "access": "read",
+      "notes": "World::hash"
+    },
+    {
+      "where": "src/logic/agents/ragdoll.cpp",
+      "access": "readwrite",
+      "notes": "ragdoll bodies and constraints"
+    }
+  ]
+}
