@@ -1,0 +1,18 @@
+{
+  "name": "Held",
+  "kind": "component",
+  "header": "src/logic/player/player.h:210",
+  "registered_as": "",
+  "summary": "On the body a Holder holds: by whom.",
+  "description": "",
+  "fields": [
+    {
+      "name": "by",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "the holding player"
+    }
+  ],
+  "lifecycle": "Emplaced by Hold on pick, removed on drop (with its BodyDrive).",
+  "other_accessors": []
+}

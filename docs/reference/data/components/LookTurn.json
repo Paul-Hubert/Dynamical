@@ -1,0 +1,18 @@
+{
+  "name": "LookTurn",
+  "kind": "component",
+  "header": "src/logic/player/player.h:44",
+  "registered_as": "",
+  "summary": "Marks a player whose view axis turns its PlayerView (Unity's LookTurn).",
+  "description": "A mouse turns the view by its motion; a stick at `stick_speed` rad/s at full deflection.",
+  "fields": [
+    {
+      "name": "stick_speed",
+      "type": "float",
+      "default": "3",
+      "description": "rad/s at full stick deflection"
+    }
+  ],
+  "lifecycle": "Emplaced by makeFPSPlayer.",
+  "other_accessors": []
+}

@@ -1,0 +1,102 @@
+{
+  "name": "Rider",
+  "kind": "component",
+  "header": "src/logic/player/mount.h:53",
+  "registered_as": "",
+  "summary": "On a player that can ride: gets on the animal it touches with a jump, steers it, is carried over its saddle.",
+  "description": "Needs PlayerLegs, an input component and a PlayerView.",
+  "fields": [
+    {
+      "name": "reach",
+      "type": "float",
+      "default": "0.3",
+      "description": "m: how near the body must be to the animal to get on"
+    },
+    {
+      "name": "seat",
+      "type": "float",
+      "default": "0.9",
+      "description": "m from the saddle up to the eyes"
+    },
+    {
+      "name": "stiffness",
+      "type": "float",
+      "default": "9",
+      "description": "1/s of the seat spring"
+    },
+    {
+      "name": "max_acceleration",
+      "type": "float",
+      "default": "40",
+      "description": "m/s^2 cap of the seat's pull"
+    },
+    {
+      "name": "settle",
+      "type": "float",
+      "default": "0.5",
+      "description": "s over which the pull comes in"
+    },
+    {
+      "name": "lost",
+      "type": "float",
+      "default": "2",
+      "description": "m from the seat: fallen off"
+    },
+    {
+      "name": "hop",
+      "type": "float",
+      "default": "1.8",
+      "description": "m/s to the side when getting off"
+    },
+    {
+      "name": "mount",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "written: the animal ridden"
+    },
+    {
+      "name": "was_jump",
+      "type": "bool",
+      "default": "false",
+      "description": "written: jump as last seen"
+    },
+    {
+      "name": "blend",
+      "type": "float",
+      "default": "0",
+      "description": "written: 0 getting on, 1 seated"
+    },
+    {
+      "name": "seat_position",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: saddle, world, this frame"
+    },
+    {
+      "name": "seat_velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: smoothed saddle velocity"
+    },
+    {
+      "name": "seat_known",
+      "type": "bool",
+      "default": "false",
+      "description": "written"
+    },
+    {
+      "name": "left",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "written: collider of the animal just left, not collided with for a moment"
+    },
+    {
+      "name": "left_timer",
+      "type": "float",
+      "default": "0",
+      "description": "written: s"
+    }
+  ],
+  "lifecycle": "Emplaced by makeFPSPlayer (VR players do not ride).",
+  "other_accessors": []
+}

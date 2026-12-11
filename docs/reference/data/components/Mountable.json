@@ -1,0 +1,66 @@
+{
+  "name": "Mountable",
+  "kind": "component",
+  "header": "src/logic/player/mount.h:33",
+  "registered_as": "",
+  "summary": "On an animal that can be ridden: its saddle, the joint carrying it, its trunk box, the speeds a rider asks, its rider and collider.",
+  "description": "Lengths are in the animal's model space (before its Transform's scale). The saddle in world space is `saddleOf(reg, entity)` (src/logic/player/mount.h:74): through `AnimalPose::world[joint]` when the joint is set, else the Transform.",
+  "fields": [
+    {
+      "name": "saddle",
+      "type": "glm::vec3",
+      "default": "(0, 1, 0)",
+      "description": "top of the back where the rider sits, Transform frame"
+    },
+    {
+      "name": "joint",
+      "type": "int",
+      "default": "-1",
+      "description": "joint of the AnimalPose carrying the saddle; -1: the Transform"
+    },
+    {
+      "name": "joint_local",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "saddle in that joint's frame"
+    },
+    {
+      "name": "centre",
+      "type": "glm::vec3",
+      "default": "(0, 0.8, 0)",
+      "description": "centre of the trunk box, Transform frame"
+    },
+    {
+      "name": "half_extent",
+      "type": "glm::vec3",
+      "default": "(0.3, 0.3, 0.8)",
+      "description": "half size of the trunk box"
+    },
+    {
+      "name": "walk_speed",
+      "type": "float",
+      "default": "1.5",
+      "description": "m/s asked when walking (x Transform scale.y)"
+    },
+    {
+      "name": "run_speed",
+      "type": "float",
+      "default": "5",
+      "description": "m/s with the run button"
+    },
+    {
+      "name": "rider",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "written by Mounting"
+    },
+    {
+      "name": "collider",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "written by Mountables: the entity of its kinematic body"
+    }
+  ],
+  "lifecycle": "Added by Mountables on Animals of the listed species and on AnimalBotProxy entities (tests add it by hand); its collider entity is destroyed with it.",
+  "other_accessors": []
+}

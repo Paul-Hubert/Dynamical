@@ -1,0 +1,79 @@
+{
+  "name": "BodySync",
+  "kind": "system",
+  "class": "BodySyncSys",
+  "sources": [
+    "src/logic/agents/humanbot.h:331",
+    "src/logic/agents/humanbot.cpp:624",
+    "src/logic/agents/humanbot.cpp:75"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "After the physics step: reads every segment's pose and velocities into `HumanBot::state`, finite-differences joint anchor velocities, counts the tick, and moves the drawn shapes.",
+  "functionality": "`readState` copies each Jolt body's position, rotation, linear and angular velocity into `bot.state` (`RagdollState`, 16 segments). For every joint, the 'anchor' (the child segment's origin) velocity is `(anchor - anchor_previous) / h` when the history is valid and h > 0; the previous anchor is then updated and `history_valid` set. `bot.tick` and `bot.window_ticks` are incremented: this is the bot's episode clock.\n\nWith `draw`, every `WorldShape` + `Transform` entity gets the world pose of its shape (segment pose times local offset): its `PhysicsPose` is emplaced if missing, shifted (previous <- current) and set, and its `Transform` is written, so `WorldView` can interpolate between physics steps.\n\nWorks for dynamic and kinematic bots alike (the IK and rig worlds read the kinematic bodies moved by RigPoseApply / TrackActions).",
+  "lifecycle": {
+    "tick": "Reads Jolt state into HumanBot, increments tick counters, updates drawn shapes."
+  },
+  "expected_behavior": [
+    "`HumanBot::state` always reflects the last physics step when the observe phase runs.",
+    "`tick` counts physics ticks since the episode's reset."
+  ],
+  "ordering": "Right after `PhysicsStep`; before `Energy`, `EnergyFormulas`, `Task`, `Termination`, `GaitChecks` and the observe phase, which all read `bot.state`. Used by every HumanBot template: walker_train, walker_eval, walker_view, devita_train, devita_view (template `humanbot_world`, `resources/scenes/common/humanbot_world.json`); walker_terrain_train, walker_terrain_eval, walker_terrain_view (template `humanbot_terrain_world`); rig_anim, rig_check, walker_demo (template `rig_world`); ik_check, ik_check_terrain, ik_walk_slope, ik_walk_terrain (template `ik_world`); walker_demo_gait, walker_demo_terrain, walker_demo_terrain_view (template `ik_demo_world`).",
+  "components": [
+    {
+      "name": "WorldShape",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "segment and local offset of each drawn shape (only with `draw`)"
+    },
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "view"
+      ],
+      "notes": "world pose of the drawn shape"
+    },
+    {
+      "name": "PhysicsPose",
+      "access": "readwrite",
+      "ops": [
+        "try_get",
+        "emplace"
+      ],
+      "notes": "previous/current pose for interpolation in WorldView"
+    }
+  ],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "`state` (positions, rotations, velocities, anchor velocities), `tick`, `window_ticks`"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "read",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "body positions and velocities"
+    }
+  ],
+  "side_effects": [
+    "Emplaces PhysicsPose on drawn shape entities."
+  ],
+  "tests": [
+    "tests/unit/humanbot.cpp",
+    "tests/unit/humanbot_rig.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/agent-runtime.md"
+  ]
+}

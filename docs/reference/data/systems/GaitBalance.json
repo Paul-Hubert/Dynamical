@@ -1,0 +1,124 @@
+{
+  "name": "GaitBalance",
+  "kind": "system",
+  "class": "GaitBalanceSys",
+  "sources": [
+    "src/logic/agents/gait.h:314",
+    "src/logic/agents/gait.cpp:1126"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Places the pelvis: as high as the legs reach (minus a crouch held through the stride) and where the solved pose's centre of mass sits on its target; leans the trunk for the planted hands; computes the support polygon and capture metrics.",
+  "functionality": "Runs once the feet are ready; get-or-emplaces `BalanceState`. The CoM target is GaitState's, pulled `hand_support x grip` toward each planted palm. Enabled hand targets become arm goals; the trunk's extra lean for the hands decays over `trunk_return`.\n\n**Height.** The highest hip position both legs reach (`reach` from each leg target) is the limit; the height is min(limit, nominal - `bias`), where `bias` settles (over `crouch_time`) to what the last step lacked in reach at its worst, re-armed at each landing. Scrambling, the hips are also lifted so no knee folds past its stop (`fold`), no faster than 0.3 m/s and no higher than the reach left through the last step (`lift`, `lift_room`).\n\n**Iterations** (up to `balance_iterations`, tolerance `balance_tolerance`): set the pelvis; lean the trunk (half per spine joint, up to `trunk_reach`) until every hand target is within `hand_reach` of its shoulder (6 passes); solve both legs and the arms on a copy (`solveChain` with the chains' limits and yield); compute the CoM; move the hips horizontally by the CoM error. The RigPose keeps the root position and spine joints chosen here; the legs/arms themselves are solved again by Fabrik. `crouch`, `offset`, `trunk_reach` and the hands' `deficit` are stored; a planted hand still out of reach releases.\n\n**Metrics.** CoM velocity (low-passed over `velocity_smoothing`), extrapolated CoM `xcom = com + v / omega` on the ground, `lead` along the heading; the convex hull of the soles' current and next prints and planted palms (`support`), the CoM's distance outside it, the lateral margin to the stance foot's outer edge, and at a heel strike the capture error between the heel and `xcom - capture_offset`.",
+  "lifecycle": {
+    "tick": "Writes RigPose root position and spine joints, BalanceState, GaitState::trunk_reach and hand deficits."
+  },
+  "expected_behavior": [
+    "The CoM of the solved pose is within `balance_tolerance` of its target when the iterations converge.",
+    "The hips never rise above what both legs reach."
+  ],
+  "ordering": "After `GaitFootIK` and `GaitHandIK` (reads their targets), before `Fabrik` (which solves the limbs from the pelvis placed here). Templates `ik_world`, `ik_demo_world`: ik_check, ik_check_terrain, ik_walk_slope, ik_walk_terrain (template `ik_world`); walker_demo_gait, walker_demo_terrain, walker_demo_terrain_view (template `ik_demo_world`).",
+  "components": [
+    {
+      "name": "HumanBotSpawn",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "ensureRig: the rig entity"
+    },
+    {
+      "name": "Rig",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "all_of",
+        "emplace"
+      ],
+      "notes": "the RigModel (ensureRig emplaces it on first use)"
+    },
+    {
+      "name": "RigPose",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "root position, spine joints (trunk lean)"
+    },
+    {
+      "name": "GaitCommand",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "(through gaitRig)"
+    },
+    {
+      "name": "GaitParams",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "balance, crouch, hand and trunk parameters"
+    },
+    {
+      "name": "GaitState",
+      "access": "readwrite",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "reads laws, feet, hands; writes `trunk_reach`, hand `deficit` / contact on release"
+    },
+    {
+      "name": "BalanceState",
+      "access": "readwrite",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "all fields"
+    },
+    {
+      "name": "IKTarget",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "leg and arm goals"
+    },
+    {
+      "name": "IKChain",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "joints, pole, limits, yield"
+    }
+  ],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "ensureRig: the body"
+    },
+    {
+      "name": "GroundField",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`groundField(reg)`: the world's `std::shared_ptr<GroundField>`, a level PlaneField emplaced when none exists; queried with `below` / `height` (TerrainField caches meshed blocks)"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "GAIT.* tests/unit/ik_gait.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

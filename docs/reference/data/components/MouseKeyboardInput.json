@@ -1,0 +1,71 @@
+{
+  "name": "MouseKeyboardInput",
+  "kind": "component",
+  "header": "src/logic/player/generic_input.h:42",
+  "registered_as": "",
+  "summary": "Unity's KeyboardPlayerInput: state of W, A, S, D, space, left shift, E (physical keys), the mouse motion, buttons and wheel; a GenericPlayerInput.",
+  "description": "Movement = normalized WASD; view = mouse counts x sensitivity (y inverted), a delta; jump = space, run = left shift, interact = E, primary/secondary = mouse buttons, control = wheel (mouse ones only while `captured`). Always active.",
+  "fields": [
+    {
+      "name": "keys",
+      "type": "std::bitset<7>",
+      "default": "none",
+      "description": "W, A, S, D, Space, LeftShift, E down"
+    },
+    {
+      "name": "mouse",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "counts moved this frame, x right, y down"
+    },
+    {
+      "name": "left",
+      "type": "bool",
+      "default": "false",
+      "description": "left button"
+    },
+    {
+      "name": "right",
+      "type": "bool",
+      "default": "false",
+      "description": "right button"
+    },
+    {
+      "name": "wheel",
+      "type": "float",
+      "default": "0",
+      "description": "notches this frame"
+    },
+    {
+      "name": "captured",
+      "type": "bool",
+      "default": "true",
+      "description": "the mouse is the player's, not the menus'"
+    },
+    {
+      "name": "sensitivity",
+      "type": "float",
+      "default": "0.0025",
+      "description": "radians per count"
+    },
+    {
+      "name": "last_action",
+      "type": "double",
+      "default": "-1",
+      "description": "seconds of play at which the device was last used (GenericPlayerInput base): the most recent active device speaks for the player"
+    }
+  ],
+  "lifecycle": "Emplaced by makeFPSPlayer; written each frame by the viewer's MouseKeyboardInput system (DesktopView players).",
+  "other_accessors": [
+    {
+      "where": "src/logic/player/generic_input.cpp:48",
+      "access": "read",
+      "notes": "`playerInput(reg, entity)`: picks the ScriptedInput, else the active device with the latest last_action"
+    },
+    {
+      "where": "src/view/player_input.cpp:34",
+      "access": "write",
+      "notes": "MouseKeyboardInputSys (viewer) writes it from the Input context variable"
+    }
+  ]
+}

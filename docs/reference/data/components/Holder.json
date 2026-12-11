@@ -1,0 +1,90 @@
+{
+  "name": "Holder",
+  "kind": "component",
+  "header": "src/logic/player/player.h:192",
+  "registered_as": "",
+  "summary": "The FPS hold: picks up the dynamic body looked at and holds it in front of the eyes through a BodyDrive.",
+  "description": "`interact` picks up or drops, `primary` throws, the control axis (wheel) moves it nearer or further. Needs an input component and PlayerView. Presses are detected against `was_interact` / `was_primary`.",
+  "fields": [
+    {
+      "name": "reach",
+      "type": "float",
+      "default": "3",
+      "description": "m, pick-up ray"
+    },
+    {
+      "name": "distance",
+      "type": "float",
+      "default": "1.2",
+      "description": "m in front of the eyes"
+    },
+    {
+      "name": "min_distance",
+      "type": "float",
+      "default": "0.6",
+      "description": "m"
+    },
+    {
+      "name": "max_distance",
+      "type": "float",
+      "default": "2.5",
+      "description": "m"
+    },
+    {
+      "name": "wheel_step",
+      "type": "float",
+      "default": "0.15",
+      "description": "m per notch"
+    },
+    {
+      "name": "max_force",
+      "type": "float",
+      "default": "1500",
+      "description": "N per axis of the drive: heavier stays on the ground"
+    },
+    {
+      "name": "max_torque",
+      "type": "float",
+      "default": "300",
+      "description": "N m"
+    },
+    {
+      "name": "throw_speed",
+      "type": "float",
+      "default": "8",
+      "description": "m/s"
+    },
+    {
+      "name": "break_distance",
+      "type": "float",
+      "default": "1.5",
+      "description": "m off its place: dropped"
+    },
+    {
+      "name": "held",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "written"
+    },
+    {
+      "name": "held_rotation",
+      "type": "glm::quat",
+      "default": "identity",
+      "description": "written: body rotation in the view's frame"
+    },
+    {
+      "name": "was_interact",
+      "type": "bool",
+      "default": "false",
+      "description": "written: last seen button state"
+    },
+    {
+      "name": "was_primary",
+      "type": "bool",
+      "default": "false",
+      "description": "written: last seen button state"
+    }
+  ],
+  "lifecycle": "Emplaced by makeFPSPlayer.",
+  "other_accessors": []
+}

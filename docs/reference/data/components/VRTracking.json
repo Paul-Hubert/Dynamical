@@ -1,0 +1,54 @@
+{
+  "name": "VRTracking",
+  "kind": "component",
+  "header": "src/logic/player/player.h:111",
+  "registered_as": "",
+  "summary": "Head and hands of a headset in stage space, for one VR player.",
+  "description": "A per-player copy of the VRInput context variable (or test values): `focused` says poses can be trusted. Hands are indexed by VRInput::left / right.",
+  "fields": [
+    {
+      "name": "focused",
+      "type": "bool",
+      "default": "false",
+      "description": "a running, focused session"
+    },
+    {
+      "name": "head",
+      "type": "VRPose",
+      "default": "invalid",
+      "description": "stage space"
+    },
+    {
+      "name": "hands[2].pose",
+      "type": "VRPose",
+      "default": "invalid",
+      "description": "controller pose, stage space"
+    },
+    {
+      "name": "hands[2].velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "m/s, stage"
+    },
+    {
+      "name": "hands[2].angular_velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "rad/s, stage"
+    },
+    {
+      "name": "hands[2].grip",
+      "type": "float",
+      "default": "0",
+      "description": "0..1"
+    },
+    {
+      "name": "hands[2].trigger",
+      "type": "float",
+      "default": "0",
+      "description": "0..1"
+    }
+  ],
+  "lifecycle": "Emplaced by makeVRPlayer; written each frame by VRPlayerInput (or a test).",
+  "other_accessors": []
+}

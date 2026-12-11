@@ -1,0 +1,24 @@
+{
+  "name": "ThirdPerson",
+  "kind": "component",
+  "header": "src/logic/player/player.h:52",
+  "registered_as": "",
+  "summary": "Puts the desktop camera behind and above a DesktopView player's eyes.",
+  "description": "Camera = eyes + ((0, height, 0) - forward) x distance.",
+  "fields": [
+    {
+      "name": "distance",
+      "type": "float",
+      "default": "4",
+      "description": "metres back along the view"
+    },
+    {
+      "name": "height",
+      "type": "float",
+      "default": "0.25",
+      "description": "fraction of the distance above the eyes"
+    }
+  ],
+  "lifecycle": "Emplaced by PlayerSpawn when its `third_person` param is > 0 (distance = that value).",
+  "other_accessors": []
+}

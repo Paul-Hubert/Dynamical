@@ -1,0 +1,47 @@
+{
+  "path": "src/logic/player",
+  "summary": "The physical players ported from Unity Dynamical (GenericPlayer, FPSPlayer, VRPlayer, Hand, Grabber, Thrower, GenericPlayerInput) and riding: a player is an entity with a dynamic capsule RigidBody at its eyes whose abilities are components, each with one host system; systems only meet through components. Simulation library code, no window or headset dependency (the device systems for keyboard, mouse and gamepad live in src/view/player_input.*).",
+  "details": "**Entry points.** `registerPlayer()` (src/logic/player/player_body.cpp:325, called from src/scene/system_registry.cpp:195) registers PlayerSpawn, VRPlayerInput, LookTurn, VRBody, PlayerLegs, VRHands, Grab, Hold, BodyDrives, PlayerViewpoint and, through `registerMounts()` (src/logic/player/mount.cpp:534), Mountables, Mounting, MountSteering, RiderSeat, MountSpawn; all Host scope. `makeFPSPlayer` / `makeVRPlayer` build a player as a list of components (used by PlayerSpawn and tests). No component of this folder is registered for scene files.\n\n**Data flow per frame.** Device systems write the input components (MouseKeyboardInput, ControllersInput in the viewer; VRPlayerInput here from the `VRInput` context). Every consumer asks `playerInput(reg, entity)` (generic_input.cpp) for the active device used last (or a ScriptedInput) and calls its getters; presses are detected against stored states (`Holder::was_interact`, `Rider::was_jump`). LookTurn / VRBody write `PlayerView`; Mounting / MountSteering turn input into a ride and an `AnimalSteer`; Mountables gives animals a `Mountable` and a kinematic collider. Then, at the physics rate, the steps registered in `FixedSteps::before` run in scene order: PlayerLegs (stand / walk / jump forces, `applied_force`), RiderSeat (seat force), VRHands (hand drive targets, failsafe), Grab (FixedConstraints), Hold (held drive target), BodyDrives (SixDOFConstraint motors). PlayerLegs also posts `TerrainNeeds` boxes so TerrainColliders meshes the ground under the legs. After Physics, PlayerViewpoint writes the `Camera` and `VRRig` contexts.\n\n**Collision.** `PlayerCollision` (context) holds one Jolt GroupFilterTable; each player gets a group id (`PlayerLegs::group`), its parts a sub group (`PlayerGroups`), so a player's body, hands, held objects and ridden animal do not collide with each other. Shared helpers in body_drive.cpp: `playerBodyId`, `bodyEntity` (Jolt user data -> entity, validated), `bodyMass`, `playerCollision`, `setPlayerGroup`, `clearPlayerGroup`.\n\n**Riding.** Rider (player) and Mountable (animal) meet in Mounting, MountSteering and RiderSeat; the animal only sees `AnimalSteer` (src/logic/animals/steer.h), followed by SteeredWalk (kinematic animals) or AnimalBotSteer (the physical one through AnimalBotProxy).\n\nScenes: player_fps, player_vr, player_horse, player_deer. Tests PLAYER.* (tests/unit/player.cpp), MOUNT.* (tests/unit/mount.cpp). Docs: docs/players.md.",
+  "files": [
+    {
+      "file": "player.h",
+      "role": "Components of the player (PlayerView, LookTurn, DesktopView, ThirdPerson, PlayerLegs, BodyDrive, VRTracking, VRBody, Hand, Grabber, Grabbed, Ungrabbable, Holder, Held, Prop), makeFPSPlayer / makeVRPlayer, registerPlayer"
+    },
+    {
+      "file": "player_systems.h",
+      "role": "System classes (PlayerSpawnSys ... PlayerViewpointSys), PlayerGroups sub groups, the PlayerCollision context variable, shared physics helpers' declarations"
+    },
+    {
+      "file": "player_body.cpp",
+      "role": "makeFPSPlayer, makeVRPlayer, PlayerSpawn, LookTurn, PlayerLegs, PlayerViewpoint, registerPlayer"
+    },
+    {
+      "file": "vr_player.cpp",
+      "role": "VRPlayerInput, VRBody, VRHands"
+    },
+    {
+      "file": "grab.cpp",
+      "role": "Grab (VR hands' FixedConstraints and throws) and Hold (FPS pick up / drop / throw)"
+    },
+    {
+      "file": "body_drive.cpp",
+      "role": "Shared helpers (playerBodyId, bodyEntity, bodyMass, playerCollision, setPlayerGroup, clearPlayerGroup) and BodyDrives (SixDOFConstraint velocity motors)"
+    },
+    {
+      "file": "generic_input.h",
+      "role": "GenericPlayerInput interface and its components MouseKeyboardInput, ControllersInput, VRPlayerInput, ScriptedInput; playerInput()"
+    },
+    {
+      "file": "generic_input.cpp",
+      "role": "Movement / view axis logic of the devices, stick dead zone, playerInput() device selection"
+    },
+    {
+      "file": "mount.h",
+      "role": "Riding: Mountable, MountCollider, Rider components, saddleOf, Mountables / Mounting / MountSteering / RiderSeat / MountSpawn classes, registerMounts"
+    },
+    {
+      "file": "mount.cpp",
+      "role": "Riding systems: measuring a species' saddle and trunk, colliders, getting on and off, steering, the seat force, the spawn row of animals"
+    }
+  ]
+}

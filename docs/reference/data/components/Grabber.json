@@ -1,0 +1,60 @@
+{
+  "name": "Grabber",
+  "kind": "component",
+  "header": "src/logic/player/player.h:168",
+  "registered_as": "",
+  "summary": "Unity's Grabber and Thrower on a hand: locks onto what it touches while the grip is held, throws on release.",
+  "description": "A grabbed body or the world is locked where they touch; a released body leaves with the player's velocity plus the controller's.",
+  "fields": [
+    {
+      "name": "grip_threshold",
+      "type": "float",
+      "default": "0.5",
+      "description": "grip above it grabs"
+    },
+    {
+      "name": "touch",
+      "type": "float",
+      "default": "0.02",
+      "description": "m, how near counts as touching"
+    },
+    {
+      "name": "velocity_multiplier",
+      "type": "float",
+      "default": "1",
+      "description": "on the throw velocity"
+    },
+    {
+      "name": "angular_velocity_multiplier",
+      "type": "float",
+      "default": "1",
+      "description": "on the thrown body's angular velocity"
+    },
+    {
+      "name": "collision_delay",
+      "type": "float",
+      "default": "0.1",
+      "description": "s before the hand and what it let go collide again"
+    },
+    {
+      "name": "grabbing",
+      "type": "bool",
+      "default": "false",
+      "description": "written: grip held"
+    },
+    {
+      "name": "grabbed",
+      "type": "bool",
+      "default": "false",
+      "description": "written: a grip constraint exists"
+    },
+    {
+      "name": "object",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "written: entity held; null with grabbed = the world or a body without entity"
+    }
+  ],
+  "lifecycle": "Emplaced on VR hands by makeVRPlayer.",
+  "other_accessors": []
+}

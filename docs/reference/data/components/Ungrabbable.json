@@ -1,0 +1,11 @@
+{
+  "name": "Ungrabbable",
+  "kind": "tag",
+  "header": "src/logic/player/player.h:187",
+  "registered_as": "",
+  "summary": "Nothing grabs or picks up this entity.",
+  "description": "Empty tag respected by Grab and Hold.",
+  "fields": [],
+  "lifecycle": "Put on Mountables' collider entities.",
+  "other_accessors": []
+}

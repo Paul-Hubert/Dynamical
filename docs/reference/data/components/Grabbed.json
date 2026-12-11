@@ -1,0 +1,18 @@
+{
+  "name": "Grabbed",
+  "kind": "component",
+  "header": "src/logic/player/player.h:182",
+  "registered_as": "",
+  "summary": "On a dynamic body held by one or two VR hands: which hands.",
+  "description": "hands[side] is the hand entity holding it, null otherwise.",
+  "fields": [
+    {
+      "name": "hands",
+      "type": "entt::entity[2]",
+      "default": "null",
+      "description": "left and right hand holding it"
+    }
+  ],
+  "lifecycle": "Added by Grab when a hand locks onto a dynamic entity, removed when no hand holds it.",
+  "other_accessors": []
+}

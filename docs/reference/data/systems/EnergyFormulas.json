@@ -1,0 +1,59 @@
+{
+  "name": "EnergyFormulas",
+  "kind": "system",
+  "class": "EnergyFormulasSys",
+  "sources": [
+    "src/logic/agents/humanbot.h:394",
+    "src/logic/agents/humanbot_formulas.cpp:69"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Eval only (`view_truncate`): the three energy formulas of a long rollout (Lagrangian, recursive Newton-Euler joint work, drive work) and their verification against what Jolt applied, summed into `HumanBot::formulas.totals`.",
+  "functionality": "Runs for a built dynamic bot with `view_truncate`. On first use it installs a `ContactImpulseListener` (`ContactRecorder`, patched Jolt) on the physics system and keeps it in the `ContactRecorderHandle` context variable; the listener records every solved contact of the step.\n\nFormula 1: L = sum (T - V) and body energy T + V at the end of the step. Formula 2: recursive Newton-Euler from the leaves to the root on impulses over the step (start-of-step pose and inertia, no gyroscopic term), using as external impulses the recorded contact normal and friction impulses; gives each joint's force and torque. Formula 3: drive work = motor torque (`GetTotalLambdaMotor`) . mid-step relative angular velocity. It checks Newton-Euler joint forces against Jolt's point-constraint lambdas, torques against the motor (split by whether a limit lambda is active), what is left on the root, the contact impulse against the momentum balance, energy closure (with and without the point constraints' work) and counts ticks at the angular velocity clamp.\n\nPer limb (same loading threshold and debounce as DeVitaStepStat, but from the recorded normal impulses) the sagittal and 3D work of hip/knee/ankle are summed over accepted stances. After `stats_settle_seconds` the per-tick sums (dL, dE, per-joint RNE/drive work by sign, torque variation, seconds, metres along the target direction) are added. The contact reports are cleared every tick. `train_host.cpp` sums `formulas.totals` over worlds in eval.",
+  "lifecycle": {
+    "tick": "Accumulates `HumanBot::formulas`."
+  },
+  "expected_behavior": [
+    "Read only: changes neither reward nor physics.",
+    "Requires a single-threaded world (the listener vector is not locked)."
+  ],
+  "ordering": "After `BodySync` and `Energy` (reads `books.tick_torque_variation`). Templates `humanbot_world`, `humanbot_terrain_world` (active only in eval scenes with `view_truncate`, e.g. walker_eval, walker_terrain_eval).",
+  "components": [],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "writes `formulas` (FormulaBooks, totals); reads state, params, body, constraints, books, target"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "installs the contact impulse listener; gravity"
+    },
+    {
+      "name": "ContactRecorderHandle",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "owns the ContactRecorder listener (defined in humanbot_formulas.cpp)"
+    }
+  ],
+  "side_effects": [
+    "Sets the Jolt PhysicsSystem's ContactImpulseListener (once per world)."
+  ],
+  "tests": [],
+  "docs": [
+    "docs/physical-agents/energy-formulas.md",
+    "docs/physical-agents/jolt-readouts.md"
+  ]
+}

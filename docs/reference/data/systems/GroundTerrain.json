@@ -1,0 +1,63 @@
+{
+  "name": "GroundTerrain",
+  "kind": "system",
+  "class": "GroundTerrainSys",
+  "sources": [
+    "src/logic/agents/ground_field.h:117",
+    "src/logic/agents/ground_field.cpp:129",
+    "src/logic/agents/ground_field.cpp:133",
+    "src/logic/agents/ground_field.cpp:39"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "seed",
+      "type": "int",
+      "default": "1337",
+      "description": "TerrainGenerator seed when the world has no generator yet (base's terrain is 1337)"
+    }
+  ],
+  "summary": "Makes the marching cubes terrain the world's ground field: a TerrainField over the world's TerrainGenerator (created with `seed` if missing).",
+  "functionality": "In `preinit`: reuses the world's `std::shared_ptr<TerrainGenerator>` context variable (e.g. made by `WorldTerrain` before it), or emplaces a new `TerrainGenerator(seed)`; then `insert_or_assign`s a `TerrainField(generator, MarchingCubes)` as `std::shared_ptr<GroundField>`.\n\n`TerrainField` (ground_field.cpp:39) samples the generator's density on the cube grid in blocks of 4^3 cubes (5^3 samples, `[x][z][y]`), meshes each block with the same CPU marching cubes as the colliders and the renderer use (so a foot sits on the drawn ground), and caches the blocks (cleared beyond 4096). `density` is trilinear between samples; `below` walks the blocks down from the query and returns the highest triangle under (x, z) within the distance, with its upward normal; `top` looks down from `surfaceHeight + overhang_amplitude + 8`. The cache is `mutable`: queries mesh blocks lazily (not thread safe).",
+  "lifecycle": {
+    "preinit": "Sets the ground field to the terrain (and maybe the TerrainGenerator).",
+    "tick": "Empty."
+  },
+  "expected_behavior": [
+    "Heights match the marching cubes surface the colliders and renderer build from the same seed.",
+    "The generator is shared with WorldTerrain when it came first."
+  ],
+  "ordering": "Preinit; after `WorldTerrain` in the fixed list when both exist so they share one generator (`humanbot_terrain_world`). Used by: walker_terrain_train, walker_terrain_eval, walker_terrain_view (`humanbot_terrain_world`), walker_demo_terrain, walker_demo_terrain_view, ik_walk_terrain, ik_check_terrain (replacing GroundPlane), animal terrain worlds (`common/animal_terrain_world.json`, `common/animal_demo_terrain_world.json`).",
+  "components": [],
+  "context": [
+    {
+      "name": "TerrainGenerator",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`std::shared_ptr<TerrainGenerator>`: reused or created"
+    },
+    {
+      "name": "GroundField",
+      "access": "write",
+      "ops": [
+        "insert_or_assign"
+      ],
+      "notes": "`std::shared_ptr<GroundField>` = TerrainField"
+    }
+  ],
+  "side_effects": [
+    "Lazily meshes and caches terrain blocks on the CPU when the field is queried."
+  ],
+  "tests": [
+    "TW.* tests/unit/terrain_walker.cpp",
+    "GAIT.* tests/unit/ik_gait.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/reports/terrain-walker.md",
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

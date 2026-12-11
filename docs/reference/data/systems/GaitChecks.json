@@ -1,0 +1,124 @@
+{
+  "name": "GaitChecks",
+  "kind": "system",
+  "class": "GaitChecksSys",
+  "sources": [
+    "src/logic/agents/gait.h:322",
+    "src/logic/agents/gait.cpp:1366"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "After BodySync: measures the kinematic bodies against the ground, the footprints, the joint limits and the IK residuals, keeping this tick's values and the worst since `settle` seconds in GaitReport.",
+  "functionality": "Runs once the feet are ready and the HumanBot is built; get-or-emplaces `GaitReport`. From the bodies' poses (`bot.state`, i.e. what Jolt has): per sole corner, the distance to the ground (penetration; contact error for corners that should be planted given the FootContact), slip of planted corners since they were planted (re-planted at each landing), sole angle against a flat print, and steps (landings). Per joint, the excess outside the IK limits and the body file's limits (worst joint). Per leg chain: IK position/rotation residuals (stance and swing apart), limit excess, the most heel relief asked; capture error from BalanceState. With hands: palm corner contact error, penetration, slip, arm IK residuals, ticks planted and holds taken, arm limit excess.\n\n`ticks` counts every call; once `state.time >= settle` (2 s) the maxima are updated, `yielded` counts ticks where a leg's limits gave way, the settle CoM/time are recorded and `mean_speed` is the CoM's horizontal displacement since then over the elapsed time. Planted marks are cleared when the ground version changed.",
+  "lifecycle": {
+    "tick": "Updates GaitReport."
+  },
+  "expected_behavior": [
+    "Pure measurement: changes nothing the walk reads (GaitReport is read by tests, `ik_check` and the gait view)."
+  ],
+  "ordering": "After `BodySync` (reads the bodies' state) at the end of the gait lane. Templates `ik_world`, `ik_demo_world`: ik_check, ik_check_terrain, ik_walk_slope, ik_walk_terrain (template `ik_world`); walker_demo_gait, walker_demo_terrain, walker_demo_terrain_view (template `ik_demo_world`).",
+  "components": [
+    {
+      "name": "HumanBotSpawn",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "ensureRig: the rig entity"
+    },
+    {
+      "name": "Rig",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "all_of",
+        "emplace"
+      ],
+      "notes": "the RigModel (ensureRig emplaces it on first use)"
+    },
+    {
+      "name": "RigPose",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "(through gaitRig)"
+    },
+    {
+      "name": "GaitCommand",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "(through gaitRig)"
+    },
+    {
+      "name": "GaitParams",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "(through gaitRig)"
+    },
+    {
+      "name": "GaitState",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "feet, hands, time, low, ground_version"
+    },
+    {
+      "name": "BalanceState",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "capture, CoM error, outside, margins, offset"
+    },
+    {
+      "name": "GaitReport",
+      "access": "readwrite",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "all fields"
+    },
+    {
+      "name": "IKChain",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "residuals, limit excess, yielded"
+    }
+  ],
+  "context": [
+    {
+      "name": "GroundField",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`groundField(reg)`: the world's `std::shared_ptr<GroundField>`, a level PlaneField emplaced when none exists; queried with `below` / `height` (TerrainField caches meshed blocks)"
+    },
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "ensureRig: the body; `state`: the bodies' poses"
+    }
+  ],
+  "side_effects": [],
+  "tests": [
+    "IK.*, GAIT.* tests/unit/ik_gait.cpp",
+    "TW.* tests/unit/terrain_walker.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "name": "ScriptedInput",
+  "kind": "component",
+  "header": "src/logic/player/generic_input.h:111",
+  "registered_as": "",
+  "summary": "Plain input values written by a test or a script; a player with one listens to nothing else.",
+  "description": "Every getter returns its field; always active.",
+  "fields": [
+    {
+      "name": "move",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x right, y forward"
+    },
+    {
+      "name": "view",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x right, y up"
+    },
+    {
+      "name": "view_is_delta",
+      "type": "bool",
+      "default": "false",
+      "description": "view is radians this frame rather than a stick"
+    },
+    {
+      "name": "jump",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "run",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "primary",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "secondary",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "interact",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "control",
+      "type": "float",
+      "default": "0",
+      "description": "control axis"
+    },
+    {
+      "name": "last_action",
+      "type": "double",
+      "default": "-1",
+      "description": "seconds of play at which the device was last used (GenericPlayerInput base): the most recent active device speaks for the player"
+    }
+  ],
+  "lifecycle": "Added by tests (PLAYER.*, MOUNT.*); no system writes it.",
+  "other_accessors": [
+    {
+      "where": "src/logic/player/generic_input.cpp:48",
+      "access": "read",
+      "notes": "`playerInput(reg, entity)`: picks the ScriptedInput, else the active device with the latest last_action"
+    }
+  ]
+}

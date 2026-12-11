@@ -1,0 +1,72 @@
+{
+  "name": "VRBody",
+  "kind": "component",
+  "header": "src/logic/player/player.h:129",
+  "registered_as": "",
+  "summary": "Unity's VRPlayer: the body under the head, the play-area yaw, and the pose-hold state.",
+  "description": "The body follows the head's motion in the room, the view axis turns the play area (`yaw`) around it, the legs' height follows the head's height. While unfocused and for two frames after, poses are held. Needs PlayerLegs, an input component, PlayerView and VRTracking. `rotation()` = yaw about +Y.",
+  "fields": [
+    {
+      "name": "yaw",
+      "type": "float",
+      "default": "0",
+      "description": "rad, play area"
+    },
+    {
+      "name": "turn_speed",
+      "type": "float",
+      "default": "3.14159",
+      "description": "rad/s at full stick"
+    },
+    {
+      "name": "standing_height",
+      "type": "float",
+      "default": "1.8",
+      "description": "m legs height when the head is 1.8 m over the stage floor"
+    },
+    {
+      "name": "hands",
+      "type": "entt::entity[2]",
+      "default": "null",
+      "description": "the hand entities"
+    },
+    {
+      "name": "head",
+      "type": "glm::vec3",
+      "default": "0 (makeVRPlayer: 0, 1.8, 0)",
+      "description": "written: last trusted head position, stage"
+    },
+    {
+      "name": "tracked",
+      "type": "bool",
+      "default": "false",
+      "description": "written: head read once"
+    },
+    {
+      "name": "pose_hold",
+      "type": "bool",
+      "default": "false",
+      "description": "written: poses held this frame"
+    },
+    {
+      "name": "was_focused",
+      "type": "bool",
+      "default": "true",
+      "description": "written"
+    },
+    {
+      "name": "seen_focus",
+      "type": "bool",
+      "default": "false",
+      "description": "written"
+    },
+    {
+      "name": "refocus_frame",
+      "type": "int",
+      "default": "0",
+      "description": "written: 0 not re-basing; 1..3 frames since the focus returned"
+    }
+  ],
+  "lifecycle": "Emplaced by makeVRPlayer.",
+  "other_accessors": []
+}

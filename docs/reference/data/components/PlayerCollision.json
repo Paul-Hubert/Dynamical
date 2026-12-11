@@ -1,0 +1,30 @@
+{
+  "name": "PlayerCollision",
+  "kind": "context",
+  "header": "src/logic/player/player_systems.h:31",
+  "registered_as": "",
+  "summary": "Context variable: the Jolt group filter shared by every player's bodies and the next free group id.",
+  "description": "One collision group per player (`PlayerLegs::group`), a sub group per role (`PlayerGroups::Sub`, src/logic/player/player_systems.h:26: body, left_hand, right_hand, held_left, held_right, held_both, held_body, mount). The table disables body-hands, each hand with what it holds (and held_both), body-held_body, and body/hands-mount. Bodies of a player are recognised by having this filter and that group id.",
+  "fields": [
+    {
+      "name": "filter",
+      "type": "JPH::Ref<JPH::GroupFilterTable>",
+      "default": "made with 8 sub groups",
+      "description": "the table"
+    },
+    {
+      "name": "next_group",
+      "type": "uint32_t",
+      "default": "1",
+      "description": "next group handed out by PlayerLegs"
+    }
+  ],
+  "lifecycle": "Emplaced lazily by `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) on first use by any player system; lives with the registry.",
+  "other_accessors": [
+    {
+      "where": "src/logic/player/body_drive.cpp:61",
+      "access": "read",
+      "notes": "setPlayerGroup puts the filter in a body's CollisionGroup"
+    }
+  ]
+}

@@ -1,0 +1,195 @@
+{
+  "name": "GaitRoutes",
+  "kind": "system",
+  "class": "GaitRoutesSys",
+  "sources": [
+    "src/logic/agents/walk_routes.h:78",
+    "src/logic/agents/walk_routes.cpp:140",
+    "src/logic/agents/walk_routes.cpp:146",
+    "src/logic/agents/walk_routes.cpp:187",
+    "src/logic/agents/walk_routes.cpp:100"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [
+    {
+      "name": "warmup",
+      "type": "float",
+      "default": "3.0",
+      "description": "seconds walked on each route before it is recorded"
+    },
+    {
+      "name": "jitter",
+      "type": "float",
+      "default": "1.2",
+      "description": "up to this many more seconds of warm-up, drawn per route (clamped >= 0), so recordings start anywhere in the stride"
+    },
+    {
+      "name": "decisions",
+      "type": "int",
+      "default": "150",
+      "description": "decisions recorded per route (clamped >= 1)"
+    }
+  ],
+  "summary": "The recording episodes of the kinematic walk (GAIL demonstrations): each episode walks a fresh route drawn in the WalkRoutes slope band, unrecorded during a warm-up, then `decisions` decisions are marked recordable and the last one done.",
+  "functionality": "Each tick (for a built HumanBot with a rig entity, `ensureRig`), get-or-emplaces `GaitRoute` on the rig entity. A route starts at the first tick and whenever, on a decision boundary, `warm_ticks + decisions x decision_period` ticks have passed since the route's start.\n\n`start` (walk_routes.cpp:146): warm-up = `warmup + jitter x uniform`, rounded up to whole decision windows; the entity's `WalkRoutes` (or defaults) with `length` set to the distance walked at the command speed over the whole episode + 1.5 m; `drawStart` on the ground field (spawn point within `spawn_radius` of `centre` whose surroundings within `clear` are gentle, and a direction whose path stays in the up/down/across band; logs a warning and walks from the last point tried when none qualifies). The `GaitCommand` (get-or-emplace) gets `start` = the point and `heading` = the direction. The gait starts over: the leg chain and target entities in the old `GaitState` are destroyed, `GaitState` is replaced by a fresh one, `BalanceState` removed, the `GaitReport`'s planted marks and settle time cleared, and the HumanBot's anchor history invalidated. `start_tick` and `episode` are updated.\n\nThen the AgentIO is set for the recorder: `recordable = false`, `done = truncated = false`, except on the last tick of each decision window after the warm-up, which is recordable; on the first recorded window the observation stack's older half is zeroed (`previous_frame`); the window with index `decisions - 1` sets `done = truncated = true`.",
+  "lifecycle": {
+    "tick": "Starts routes; marks AgentIO recordable / done for the demonstration recorder."
+  },
+  "expected_behavior": [
+    "Exactly `decisions` recordable observations per route.",
+    "Recording never starts before the warm-up; each route restarts the gait from a stand.",
+    "GAIL demos of the kinematic walk (1.36 m/s) on gentle ground."
+  ],
+  "ordering": "First of the gait lane, before `GaitBase` (it replaces GaitState and the command). After `AgentFactory` and the ground system. Template `ik_demo_world`: walker_demo_gait, walker_demo_terrain, walker_demo_terrain_view (template `ik_demo_world`).",
+  "components": [
+    {
+      "name": "HumanBotSpawn",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "ensureRig: the rig entity"
+    },
+    {
+      "name": "Rig",
+      "access": "write",
+      "ops": [
+        "all_of",
+        "emplace"
+      ],
+      "notes": "ensureRig"
+    },
+    {
+      "name": "RigPose",
+      "access": "write",
+      "ops": [
+        "emplace_or_replace"
+      ],
+      "notes": "ensureRig (spawn pose on first use)"
+    },
+    {
+      "name": "GaitRoute",
+      "access": "readwrite",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "episode, found, from, direction, start_tick, warm_ticks"
+    },
+    {
+      "name": "WalkRoutes",
+      "access": "read",
+      "ops": [
+        "all_of",
+        "get"
+      ],
+      "notes": "slope band and spawn area"
+    },
+    {
+      "name": "GaitCommand",
+      "access": "readwrite",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "reads speed; writes start and heading"
+    },
+    {
+      "name": "GaitState",
+      "access": "readwrite",
+      "ops": [
+        "try_get",
+        "emplace_or_replace"
+      ],
+      "notes": "old chains/targets destroyed, then reset"
+    },
+    {
+      "name": "BalanceState",
+      "access": "write",
+      "ops": [
+        "remove"
+      ],
+      "notes": "dropped at each route start"
+    },
+    {
+      "name": "GaitReport",
+      "access": "readwrite",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "planted marks and settle time cleared"
+    },
+    {
+      "name": "IKChain",
+      "access": "write",
+      "ops": [
+        "destroy_entity"
+      ],
+      "notes": "the old leg chain entities"
+    },
+    {
+      "name": "IKTarget",
+      "access": "write",
+      "ops": [
+        "destroy_entity"
+      ],
+      "notes": "the old leg target entities"
+    }
+  ],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "get"
+      ],
+      "notes": "`previous_frame` zeroed, `state.history_valid` cleared"
+    },
+    {
+      "name": "WorldClock",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "`tick`, `dt`, `decision_period`"
+    },
+    {
+      "name": "WorldRng",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "warm-up jitter, spawn and direction draws"
+    },
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`recordable`, `done`, `truncated`"
+    },
+    {
+      "name": "GroundField",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`groundField(reg)` for drawStart"
+    }
+  ],
+  "side_effects": [
+    "Destroys and (through GaitFootIK next tick) recreates the leg IK entities at each route.",
+    "Draws from WorldRng.",
+    "Logs a warning when no route is found."
+  ],
+  "tests": [
+    "TW.* tests/unit/terrain_walker.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/reports/terrain-walker.md",
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

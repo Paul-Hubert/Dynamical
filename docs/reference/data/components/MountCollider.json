@@ -1,0 +1,18 @@
+{
+  "name": "MountCollider",
+  "kind": "component",
+  "header": "src/logic/player/mount.h:48",
+  "registered_as": "",
+  "summary": "On the entity holding the kinematic box body of a Mountable.",
+  "description": "",
+  "fields": [
+    {
+      "name": "mount",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "the animal"
+    }
+  ],
+  "lifecycle": "Created and destroyed by Mountables (with Transform, Ungrabbable, kinematic RigidBody) while a rider is within range.",
+  "other_accessors": []
+}

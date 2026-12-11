@@ -1,0 +1,73 @@
+{
+  "name": "TrackActions",
+  "kind": "system",
+  "class": "TrackActionsSys",
+  "sources": [
+    "src/logic/agents/humanbot.h:416",
+    "src/logic/agents/humanbot.cpp:917",
+    "src/logic/agents/humanbot.cpp:932"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Plays a baked pose track (retargeted Unity clip) on the kinematic HumanBot's bodies, one frame per physics tick.",
+  "functionality": "`init`: for each `PoseTrackPlayer` entity, loads the track (`loadTrack(resourceFile(track))`, a JSON header + binary frames of position and rotation per segment), checks it was baked for the HumanBot's body (throws `AssetError` otherwise) and at the world's dt (relative difference < 1e-4, else throws), and teleports every body to frame 0.\n\n`tick`: for each playing player, the next frame (wrapping to 0 when `loop`, else holding the last) is applied to every body with `MoveKinematic` over h (so Jolt gives the bodies the frame-to-frame velocity), or teleported (`SetPositionAndRotation`) when `teleport` or when the loop wraps; `frame` advances.",
+  "lifecycle": {
+    "init": "Loads and validates tracks, teleports to frame 0.",
+    "tick": "Moves the kinematic bodies to the next frame."
+  },
+  "expected_behavior": [
+    "Requires a kinematic HumanBot (`motion: kinematic`).",
+    "The observations of the rig world are demonstrations of the track."
+  ],
+  "ordering": "After `AgentFactory` (needs the bodies) and before `PhysicsStep`. Template `rig_world`: rig_anim, rig_check, walker_demo (template `rig_world`).",
+  "components": [
+    {
+      "name": "PoseTrackPlayer",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "loads `data` in init; advances `frame`"
+    }
+  ],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "find",
+        "get"
+      ],
+      "notes": "body name and body ids"
+    },
+    {
+      "name": "WorldClock",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "dt check"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`SetPositionAndRotation`, `MoveKinematic`"
+    }
+  ],
+  "side_effects": [
+    "Reads `resources/agents/tracks/*.track.json` (+ binary).",
+    "Throws AssetError on a mismatched track."
+  ],
+  "tests": [
+    "S5.*, S7.5, S8.4, T9.2 tests/unit/humanbot_rig.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/rig-animation.md",
+    "docs/physical-agents/inference-and-replay.md"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "name": "Disturbances",
+  "kind": "system",
+  "class": "DisturbancesSys",
+  "sources": [
+    "src/logic/agents/humanbot.h:323",
+    "src/logic/agents/humanbot.cpp:604"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Random pushes: with probability `push_chance` per tick, an impulse and an angular impulse on one random segment of the ragdoll.",
+  "functionality": "Every tick (when not parked), for a built, dynamic bot whose params have `randomize` on (and not `recording`) and `pushing` on: draws `rng.uniform()`; when it is <= `push_chance` it picks a uniformly random segment, and applies to its Jolt body an impulse of random direction (`unitSphere`, y made positive: never pushes down) and an angular impulse of random direction, both of magnitude `push_force * total_mass * cbrt(uniform())`.\n\n`pulling` / `pull_chance` / `pull_force` are read from the params and env params but are not used here.",
+  "lifecycle": {
+    "tick": "Maybe one random impulse per tick."
+  },
+  "expected_behavior": [
+    "No effect unless `randomize && pushing && !recording` and the bot is dynamic.",
+    "Pushes never point downward."
+  ],
+  "ordering": "Before `PhysicsStep` (impulses are integrated by the next step). Templates `humanbot_world`, `humanbot_terrain_world`: walker_train, walker_eval, walker_view, devita_train, devita_view (template `humanbot_world`, `resources/scenes/common/humanbot_world.json`); walker_terrain_train, walker_terrain_eval, walker_terrain_view (template `humanbot_terrain_world`).",
+  "components": [],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "params (randomize, pushing, push_chance, push_force, total_mass), body ids"
+    },
+    {
+      "name": "WorldRng",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "chance, segment, directions, magnitudes"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`AddImpulse`, `AddAngularImpulse`"
+    }
+  ],
+  "side_effects": [
+    "Applies Jolt impulses.",
+    "Consumes WorldRng draws every tick when pushing is on."
+  ],
+  "tests": [],
+  "docs": [
+    "docs/physical-agents/agent-runtime.md"
+  ]
+}

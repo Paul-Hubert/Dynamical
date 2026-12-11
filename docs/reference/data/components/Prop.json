@@ -1,0 +1,24 @@
+{
+  "name": "Prop",
+  "kind": "component",
+  "header": "src/logic/player/player.h:215",
+  "registered_as": "",
+  "summary": "A box to grab made by PlayerSpawn; the viewer gives it a box model of this colour.",
+  "description": "",
+  "fields": [
+    {
+      "name": "color",
+      "type": "glm::vec4",
+      "default": "1",
+      "description": "RGBA linear colour of its model"
+    }
+  ],
+  "lifecycle": "Emplaced by PlayerSpawn on each prop box.",
+  "other_accessors": [
+    {
+      "where": "src/view/player_input.cpp:136",
+      "access": "read",
+      "notes": "PlayerModels adds a ModelRenderable box with this colour"
+    }
+  ]
+}

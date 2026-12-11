@@ -1,0 +1,134 @@
+{
+  "name": "GaitFootIK",
+  "kind": "system",
+  "class": "GaitFootIKSys",
+  "sources": [
+    "src/logic/agents/gait.h:296",
+    "src/logic/agents/gait.cpp:552",
+    "src/logic/agents/gait.cpp:256",
+    "src/logic/agents/gait.cpp:306"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Plants the feet on the ground field: footsteps where the balance rule wants them, heel strike / flat / toe-off on prints fixed in the world, swing arcs that clear the ground; owns the legs' IKChain and IKTarget entities.",
+  "functionality": "Runs once GaitBase has started. **Setup** (first tick): for each foot fits a print beside the centre (`fitFootprint`, gait.cpp:256: the sole's four corners sampled on the ground, a plane through them, tilted no more than `max_print_tilt`, then raised onto the highest of nine samples; `gap` = unevenness), creates an `IKChain` entity (hip, knee, ankle; pole_rest -z; name 'left leg' / 'right leg') and an `IKTarget` entity (owner 'GaitFootIK'), and widens the ankle's IK limits by `ankle_roll_extra` / `ankle_yaw_extra` (the RigModel in `Rig` is mutated).\n\nWhen the ground field's `version` changes (a tilted test plane), both prints are refitted.\n\n**Per foot each tick.** Phase >= stance share -> toe-off: the swing starts from the foot's current pose. Phase back under it -> landing: `current = next`, `landed`. *Stance*: the sole pitch follows the rockers (`stancePitch`: heel strike angle easing to flat by `flat_start`, flat until `heel_off`, then the toe rocker to `toe_angle x amplitude`); a trailing foot whose ankle would be out of the leg's reach raises its heel (bisection, up to `max_heel_rise`), limited by the ankle's swing cone on side slopes; an ankle at its dorsiflexion stop (within `ankle_margin`) raises the heel too, and a heel raised more than the stride asks comes back down at `heel_drop_rate`. *Swing*: until `replan_until` of the swing the landing is replanned: the heel lands `capture_offset` behind where the extrapolated CoM (BalanceState `lead`) will be on the path turned toward the commanded heading, `step_width` apart, refitted closer when more than `max_print_rise` above/below the other foot; strike angle flatter uphill and no flatter than the ankle allows; lift chosen so every sole corner clears `swing_clearance` along the arc. The foot follows `swingPose` + lift x sin, rotated to respect the ankle stop and swing cone, raised again if that cost clearance.\n\nFinally the knee pole (`kneePole`: between the pelvis' forward and the foot's toes) and the IK target (ankle anchor position, foot rotation, pole, enabled) are written, and the chain's `yield` = `yield_limits`. Trial IK solves (`solveChain` on copies of the pose moved by the last BalanceState offset) are used for the reach and stop checks; the RigPose itself is not written here.",
+  "lifecycle": {
+    "tick": "Creates the leg chains/targets once; updates FootState and the leg IKTargets."
+  },
+  "expected_behavior": [
+    "A planted print does not move in the world while the foot stands on it.",
+    "Two IKChain + two IKTarget entities exist after the first tick.",
+    "Sole corners clear the ground by `swing_clearance` in mid-swing."
+  ],
+  "ordering": "After `GaitBase` (phase, centre, laws) and before `GaitHandIK`, `GaitBalance` (reads the leg targets) and `Fabrik`. Templates `ik_world`, `ik_demo_world`: ik_check, ik_check_terrain, ik_walk_slope, ik_walk_terrain (template `ik_world`); walker_demo_gait, walker_demo_terrain, walker_demo_terrain_view (template `ik_demo_world`).",
+  "components": [
+    {
+      "name": "HumanBotSpawn",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "ensureRig: the rig entity"
+    },
+    {
+      "name": "Rig",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "all_of",
+        "emplace"
+      ],
+      "notes": "the RigModel (ensureRig emplaces it on first use)"
+    },
+    {
+      "name": "RigPose",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "copied for trial solves"
+    },
+    {
+      "name": "GaitCommand",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "heading for landing planning"
+    },
+    {
+      "name": "GaitParams",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "GaitState",
+      "access": "readwrite",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "`foot[]` (FootState), `feet_ready`, `ground_version`"
+    },
+    {
+      "name": "BalanceState",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "last pelvis offset, `lead` of the extrapolated CoM"
+    },
+    {
+      "name": "IKChain",
+      "access": "readwrite",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "get"
+      ],
+      "notes": "leg chains created once; `yield` set every tick"
+    },
+    {
+      "name": "IKTarget",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "get"
+      ],
+      "notes": "leg targets: position, rotation, pole, enabled"
+    }
+  ],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "ensureRig: the body"
+    },
+    {
+      "name": "GroundField",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`groundField(reg)`: the world's `std::shared_ptr<GroundField>`, a level PlaneField emplaced when none exists; queried with `below` / `height` (TerrainField caches meshed blocks)"
+    }
+  ],
+  "side_effects": [
+    "Creates 2 chain and 2 target entities.",
+    "Mutates the shared RigModel's ankle limits."
+  ],
+  "tests": [
+    "GAIT.* tests/unit/ik_gait.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

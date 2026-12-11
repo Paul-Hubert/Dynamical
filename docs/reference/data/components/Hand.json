@@ -1,0 +1,90 @@
+{
+  "name": "Hand",
+  "kind": "component",
+  "header": "src/logic/player/player.h:148",
+  "registered_as": "",
+  "summary": "Unity's Hand: a rigid body following a controller through a BodyDrive anchored on its player; teleported when more than `failsafe` away.",
+  "description": "Holds the last trusted controller state in stage axes, its position relative to the head (so a head re-based after a menu does not move the hands). Needs a dynamic RigidBody and a BodyDrive.",
+  "fields": [
+    {
+      "name": "player",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "the player entity"
+    },
+    {
+      "name": "side",
+      "type": "int",
+      "default": "VRInput::left",
+      "description": "0 left, 1 right"
+    },
+    {
+      "name": "failsafe",
+      "type": "float",
+      "default": "1",
+      "description": "m"
+    },
+    {
+      "name": "rest",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "m from the head in the body's frame, before tracking (makeVRPlayer: +-0.22, -0.45, -0.3)"
+    },
+    {
+      "name": "tracked",
+      "type": "bool",
+      "default": "false",
+      "description": "written: a trusted controller pose was seen"
+    },
+    {
+      "name": "position",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: from the head, stage axes"
+    },
+    {
+      "name": "rotation",
+      "type": "glm::quat",
+      "default": "identity",
+      "description": "written: stage"
+    },
+    {
+      "name": "velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: m/s stage"
+    },
+    {
+      "name": "angular_velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: rad/s stage"
+    },
+    {
+      "name": "grip",
+      "type": "float",
+      "default": "0",
+      "description": "written: 0..1"
+    },
+    {
+      "name": "trigger",
+      "type": "float",
+      "default": "0",
+      "description": "written: 0..1"
+    },
+    {
+      "name": "teleports",
+      "type": "int",
+      "default": "0",
+      "description": "written: times the failsafe moved it"
+    }
+  ],
+  "lifecycle": "Two hand entities are created by makeVRPlayer (with Transform, RigidBody, BodyDrive, Grabber).",
+  "other_accessors": [
+    {
+      "where": "src/view/player_input.cpp:133",
+      "access": "read",
+      "notes": "PlayerModels gives hands without a model a coloured box (side)"
+    }
+  ]
+}

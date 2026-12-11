@@ -1,0 +1,22 @@
+{
+  "name": "DesktopView",
+  "kind": "tag",
+  "header": "src/logic/player/player.h:49",
+  "registered_as": "",
+  "summary": "The desktop camera sits at this player's eyes.",
+  "description": "Empty tag. `PlayerViewpoint` copies the entity's Transform and PlayerView into the Camera context variable. Its presence also silences the free-flying `PlayerControl`, and the viewer's device systems (`MouseKeyboardInput`, `ControllersInput`) only write the input components of entities with it.",
+  "fields": [],
+  "lifecycle": "Emplaced by makeFPSPlayer.",
+  "other_accessors": [
+    {
+      "where": "src/view/systems/player_control.cpp:40",
+      "access": "read",
+      "notes": "PlayerControl returns early while any DesktopView exists"
+    },
+    {
+      "where": "src/view/player_input.cpp:34",
+      "access": "read",
+      "notes": "MouseKeyboardInputSys / ControllersInputSys view filter"
+    }
+  ]
+}

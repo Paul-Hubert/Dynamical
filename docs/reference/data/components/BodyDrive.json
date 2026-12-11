@@ -1,0 +1,90 @@
+{
+  "name": "BodyDrive",
+  "kind": "component",
+  "header": "src/logic/player/player.h:92",
+  "registered_as": "",
+  "summary": "Drives a dynamic body to a pose relative to an anchor body with force-limited velocity motors (Unity's ConfigurableJoint drive as the hand uses it).",
+  "description": "Each physics step BodyDrives asks for `feed forward x max(1 - |error|, 0) + gain x error / step` on a Jolt SixDOFConstraint, with `max_force` / `max_torque` per axis; the anchor gets the reaction. Target pose and feed-forward velocities are in the anchor's frame, relative to its origin; the target is where the body's centre of mass goes. A null anchor is the world.",
+  "fields": [
+    {
+      "name": "anchor",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "body pushed against; null = the world"
+    },
+    {
+      "name": "position",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "m, target of the centre of mass, anchor frame from its origin"
+    },
+    {
+      "name": "rotation",
+      "type": "glm::quat",
+      "default": "identity",
+      "description": "target rotation, anchor frame"
+    },
+    {
+      "name": "velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "m/s feed forward, anchor frame, relative to it"
+    },
+    {
+      "name": "angular_velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "rad/s feed forward"
+    },
+    {
+      "name": "gain",
+      "type": "float",
+      "default": "0.607",
+      "description": "part of the position error closed per step (Unity exp(-50/100))"
+    },
+    {
+      "name": "angular_gain",
+      "type": "float",
+      "default": "0.183",
+      "description": "part of the angle error closed per step"
+    },
+    {
+      "name": "max_force",
+      "type": "float",
+      "default": "10000",
+      "description": "N per axis"
+    },
+    {
+      "name": "max_torque",
+      "type": "float",
+      "default": "10000",
+      "description": "N m per axis"
+    },
+    {
+      "name": "rotate",
+      "type": "bool",
+      "default": "true",
+      "description": "false: only the position is driven"
+    },
+    {
+      "name": "error",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: m, target - centre of mass, world"
+    },
+    {
+      "name": "angular_error",
+      "type": "float",
+      "default": "0",
+      "description": "written: rad"
+    },
+    {
+      "name": "driven",
+      "type": "bool",
+      "default": "false",
+      "description": "written: the motor exists"
+    }
+  ],
+  "lifecycle": "Emplaced on VR hands by makeVRPlayer, and on a picked-up body by Hold (removed on drop). Its constraint is created and removed by BodyDrives; destroying the component or the body removes it.",
+  "other_accessors": []
+}

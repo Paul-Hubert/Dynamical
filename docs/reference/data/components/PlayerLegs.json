@@ -1,0 +1,132 @@
+{
+  "name": "PlayerLegs",
+  "kind": "component",
+  "header": "src/logic/player/player.h:60",
+  "registered_as": "",
+  "summary": "Unity's GenericPlayer legs: the body floats at `height` over the ground, walks and jumps by forces of the form gain x speed error x mass / 10.",
+  "description": "Needs a dynamic RigidBody with lock_rotation whose Transform is the eyes, an input component and a PlayerView. The stand force asks for an upward speed `stand_speed x 2 x min(0.5, height - distance)` (+ ground speed), capped at `leg_force`; walk asks for `walk_speed` / `sprint_speed` horizontally relative to the ground; jump asks for `jump_speed` while standing. `limp` (a rider) disables all three. `group` is the player's collision group, shared by its hands and what it holds.",
+  "fields": [
+    {
+      "name": "height",
+      "type": "float",
+      "default": "1.8",
+      "description": "m, eyes over the ground (VRBody sets it from the head)"
+    },
+    {
+      "name": "leg_force",
+      "type": "float",
+      "default": "1000",
+      "description": "cap of the stand and jump gain x speed error"
+    },
+    {
+      "name": "stand_force",
+      "type": "float",
+      "default": "1000",
+      "description": "gain of the stand"
+    },
+    {
+      "name": "stand_speed",
+      "type": "float",
+      "default": "0.5",
+      "description": "m/s asked per half metre under the height"
+    },
+    {
+      "name": "jump_force",
+      "type": "float",
+      "default": "500",
+      "description": "gain of the jump"
+    },
+    {
+      "name": "jump_speed",
+      "type": "float",
+      "default": "5",
+      "description": "m/s"
+    },
+    {
+      "name": "walk_force",
+      "type": "float",
+      "default": "500",
+      "description": "gain of the walk"
+    },
+    {
+      "name": "walk_speed",
+      "type": "float",
+      "default": "2",
+      "description": "m/s"
+    },
+    {
+      "name": "sprint_speed",
+      "type": "float",
+      "default": "4",
+      "description": "m/s with the run button"
+    },
+    {
+      "name": "air_walk",
+      "type": "float",
+      "default": "0",
+      "description": "part of the walk force kept off the ground"
+    },
+    {
+      "name": "reach",
+      "type": "float",
+      "default": "0.2",
+      "description": "m, the ground is looked for this far under the feet"
+    },
+    {
+      "name": "limp",
+      "type": "bool",
+      "default": "false",
+      "description": "no stand, walk or jump (set by Mounting while riding)"
+    },
+    {
+      "name": "jump_locked",
+      "type": "bool",
+      "default": "false",
+      "description": "the jump press did something else; no jump until released"
+    },
+    {
+      "name": "standing",
+      "type": "bool",
+      "default": "false",
+      "description": "written: the ray met the ground"
+    },
+    {
+      "name": "walking",
+      "type": "bool",
+      "default": "false",
+      "description": "written: standing with a non-zero walk axis"
+    },
+    {
+      "name": "ground_distance",
+      "type": "float",
+      "default": "0",
+      "description": "written: m, eyes to the ground when standing"
+    },
+    {
+      "name": "ground",
+      "type": "entt::entity",
+      "default": "null",
+      "description": "written: the entity stood on, if any"
+    },
+    {
+      "name": "ground_velocity",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: m/s of the point stood on (non-static bodies)"
+    },
+    {
+      "name": "applied_force",
+      "type": "glm::vec3",
+      "default": "0",
+      "description": "written: N, this step's leg forces (passed on to the hands)"
+    },
+    {
+      "name": "group",
+      "type": "uint32_t",
+      "default": "0",
+      "description": "written: collision group of the player, 0 until given"
+    }
+  ],
+  "lifecycle": "Emplaced by makeFPSPlayer / makeVRPlayer. `group` is assigned by PlayerLegs on the first step where the body exists.",
+  "other_accessors": []
+}

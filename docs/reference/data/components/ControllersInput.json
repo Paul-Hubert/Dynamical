@@ -1,0 +1,89 @@
+{
+  "name": "ControllersInput",
+  "kind": "component",
+  "header": "src/logic/player/generic_input.h:67",
+  "registered_as": "",
+  "summary": "Unity's MultiControllerInput: a gamepad's sticks, triggers and buttons; a GenericPlayerInput.",
+  "description": "Left stick walks, right stick looks (a rate), A jumps, right trigger primary, left trigger secondary, X interacts, left shoulder runs, the d-pad is the control axis. Sticks have a dead zone rescaled to 0..1 (`stick()`). Active only while connected.",
+  "fields": [
+    {
+      "name": "connected",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "left_stick",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x right, y forward"
+    },
+    {
+      "name": "right_stick",
+      "type": "glm::vec2",
+      "default": "0",
+      "description": "x right, y up"
+    },
+    {
+      "name": "left_trigger",
+      "type": "float",
+      "default": "0",
+      "description": "0..1"
+    },
+    {
+      "name": "right_trigger",
+      "type": "float",
+      "default": "0",
+      "description": "0..1"
+    },
+    {
+      "name": "a",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "x",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "left_shoulder",
+      "type": "bool",
+      "default": "false",
+      "description": ""
+    },
+    {
+      "name": "dpad",
+      "type": "float",
+      "default": "0",
+      "description": "+1 the frame up is pressed, -1 down"
+    },
+    {
+      "name": "deadzone",
+      "type": "float",
+      "default": "0.2",
+      "description": ""
+    },
+    {
+      "name": "last_action",
+      "type": "double",
+      "default": "-1",
+      "description": "seconds of play at which the device was last used (GenericPlayerInput base): the most recent active device speaks for the player"
+    }
+  ],
+  "lifecycle": "Emplaced by makeFPSPlayer; written by the viewer's ControllersInput system.",
+  "other_accessors": [
+    {
+      "where": "src/logic/player/generic_input.cpp:48",
+      "access": "read",
+      "notes": "`playerInput(reg, entity)`: picks the ScriptedInput, else the active device with the latest last_action"
+    },
+    {
+      "where": "src/view/player_input.cpp:95",
+      "access": "write",
+      "notes": "ControllersInputSys (viewer) writes it from SDL"
+    }
+  ]
+}

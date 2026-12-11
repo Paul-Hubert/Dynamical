@@ -1,0 +1,132 @@
+{
+  "name": "GaitHandIK",
+  "kind": "system",
+  "class": "GaitHandIKSys",
+  "sources": [
+    "src/logic/agents/gait.h:305",
+    "src/logic/agents/gait.cpp:856",
+    "src/logic/agents/gait.cpp:202"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Scrambling (`GaitParams::scramble`): a hand within reach of the ground takes a hold, palm flat, keeps it while the arm reaches, then moves on; owns the arms' IKChain and IKTarget entities.",
+  "functionality": "Does nothing until GaitBase has started, nor while `scramble` is off and the hands were never set up. **Setup**: hand geometries (`handGeometry`: the hand box as a palm, shoulder/elbow/wrist joints, arm reach), one `IKChain` ('left arm' / 'right arm', pole_rest from the geometry) and one disabled `IKTarget` (owner 'GaitHandIK') per arm.\n\nThe pose is taken where GaitBase left it, moved by the last BalanceState offset. `elbowPole` tries 12 poles around the shoulder-wrist line and keeps the one with the least limit excess (biased toward a relaxed elbow and the previous pole). `findHold` searches a 6 x 3 grid ahead of / beside the shoulder for a ground point where a palm print (`fitFootprint`, no steeper than `hand_max_tilt`) is within `hand_plant_reach` of the arm, facing the shoulder; it prefers the furthest ahead when moving, then turns the fingers to reduce the arm's limit excess.\n\nState machine per hand (`HandContact`): **Free/Releasing** -> Reaching when a hold is found (and `wait` elapsed). **Planted** -> holds; when out of reach (`deficit` from GaitBalance > 5 mm, or wrist beyond reach + 0.3 m) it reaches for another hold or releases (a hold that lasted < 0.25 s sets `wait` 0.6 s); while moving, after `hand_hold` s, a hand that is `hand_behind` behind its shoulder or `hand_over` outside its limits moves to a better hold ahead, one hand at a time. **Reaching**: a hold gone out of reach is replaced or released; otherwise the hand moves over `hand_time` s with `hand_lift`, then plants (`planted_now`). **Releasing**: back to the free swing over `hand_time`. `grip` eases to 1 when planted.\n\nThe target is enabled unless Free; position = wrist anchor, rotation = hand rotation, pole = the best elbow pole, turned at most at an arm's rate. Chain `yield` = `yield_limits`.",
+  "lifecycle": {
+    "tick": "Creates the arm chains/targets once; updates HandState and the arm IKTargets."
+  },
+  "expected_behavior": [
+    "No effect and no entities when `scramble` is false.",
+    "At most one hand moves to a new hold at a time while walking."
+  ],
+  "ordering": "After `GaitFootIK`, before `GaitBalance` (which leans the trunk for the planted hands and may release them). Template `ik_world` only (scene variable `scramble`): ik_check, ik_check_terrain, ik_walk_slope, ik_walk_terrain (template `ik_world`).",
+  "components": [
+    {
+      "name": "HumanBotSpawn",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "ensureRig: the rig entity"
+    },
+    {
+      "name": "Rig",
+      "access": "readwrite",
+      "ops": [
+        "get",
+        "all_of",
+        "emplace"
+      ],
+      "notes": "the RigModel (ensureRig emplaces it on first use)"
+    },
+    {
+      "name": "RigPose",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "copied for forward kinematics and trial solves"
+    },
+    {
+      "name": "GaitCommand",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": ""
+    },
+    {
+      "name": "GaitParams",
+      "access": "read",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "scramble and hand_* parameters"
+    },
+    {
+      "name": "GaitState",
+      "access": "readwrite",
+      "ops": [
+        "get_or_emplace"
+      ],
+      "notes": "`hand[]` (HandState), `hands_ready`"
+    },
+    {
+      "name": "BalanceState",
+      "access": "read",
+      "ops": [
+        "try_get"
+      ],
+      "notes": "last pelvis offset"
+    },
+    {
+      "name": "IKChain",
+      "access": "readwrite",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "get"
+      ],
+      "notes": "arm chains; `yield` set"
+    },
+    {
+      "name": "IKTarget",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "get"
+      ],
+      "notes": "arm targets"
+    }
+  ],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "ensureRig: the body"
+    },
+    {
+      "name": "GroundField",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "`groundField(reg)`: the world's `std::shared_ptr<GroundField>`, a level PlaneField emplaced when none exists; queried with `below` / `height` (TerrainField caches meshed blocks)"
+    }
+  ],
+  "side_effects": [
+    "Creates 2 chain and 2 target entities on first use.",
+    "Throws AssetError when the body has no Arm/ForeArm/Hand joints or a hand without a box."
+  ],
+  "tests": [
+    "GAIT.12, GAIT.13, GAIT.14 tests/unit/ik_gait.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

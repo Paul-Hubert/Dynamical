@@ -1,0 +1,61 @@
+{
+  "name": "Termination",
+  "kind": "system",
+  "class": "TerminationSys",
+  "sources": [
+    "src/logic/agents/humanbot.h:347",
+    "src/logic/agents/humanbot.cpp:673",
+    "src/logic/agents/humanbot.cpp:215"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Decides a fall (kill, which parks the world until the window ends) and the time or route-lost truncation of the episode.",
+  "functionality": "Each tick, for a built bot: `bot.dying = isDying()`, i.e. `currentHeight() < dying_height_factor * est0` (`currentHeight`, humanbot.cpp:234: head above the lower foot; with a ground field, each measured over the ground under it).\n\nA recording bot is only truncated when `tick >= recording_ticks`. Otherwise: when dying and `die_on_fall`, `dying_ticks` grows and once it exceeds `max_dying_frames` the bot is `killed`, the eval leg is closed as fallen and the world's `Parked` flag is set (only the observe-phase systems run until the window ends). When not dying and `reset_on_alive`, `dying_ticks` resets. The episode is truncated when `tick >= episodeTicks` (`max_frames_60hz` scaled to the world rate, default 2000 at 60 Hz; unlimited in view mode without `view_truncate`) or when `route_lost`; a truncation closes the eval leg.",
+  "lifecycle": {
+    "tick": "Sets dying / killed / truncated, parks the world on a kill."
+  },
+  "expected_behavior": [
+    "A kill parks the world: `Parked::value` true until the next reset.",
+    "Truncation flags stay set until the reset that follows Episode's `done`."
+  ],
+  "ordering": "After `BodySync` and `Task`; before the observe phase (`Rewards`, `Observation`, `Episode` read `killed` / `truncated`). Templates `humanbot_world`, `humanbot_terrain_world`, `rig_world`: walker_train, walker_eval, walker_view, devita_train, devita_view (template `humanbot_world`, `resources/scenes/common/humanbot_world.json`); walker_terrain_train, walker_terrain_eval, walker_terrain_view (template `humanbot_terrain_world`); rig_anim, rig_check, walker_demo (template `rig_world`).",
+  "components": [],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "`dying`, `dying_ticks`, `killed`, `truncated`, legs; reads state, est0, params, ground, route_lost"
+    },
+    {
+      "name": "WorldClock",
+      "access": "read",
+      "ops": [
+        "get"
+      ],
+      "notes": "`dt` for the episode length"
+    },
+    {
+      "name": "Parked",
+      "access": "write",
+      "ops": [
+        "find"
+      ],
+      "notes": "set true on a kill"
+    }
+  ],
+  "side_effects": [
+    "Parks the world (SystemSet skips non-observe systems)."
+  ],
+  "tests": [
+    "tests/unit/humanbot.cpp",
+    "TW.* tests/unit/terrain_walker.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/agent-runtime.md",
+    "docs/physical-agents/simulation.md"
+  ]
+}

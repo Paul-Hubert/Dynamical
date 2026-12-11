@@ -1,0 +1,69 @@
+{
+  "name": "RigPoseApply",
+  "kind": "system",
+  "class": "RigPoseApplySys",
+  "sources": [
+    "src/logic/agents/ik.h:95",
+    "src/logic/agents/ik.cpp:284"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Forward kinematics of every RigPose onto the kinematic HumanBot's Jolt bodies (MoveKinematic, or a teleport the first time).",
+  "functionality": "For a built HumanBot (a dynamic one logs one error and is left alone): for every entity with `Rig` and `RigPose`, `RigModel::forward` gives the world pose of each segment, applied to the matching Jolt body with `MoveKinematic` over h, or `SetPositionAndRotation` when `pose.teleport` (set at the gait's start and by `RigPose` defaults) or h <= 0. `teleport` is then cleared.",
+  "lifecycle": {
+    "tick": "Moves the kinematic bodies to the rig pose."
+  },
+  "expected_behavior": [
+    "Only acts on a kinematic HumanBot.",
+    "After it, PhysicsStep gives the bodies the velocity of the pose change."
+  ],
+  "ordering": "After `Fabrik`, before `PhysicsStep`. Templates `ik_world`, `ik_demo_world`: ik_check, ik_check_terrain, ik_walk_slope, ik_walk_terrain (template `ik_world`); walker_demo_gait, walker_demo_terrain, walker_demo_terrain_view (template `ik_demo_world`).",
+  "components": [
+    {
+      "name": "Rig",
+      "access": "read",
+      "ops": [
+        "view"
+      ],
+      "notes": "the model"
+    },
+    {
+      "name": "RigPose",
+      "access": "readwrite",
+      "ops": [
+        "view"
+      ],
+      "notes": "read; `teleport` cleared"
+    }
+  ],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "body ids, kinematic"
+    },
+    {
+      "name": "PhysicsWorld",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "MoveKinematic / SetPositionAndRotation"
+    }
+  ],
+  "side_effects": [
+    "Moves Jolt bodies.",
+    "Logs an error once per process when the bot is dynamic (static flag)."
+  ],
+  "tests": [
+    "IK.*, GAIT.* tests/unit/ik_gait.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/ik-gait.md"
+  ]
+}

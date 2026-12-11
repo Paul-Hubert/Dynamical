@@ -1,0 +1,60 @@
+{
+  "name": "Episode",
+  "kind": "system",
+  "class": "EpisodeSys",
+  "sources": [
+    "src/logic/agents/humanbot.h:369",
+    "src/logic/agents/humanbot.cpp:894"
+  ],
+  "scope": "World",
+  "needs_renderer": false,
+  "params": [],
+  "summary": "Observe phase: publishes `done` / `truncated` to the host and, at an episode end, schedules the reset and parks the world.",
+  "functionality": "On the first observation after a reset (`bot.fresh`) it clears `fresh`, `done` and `truncated` and returns. Otherwise `io.done = killed || truncated`, `io.truncated = truncated && !killed`; when done, `bot.pending_reset` is set (Rewards resets at the next observe phase) and the world is parked so the physics does not advance an ended episode.",
+  "lifecycle": {
+    "tick": "Sets AgentIO done/truncated; schedules the reset."
+  },
+  "expected_behavior": [
+    "`done` is never set on the first observation of an episode.",
+    "A truncation by time sends `truncated=true`; a fall sends `truncated=false`."
+  ],
+  "ordering": "Last of the observe phase, after `Rewards@observe` and `Observation@observe`. Templates `humanbot_world`, `humanbot_terrain_world`, `rig_world`: walker_train, walker_eval, walker_view, devita_train, devita_view (template `humanbot_world`, `resources/scenes/common/humanbot_world.json`); walker_terrain_train, walker_terrain_eval, walker_terrain_view (template `humanbot_terrain_world`); rig_anim, rig_check, walker_demo (template `rig_world`).",
+  "components": [],
+  "context": [
+    {
+      "name": "HumanBot",
+      "access": "readwrite",
+      "ops": [
+        "get"
+      ],
+      "notes": "reads `killed`, `truncated`; writes `fresh`, `pending_reset`"
+    },
+    {
+      "name": "AgentIO",
+      "access": "readwrite",
+      "ops": [
+        "find",
+        "emplace"
+      ],
+      "notes": "writes `done`, `truncated`"
+    },
+    {
+      "name": "Parked",
+      "access": "write",
+      "ops": [
+        "find"
+      ],
+      "notes": "set true at an episode end"
+    }
+  ],
+  "side_effects": [
+    "Parks the world."
+  ],
+  "tests": [
+    "tests/unit/humanbot.cpp"
+  ],
+  "docs": [
+    "docs/physical-agents/agent-runtime.md",
+    "docs/physical-agents/simulation.md"
+  ]
+}
