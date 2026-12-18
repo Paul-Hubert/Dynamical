@@ -158,6 +158,14 @@ def src_link(ref, up):
     return f"[`{ref}`]({target})"
 
 
+def doc_link(ref, up):
+    """'docs/a.md', 'CLAUDE.md (Terrain)' or 'docs/a.md#part' -> link to the file, the whole reference as label."""
+    path = str(ref).split(" ")[0]
+    if path.startswith("docs/") and up.startswith("../"):  # stay inside docs/ (MkDocs resolves links there)
+        return f"[{ref}]({up[3:]}{path[5:]})"
+    return f"[{ref}]({up}{path})"
+
+
 def bullets(items):
     return "".join(f"- {i}\n" for i in items) if items else "_None._\n"
 
@@ -175,8 +183,8 @@ def render_system(s, comps, usage, included_by):
     up = "../../../"
     name = s["name"]
     out = [front(name, s.get("kind", "system"), {"class": s.get("class", ""), "scope": s.get("scope", "")})]
-    out.append(f"# {name}\n")
-    out.append(f"{s.get('summary', '')}\n")
+    out.append(f"# {name}\n\n")
+    out.append(f"{s.get('summary', '')}\n\n")
     meta = [("Kind", s.get("kind", "system")), ("Class", f"`{s.get('class', '')}`" if s.get("class") else ""),
             ("Scope", s.get("scope", "")), ("Needs renderer", "yes" if s.get("needs_renderer") else "no"),
             ("Sources", ", ".join(src_link(x, up) for x in s.get("sources", [])))]
@@ -228,7 +236,7 @@ def render_system(s, comps, usage, included_by):
     if s.get("tests"):
         out.append("## Tests\n\n" + bullets(s["tests"]) + "\n")
     if s.get("docs"):
-        out.append("## See also\n\n" + bullets([f"[{d}]({up}{d})" for d in s["docs"]]) + "\n")
+        out.append("## See also\n\n" + bullets([doc_link(d, up) for d in s["docs"]]) + "\n")
     return "".join(out)
 
 
@@ -417,7 +425,9 @@ def main():
                f"Checked against commit `{meta.get('commit', '?')}` ({meta.get('date', '?')}).\n\n"
                "- Pages: `systems/`, `components/`, `folders/` (Markdown with YAML front matter: MkDocs, Docusaurus, pandoc or a wiki import take them as they are)\n"
                "- [`index.json`](index.json): all of it as one JSON document; [`access.csv`](access.csv): the read / write table (system, type, access, operations)\n"
-               "- Source of truth: `data/` (format in [SCHEMA.md](SCHEMA.md)). Regenerate with `python3 tools/gen_reference.py`, check coverage with `--check`\n\n"
+               "- Source of truth: `data/` (format in [SCHEMA.md](SCHEMA.md)). Regenerate with `python3 tools/gen_reference.py`, check coverage with `--check`\n"
+               "- Export: `mkdocs build --strict` (site of all of `docs/` in `build/site`, `mkdocs.yml`; links out of `docs/` go to GitHub), "
+               "`python3 tools/export_reference_docs.py` (this reference as one document: `build/docs/dynamical-reference.{md,html,docx}`, Pandoc)\n\n"
                "**Access**: **R** read, **W** write (creates, assigns, removes, destroys), **RW** both.\n\n"
                "## How systems run\n\n"
                "A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry name in three lanes: `host.pre` (every frame after "
