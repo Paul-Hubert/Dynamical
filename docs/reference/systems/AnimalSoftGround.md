@@ -6,7 +6,9 @@ class: "AnimalSoftGroundSys"
 scope: "World"
 ---
 # AnimalSoftGround
+
 Soft ground: adds a drag force to every segment inside the soft layer over the hard ground, full sideways, a part upwards, none downwards.
+
 | | |
 |---|---|
 | Kind | system |
@@ -44,7 +46,7 @@ _None._
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBot`](../components/AnimalBot.md) | **R** (read) | get | soft_depth, segment states, params, body, ground |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get | `AddForce` on segment bodies |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `AddForce` on segment bodies |
 
 ## Side effects
 
@@ -66,6 +68,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

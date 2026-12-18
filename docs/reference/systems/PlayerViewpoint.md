@@ -6,14 +6,16 @@ class: "PlayerViewpointSys"
 scope: "Host"
 ---
 # PlayerViewpoint
+
 After Physics, puts the desktop `Camera` at the eyes of the `DesktopView` player (or behind it with `ThirdPerson`) and the `VRRig` so that the tracked head sits on the `VRBody`.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `PlayerViewpointSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:193`](../../../src/logic/player/player_systems.h#L193), [`src/logic/player/player_body.cpp:294`](../../../src/logic/player/player_body.cpp#L294) |
+| Sources | [`src/logic/player/player_systems.h:193`](../../../src/logic/player/player_systems.h#L193), [`src/logic/player/player_body.cpp:294`](../../../src/logic/player/player_body.cpp#L294), [`src/logic/player/player_body.cpp:298`](../../../src/logic/player/player_body.cpp#L298) |
 
 ## Functionality
 
@@ -57,8 +59,8 @@ Last of `pre`, after `Physics` (which interpolates the Transforms), before rende
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`Camera`](../components/Camera.md) | **W** (write) | emplace, get | position, yaw, pitch |
-| [`VRRig`](../components/VRRig.md) | **W** (write) | try_get | yaw, position, stick_locomotion = false |
+| [`Camera`](../components/Camera.md) | **W** (write) | find, emplace, get | position, yaw, pitch |
+| [`VRRig`](../components/VRRig.md) | **W** (write) | find | yaw, position, stick_locomotion = false |
 
 ## Side effects
 
@@ -79,5 +81,5 @@ _None._
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

@@ -6,7 +6,9 @@ class: "AgentFactorySys"
 scope: "World"
 ---
 # AgentFactory
+
 Creates the world's HumanBot walker (context variable) from the scene's HumanBotSpawn entity: loads the body and params files, builds the Jolt ragdoll, configures the AgentIO, and starts the first episode.
+
 | | |
 |---|---|
 | Kind | system |
@@ -62,7 +64,7 @@ Listed right after `RigidBody` (and `WorldTerrain` / `GroundTerrain` / `GroundPl
 |---|---|---|---|
 | [`HumanBotSpawn`](../components/HumanBotSpawn.md) | **R** (read) | view, get | first entity: body/params files and flags |
 | [`WalkRoutes`](../components/WalkRoutes.md) | **R** (read) | try_get | on the spawn entity: copied into `bot.routes` (terrain walker) |
-| [`Ground`](../components/Ground.md) | **RW** (readwrite) | view | via `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): every created flat ground box is tilted for the episode's slope (Jolt body moved) |
+| [`Ground`](../components/Ground.md) | **R** (read) | view | through `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): `created()`, `body`, `top_y`, `size` of every flat ground box; the box's Jolt body (not the component) is tilted and lowered for the episode's slope |
 | [`Transform`](../components/Transform.md) | **W** (write) | create_entity, emplace | on the WorldShape entities when `draw` |
 | [`WorldShape`](../components/WorldShape.md) | **W** (write) | emplace | one per collision shape when `draw` |
 | [`ModelRef`](../components/ModelRef.md) | **W** (write) | emplace | colour of the drawn shape (path empty) |
@@ -122,8 +124,8 @@ Listed right after `RigidBody` (and `WorldTerrain` / `GroundTerrain` / `GroundPl
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
-- [docs/physical-agents/physics.md](../../../docs/physical-agents/physics.md)
-- [docs/physical-agents/assets.md](../../../docs/physical-agents/assets.md)
-- [docs/physical-agents/reports/terrain-walker.md](../../../docs/physical-agents/reports/terrain-walker.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
+- [docs/physical-agents/physics.md](../../physical-agents/physics.md)
+- [docs/physical-agents/assets.md](../../physical-agents/assets.md)
+- [docs/physical-agents/reports/terrain-walker.md](../../physical-agents/reports/terrain-walker.md)
 

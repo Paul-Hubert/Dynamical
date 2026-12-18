@@ -6,7 +6,9 @@ class: "ClassicRender"
 scope: ""
 ---
 # renderer:ClassicRender
+
 The desktop window render target: swapchain render pass, per-frame command buffer, view set and ViewUBO from the Camera, optional SunVisibility, GPU pass timings and frame capture.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -74,6 +76,8 @@ _None._
 - Acquires and presents swapchain images
 - GPU timestamp queries and logs of pass times (gpu_times)
 - Host readback buffer for captures
+- Records the desktop command buffer every frame (scene passes, sun rays and composite with ray tracing, overlays); GPU zone `Desktop`
+- Logs a warning when gpu_times is asked and the graphics queue has no timestamps
 
 ## Tests
 
@@ -81,6 +85,6 @@ _None._
 
 ## See also
 
-- [docs/profiling.md](../../../docs/profiling.md)
-- [docs/lighting.md](../../../docs/lighting.md)
+- [docs/profiling.md](../../profiling.md)
+- [docs/lighting.md](../../lighting.md)
 

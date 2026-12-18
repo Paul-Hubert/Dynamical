@@ -6,7 +6,9 @@ class: "SandboxLifeSys"
 scope: "World"
 ---
 # SandboxLife
+
 The sandbox's rules of life, every tick after PhysicsStep: reads the ragdolls, detects falls, spends and gains energy, feeds, wounds from the recorded contacts, mates, kills, and regrows the grass.
+
 | | |
 |---|---|
 | Kind | system |
@@ -22,7 +24,7 @@ Every fixed tick, for every animal in entity order (sandbox.cpp:1032):
 * `syncAnimalBot` reads the ragdoll's segment states from Jolt and derives the origin velocities. A dead animal only rots (`rot += dt`).
 * Counters: walker ticks, window ticks and mode counts, age, lived, time since attacked and fed; `stun` counts down.
 * **Falls** (not in puppet worlds): `AnimalBot::fallen` says why and which segment; the animal is marked `fell`, the bot `killed` (its walker episode ends), loses `fall_damage` health, counts a fall.
-* **Work**: positive mechanical power, the positive change of the segments' kinetic + potential energy per second smoothed over a quarter second (a puppet: 0.1 m g |v|); summed in the species' `work`, `moved`, `ticks` counters. Energy drains by `energyDrain` (basal `1 / (starve x life_scale)` times `rest_drain` in Rest mode, plus `work x power / (0.1 m g v_walk)`).
+* **Work**: positive mechanical power, the positive change of the segments' kinetic + potential energy per second smoothed over a quarter second (a puppet: 0.1 m g |v|); summed in the species' `work`, `moved`, `ticks` counters. Energy drains by `energyDrain` (src/logic/sandbox/life.cpp:101): the basal rate `1 / (starve x life_scale)` times (1, or `rest_drain` in Rest mode, plus `work x power / (0.1 m g v_walk)`).
 * **Feeding** in Feed mode, slow enough (`feed_speed` walk speeds), not stunned, not full: a grazer eats grass under its muzzle when it stands above the stubble and the muzzle is within 5 cm of its top (`GrassField::eat` of `graze x dt` m, gain proportional to what was eaten at `dt / (feed x life_scale)` a second); a predator feeds on the first carcass with meat one of whose segments is within `carcass_reach x (heights)` of its muzzle, taking meat. Feeding resets `since_fed`.
 * Health heals at `1 / (heal x life_scale)` per second (`rest_heal` times faster in Rest); gestation runs; `grow` is set when the age reaches the next stage.
 
@@ -68,7 +70,7 @@ After `PhysicsStep` (reads the stepped bodies and the contacts recorded during t
 |---|---|---|---|
 | [`Sandbox`](../components/Sandbox.md) | **RW** (readwrite) | get | seconds, grass (eaten, grown), species counters, contacts, blows, by_group |
 | [`WorldClock`](../components/WorldClock.md) | **R** (read) | get | once-a-second grass growth |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **R** (read) | get | segment states; the contact listener |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **R** (read) | find, emplace | segment states; the contact listener |
 
 ## Side effects
 
@@ -92,5 +94,5 @@ After `PhysicsStep` (reads the stepped bodies and the contacts recorded during t
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

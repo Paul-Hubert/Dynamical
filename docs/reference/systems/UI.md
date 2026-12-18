@@ -6,7 +6,9 @@ class: "UISys"
 scope: "Host"
 ---
 # UI
+
 Starts the ImGui frame from `Input` (mouse, text, Backspace/Tab, display size, delta time) and hides clicks that ImGui wants from the game.
+
 | | |
 |---|---|
 | Kind | system |

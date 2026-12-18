@@ -28,7 +28,7 @@ Set by `Terrain`; storage cleared in its destructor.
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [DebugMenu](../systems/DebugMenu.md) | system | Host | **R** | view | Count of meshed chunks. |
-| [Terrain](../systems/Terrain.md) | system | Host | **W** | emplace_or_replace | the mesh is drawable |
+| [Terrain](../systems/Terrain.md) | system | Host | **W** | emplace_or_replace, erase | the mesh is drawable; storage cleared (`reg.clear`) in the destructor |
 | [pass:grass](../systems/pass_grass.md) | pass |  | **R** | view | filter: drawable meshes only (also what ChunkLayers bakes for) |
 | [pass:terrain](../systems/pass_terrain.md) | pass |  | **R** | view | filter: only meshes computed in a submitted compute batch are drawn |
 | [renderer:RayScene](../systems/renderer_RayScene.md) | renderer |  | **R** | view | pending count (LightingStats::chunks_pending) |
@@ -40,6 +40,7 @@ Set by `Terrain`; storage cleared in its destructor.
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [Terrain](../systems/Terrain.md)
 
@@ -55,20 +56,26 @@ Set by `Terrain`; storage cleared in its destructor.
 - Reads or writes ./resources/grass_raycast_<kind>.bin for the ten kinds (bakes on all cores when stale; logs times and the megabytes of the textures)
 - GPU uploads: ~252 MB of ray textures at construction, one height-map layer per new chunk
 - Logs an error when the ray layers exceed maxImageArrayLayers, a warning for an unknown grass_kind or an unwritable file
+- Records one to three `drawIndirect` per chunk with a height layer into each target's command buffer
 
 ### [pass:terrain](../systems/pass_terrain.md)
 
+- Reads resources/textures/grass.png and rock.jpg (legacy array, binding 0)
 - Reads resources/ground/ground.json and its textures (via libraryResourceFile)
 - Reads or writes ./resources/ground_relief_<mud|stones|sand>.bin (bakes the relief when stale, CPU heavy, logs the time)
 - Taskflow jobs (texture decode) during construction
 - GPU uploads of textures through Transfer
 - Logs a warning when the ground textures are missing or a relief file cannot be written
+- Descriptor writes of the material set (bindings 0-4) at construction
+- Tracy zone `Decode ground texture` per decoded image
+- Records one `drawIndirect` per ready chunk into each target's command buffer
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ### [renderer:SoilMaps](../systems/renderer_SoilMaps.md)
 

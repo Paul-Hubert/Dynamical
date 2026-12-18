@@ -88,7 +88,9 @@
       "ops": [
         "view",
         "get",
-        "emplace"
+        "emplace",
+        "create_entity",
+        "destroy_entity"
       ],
       "notes": "World: sphere pose (read). Host: marker entities created and positioned."
     },
@@ -114,7 +116,9 @@
       "access": "readwrite",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "create_entity",
+        "destroy_entity"
       ],
       "notes": "Host marker entities: model and per-frame tint."
     }
@@ -171,11 +175,11 @@
     },
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "find"
       ],
-      "notes": "Loads the box primitive."
+      "notes": "Loads the box primitive; `load` adds the model to its cache (and creates its model entity) on first use."
     }
   ],
   "side_effects": [

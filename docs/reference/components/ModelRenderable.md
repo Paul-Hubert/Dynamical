@@ -44,12 +44,12 @@ Created by scene entities (`"ModelRenderable": {"path": ..., "tint": ...}`), `sp
 | [BoxRing](../systems/BoxRing.md) | system | Host | **W** | emplace | Through `spawnBox`. |
 | [BoxThrower](../systems/BoxThrower.md) | system | Host | **W** | emplace | Through `spawnBox`. |
 | [DebugMenu](../systems/DebugMenu.md) | system | Host | **W** | emplace | Boxes dropped through `spawnBox`. |
-| [GaitView](../systems/GaitView.md) | system | Host | **RW** | emplace, get | Host marker entities: model and tint. |
+| [GaitView](../systems/GaitView.md) | system | Host | **RW** | emplace, get, create_entity, destroy_entity | Host marker entities: model and tint. |
 | [ModelLineup](../systems/ModelLineup.md) | system | Host | **W** | emplace | Points to the loaded model. |
 | [PlayerModels](../systems/PlayerModels.md) | system | Host | **W** | view, emplace | Exclude filter, then emplaced. |
-| [SphereView](../systems/SphereView.md) | system | Host | **RW** | emplace, get | Host marker entities: model and per-frame tint. |
+| [SphereView](../systems/SphereView.md) | system | Host | **RW** | emplace, get, create_entity, destroy_entity | Host marker entities: model and per-frame tint. |
 | [VRControl](../systems/VRControl.md) | system | Host | **W** | emplace | Hands (box model, tinted); thrown boxes via `spawnBox`. |
-| [WorldView](../systems/WorldView.md) | system | Host | **W** | emplace | Host entities. |
+| [WorldView](../systems/WorldView.md) | system | Host | **W** | emplace, destroy_entity | Host entities. |
 | [pass:model](../systems/pass_model.md) | pass |  | **R** | view | model entity and tint |
 | [renderer:RayScene](../systems/renderer_RayScene.md) | renderer |  | **R** | view | model entity of an instance |
 
@@ -65,15 +65,18 @@ Created by scene entities (`"ModelRenderable": {"path": ..., "tint": ...}`), `sp
 ### [BoxRing](../systems/BoxRing.md)
 
 - Creates 12 entities with dynamic Jolt bodies.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [BoxThrower](../systems/BoxThrower.md)
 
 - Creates a dynamic box entity with a Jolt body per click.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [DebugMenu](../systems/DebugMenu.md)
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [GaitView](../systems/GaitView.md)
 
@@ -85,6 +88,7 @@ Created by scene entities (`"ModelRenderable": {"path": ..., "tint": ...}`), `sp
 - Reads the `resources/models` directory and glTF files.
 - Creates entities with dynamic Jolt bodies.
 - GPU uploads of the models (ModelManager).
+- Logs an error (ModelManager) for each glTF that fails to load.
 
 ### [PlayerModels](../systems/PlayerModels.md)
 
@@ -110,12 +114,15 @@ _None._
 
 - Vulkan descriptor set allocation and image views on the main thread
 - One white texture upload at construction
+- Descriptor set writes (one combined image sampler per material)
+- Records one indexed draw per model part per instance into each target's command buffer
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ## Other code that touches it
 

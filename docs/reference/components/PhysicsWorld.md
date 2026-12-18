@@ -39,38 +39,38 @@ Emplaced by the World constructor or on first use in the host; destroyed with th
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [AgentFactory](../systems/AgentFactory.md) | system | World | **RW** | find, emplace | `physicsWorld(reg)`: bodies teleported to the spawn pose (`SetPositionRotationAndVelocity`), mass properties rewritten when `totalMass` changed, max angular velocity set, constraint warm starts reset |
-| [AnimalFactory](../systems/AnimalFactory.md) | system | World | **RW** | get, emplace | `physicsWorld(reg)`: bodies and constraints added, teleported to the standing pose |
-| [AnimalGaitPlayer](../systems/AnimalGaitPlayer.md) | system | World | **RW** | get | kinematic bodies moved / teleported |
-| [AnimalRewards](../systems/AnimalRewards.md) | system | World | **RW** | get | through `resetAnimalBot` → `standAnimalBot`: bodies teleported, constraint warm starts reset |
-| [AnimalSoftGround](../systems/AnimalSoftGround.md) | system | World | **RW** | get | `AddForce` on segment bodies |
-| [AnimalSync](../systems/AnimalSync.md) | system | World | **R** | get | body positions, rotations and velocities |
-| [BodyDrives](../systems/BodyDrives.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
+| [AnimalFactory](../systems/AnimalFactory.md) | system | World | **RW** | find, emplace | `physicsWorld(reg)`: bodies and constraints added, teleported to the standing pose |
+| [AnimalGaitPlayer](../systems/AnimalGaitPlayer.md) | system | World | **RW** | find, emplace | kinematic bodies moved / teleported |
+| [AnimalRewards](../systems/AnimalRewards.md) | system | World | **RW** | find, emplace | through `resetAnimalBot` → `standAnimalBot`: bodies teleported, constraint warm starts reset |
+| [AnimalSoftGround](../systems/AnimalSoftGround.md) | system | World | **RW** | find, emplace | `AddForce` on segment bodies |
+| [AnimalSync](../systems/AnimalSync.md) | system | World | **R** | find, emplace | body positions, rotations and velocities |
+| [BodyDrives](../systems/BodyDrives.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface (positions, rotations, activation) and constraints are used through it |
 | [BodySync](../systems/BodySync.md) | system | World | **R** | find, emplace | body positions and velocities |
 | [Disturbances](../systems/Disturbances.md) | system | World | **RW** | find, emplace | `AddImpulse`, `AddAngularImpulse` |
 | [Energy](../systems/Energy.md) | system | World | **R** | find, emplace | gravity from the config |
 | [EnergyFormulas](../systems/EnergyFormulas.md) | system | World | **RW** | find, emplace | installs the contact impulse listener; gravity |
-| [Grab](../systems/Grab.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [Hold](../systems/Hold.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [Mounting](../systems/Mounting.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
+| [Grab](../systems/Grab.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase shape queries and constraints are used through it |
+| [Hold](../systems/Hold.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions and velocities, the narrow phase ray cast |
+| [Mounting](../systems/Mounting.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; narrow phase shape queries, collision groups and the hop velocity through it |
 | [Physics](../systems/Physics.md) | system | Host | **RW** | find, emplace | `step()`, `MoveKinematic`, pose reads, body counts |
-| [PhysicsStep](../systems/PhysicsStep.md) | system | World | **RW** | find | `config().substeps`, `step()`, `MoveKinematic`, pose reads |
-| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
+| [PhysicsStep](../systems/PhysicsStep.md) | system | World | **RW** | find, emplace | `config().substeps`, `step()`, `MoveKinematic`, pose reads (`physicsWorld(reg)` creates a default one if the template made none) |
+| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions, velocities and mass, forces, the narrow phase ray cast |
 | [Rewards](../systems/Rewards.md) | system | World | **RW** | find, emplace | `physicsWorld(reg)`: bodies teleported to the spawn pose (`SetPositionRotationAndVelocity`), mass properties rewritten when `totalMass` changed, max angular velocity set, constraint warm starts reset |
-| [RiderSeat](../systems/RiderSeat.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
+| [RiderSeat](../systems/RiderSeat.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; gravity, body position, velocity and mass, forces |
 | [RigPoseApply](../systems/RigPoseApply.md) | system | World | **RW** | find, emplace | MoveKinematic / SetPositionAndRotation |
 | [RigidBody](../systems/RigidBody.md) | system | Both | **RW** | find, emplace | the Jolt system bodies are added to (`physicsWorld(reg)` creates the default one when missing); `config().allow_sleeping` |
-| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | get | contact listener, walls, ragdoll bodies and constraints |
-| [SandboxLife](../systems/SandboxLife.md) | system | World | **R** | get | segment states; the contact listener |
-| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | get | ragdolls rebuilt on RESET |
+| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | find, emplace | contact listener, walls, ragdoll bodies and constraints |
+| [SandboxLife](../systems/SandboxLife.md) | system | World | **R** | find, emplace | segment states; the contact listener |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | find, emplace | ragdolls rebuilt on RESET |
 | [SphereControl](../systems/SphereControl.md) | system | World | **RW** | get | `groundBelow` ray, body position / velocity reset, AddTorque |
 | [SphereObserve](../systems/SphereObserve.md) | system | World | **RW** | get | velocities, ground probes; body reset on RESET |
 | [SphereTask](../systems/SphereTask.md) | system | World | **R** | get | linear velocity of the body |
 | [SphereView](../systems/SphereView.md) | system | Host | **R** | get | World context: body velocity, `castStatic`, `groundBelow`. |
 | [TerrainColliders](../systems/TerrainColliders.md) | system | Host | **RW** | find, emplace | bodies read through `GetBodyLockInterfaceNoLock`; static collider bodies added and removed |
 | [TrackActions](../systems/TrackActions.md) | system | World | **RW** | find, emplace | `SetPositionAndRotation`, `MoveKinematic` |
-| [VRBody](../systems/VRBody.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [VRHands](../systems/VRHands.md) | system | Host | **RW** | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [WorldTerrain](../systems/WorldTerrain.md) | system | World | **RW** | find | body bounds read; static collider bodies added/removed |
+| [VRBody](../systems/VRBody.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; the player's body is moved through its body interface |
+| [VRHands](../systems/VRHands.md) | system | Host | **RW** | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions, velocities, masses, collision groups, teleports and forces through its body interface |
+| [WorldTerrain](../systems/WorldTerrain.md) | system | World | **RW** | find, emplace | body bounds read; static collider bodies added/removed |
 
 ## Side effects of those systems
 

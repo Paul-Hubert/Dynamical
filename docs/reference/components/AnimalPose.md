@@ -42,7 +42,7 @@ Emplaced by `AnimalAnimation` on any `Animal` without one (also by `AnimalBotSte
 |---|---|---|---|---|---|
 | [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **RW** | emplace, get | Host: `world` joint matrices and `skin` matrices written every frame. |
 | [AnimalAnimation](../systems/AnimalAnimation.md) | system | Host | **W** | try_get, emplace | emplaced when missing; `local`, `world` and `skin` fully rewritten by `evaluate` |
-| [AnimalBotSteer](../systems/AnimalBotSteer.md) | system | Host | **W** | emplace, get | `world`: the joints from the ragdoll's segments |
+| [AnimalBotSteer](../systems/AnimalBotSteer.md) | system | Host | **W** | emplace, get, destroy_entity | `world`: the joints from the ragdoll's segments |
 | [AnimalGait](../systems/AnimalGait.md) | system | Host | **RW** | view | reads the clip pose `world`; rewrites `world` (bent, lowered, legs solved) and `skin`; `local` unchanged |
 | [AnimalLineup](../systems/AnimalLineup.md) | system | Host | **R** |  | storage created in preinit only |
 | [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **R** |  | storage created in preinit only (AnimalAnimation fills it) |
@@ -119,6 +119,8 @@ Emplaced by `AnimalAnimation` on any `Animal` without one (also by `AnimalBotSte
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ## Other code that touches it
 

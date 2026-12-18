@@ -54,14 +54,14 @@ Emplaced by `ChunkGenerator` (host, seed 1337), `WorldTerrain` (worlds, its seed
 | [HerdWatch](../systems/HerdWatch.md) | system | Host | **R** | find | `std::shared_ptr<TerrainGenerator>` in init: fallback `TerrainField` |
 | [Herds](../systems/Herds.md) | system | Host | **R** | find | `std::shared_ptr<TerrainGenerator>`: land slope (heightfield) and fallback ground |
 | [ModelLineup](../systems/ModelLineup.md) | system | Host | **R** | get | `std::shared_ptr<TerrainGenerator>`: surface height at each slot. |
-| [MountSpawn](../systems/MountSpawn.md) | system | Host | **R** | try_get | `find<std::shared_ptr<TerrainGenerator>>()`: builds a TerrainField when there is no GroundField |
+| [MountSpawn](../systems/MountSpawn.md) | system | Host | **R** | find | `find<std::shared_ptr<TerrainGenerator>>()`: builds a TerrainField when there is no GroundField |
 | [PlayerControl](../systems/PlayerControl.md) | system | Host | **R** | find | `std::shared_ptr<TerrainGenerator>`: surface height at the spawn and under the VR rig. |
-| [PlayerSpawn](../systems/PlayerSpawn.md) | system | Host | **R** | try_get | `find<std::shared_ptr<TerrainGenerator>>()` in init: `surfaceHeight(x, z)` for the player and the props; 0 when absent |
+| [PlayerSpawn](../systems/PlayerSpawn.md) | system | Host | **R** | find | `find<std::shared_ptr<TerrainGenerator>>()` in init: `surfaceHeight(x, z)` for the player and the props; 0 when absent |
 | [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **R** | find | `std::shared_ptr<TerrainGenerator>`: a TerrainField when there is no ground field |
 | [TerrainColliders](../systems/TerrainColliders.md) | system | Host | **R** | find | `std::shared_ptr<TerrainGenerator>` used to sample cells of unloaded chunks |
 | [VRControl](../systems/VRControl.md) | system | Host | **R** | find | `std::shared_ptr<TerrainGenerator>`: surface height under the rig. |
 | [VegetationLineup](../systems/VegetationLineup.md) | system | Host | **R** | find | `std::shared_ptr<TerrainGenerator>`: ground heights |
-| [WorldTerrain](../systems/WorldTerrain.md) | system | World | **W** | emplace | `std::shared_ptr<TerrainGenerator>(seed)` |
+| [WorldTerrain](../systems/WorldTerrain.md) | system | World | **W** | emplace, find | `std::shared_ptr<TerrainGenerator>(seed)` (an existing one is kept by EnTT); found again by the `TerrainColliders` constructor |
 
 ## Side effects of those systems
 
@@ -86,6 +86,7 @@ Emplaced by `ChunkGenerator` (host, seed 1337), `WorldTerrain` (worlds, its seed
 ### [BoxRing](../systems/BoxRing.md)
 
 - Creates 12 entities with dynamic Jolt bodies.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [CameraWalk](../systems/CameraWalk.md)
 
@@ -128,12 +129,14 @@ Emplaced by `ChunkGenerator` (host, seed 1337), `WorldTerrain` (worlds, its seed
 - Reads the `resources/models` directory and glTF files.
 - Creates entities with dynamic Jolt bodies.
 - GPU uploads of the models (ModelManager).
+- Logs an error (ModelManager) for each glTF that fails to load.
 
 ### [MountSpawn](../systems/MountSpawn.md)
 
 - Creates `count` animal entities
 - May load the animal library from disk
 - Logs a warning when the species is missing
+- Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)
 
 ### [PlayerControl](../systems/PlayerControl.md)
 

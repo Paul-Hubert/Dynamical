@@ -79,26 +79,29 @@
       "access": "readwrite",
       "ops": [
         "try_get",
-        "emplace_or_replace"
+        "emplace_or_replace",
+        "erase"
       ],
-      "notes": "slot of the chunk's mesh; old slot queued for freeing"
+      "notes": "slot of the chunk's mesh; old slot queued for freeing; storage cleared (`reg.clear`) in the destructor"
     },
     {
       "name": "ChunkReady",
       "access": "write",
       "ops": [
-        "emplace_or_replace"
+        "emplace_or_replace",
+        "erase"
       ],
-      "notes": "the mesh is drawable"
+      "notes": "the mesh is drawable; storage cleared (`reg.clear`) in the destructor"
     },
     {
       "name": "ChunkTriangles",
       "access": "write",
       "ops": [
         "emplace_or_replace",
-        "remove"
+        "remove",
+        "erase"
       ],
-      "notes": "triangle count read back (ray tracing); removed on re-mesh"
+      "notes": "triangle count read back (ray tracing); removed on re-mesh; storage cleared (`reg.clear`) in the destructor"
     },
     {
       "name": "ChunkEmpty",
@@ -147,7 +150,8 @@
       "access": "readwrite",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "erase"
       ],
       "notes": "emplaced in init; vertex buffer of each new slot appended; erased in the destructor"
     },

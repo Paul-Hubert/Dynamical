@@ -6,7 +6,9 @@ class: "EnergyFormulasSys"
 scope: "World"
 ---
 # EnergyFormulas
+
 Eval only (`view_truncate`): the three energy formulas of a long rollout (Lagrangian, recursive Newton-Euler joint work, drive work) and their verification against what Jolt applied, summed into `HumanBot::formulas.totals`.
+
 | | |
 |---|---|
 | Kind | system |
@@ -69,6 +71,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/energy-formulas.md](../../../docs/physical-agents/energy-formulas.md)
-- [docs/physical-agents/jolt-readouts.md](../../../docs/physical-agents/jolt-readouts.md)
+- [docs/physical-agents/energy-formulas.md](../../physical-agents/energy-formulas.md)
+- [docs/physical-agents/jolt-readouts.md](../../physical-agents/jolt-readouts.md)
 

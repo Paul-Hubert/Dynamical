@@ -6,7 +6,9 @@ class: "PlantVolumes"
 scope: ""
 ---
 # renderer:PlantVolumes
+
 With ray tracing only: bakes, a few slices a frame, three 3D textures (density, colour, normal + sky) per plant species against its own acceleration structure; far plants are then boxes in the rays and drawn from the volume.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -72,6 +74,8 @@ _None._
 - Compute dispatches and blits in the frame's compute command buffer
 - GPU image allocations per species
 - Logs each baked volume
+- Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)
+- Descriptor set allocation and storage image writes per volume
 
 ## Tests
 
@@ -80,6 +84,6 @@ _None._
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/lighting/built.md](../../../docs/lighting/built.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/lighting/built.md](../../lighting/built.md)
 

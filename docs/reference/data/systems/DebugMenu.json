@@ -77,6 +77,15 @@
         "emplace"
       ],
       "notes": "Boxes dropped through `spawnBox`."
+    },
+    {
+      "name": "ModelC",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace"
+      ],
+      "notes": "Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded)."
     }
   ],
   "context": [
@@ -196,16 +205,17 @@
     },
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "get"
       ],
-      "notes": "Through `spawnBox` (box model)."
+      "notes": "Through `spawnBox` (box model); `load` adds the model to its cache on first use."
     }
   ],
   "side_effects": [
     "ImGui window `Dynamical`.",
-    "Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand."
+    "Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.",
+    "Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing)."
   ],
   "tests": [
     "Base system list `T2.4` (`tests/unit/base_scene.cpp`)"

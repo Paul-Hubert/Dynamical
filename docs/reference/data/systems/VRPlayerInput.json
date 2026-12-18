@@ -51,7 +51,7 @@
       "name": "VRInput",
       "access": "read",
       "ops": [
-        "try_get"
+        "find"
       ],
       "notes": "`find<VRInput>()`: session_running, focused, head, hands (pose, velocities, grip, trigger, thumbstick, thumbstick_click, primary)"
     }

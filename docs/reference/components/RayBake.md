@@ -44,10 +44,13 @@ Emplaced/erased with RayScene; written by PlantVolumes::prepare, `placed` by Ray
 - Compute dispatches and blits in the frame's compute command buffer
 - GPU image allocations per species
 - Logs each baked volume
+- Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)
+- Descriptor set allocation and storage image writes per volume
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 

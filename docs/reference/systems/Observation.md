@@ -6,7 +6,9 @@ class: "ObservationSys"
 scope: "World"
 ---
 # Observation
+
 Observe phase: records the command of the next window (snapshot) and writes the stacked 2 x 138 observation (layout heidelbot_notoes_2) into AgentIO.
+
 | | |
 |---|---|
 | Kind | system |
@@ -81,5 +83,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
 

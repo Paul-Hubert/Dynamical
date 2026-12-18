@@ -6,7 +6,9 @@ class: "PursuitObserveSys"
 scope: "World"
 ---
 # PursuitObserve
+
 Observe phase of the pursuit: pays every due dot its reward, decides its end of episode, writes its observation and asks for a decision.
+
 | | |
 |---|---|
 | Kind | system |
@@ -50,7 +52,7 @@ Observe phase: after `Pursuit` in the same tick. The training host reads `AgentI
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`PursuitDot`](../components/PursuitDot.md) | **RW** (readwrite) | view, get, create_entity, emplace, destroy_entity | decisions, reward, catches, nearest, fresh, ended; populate on reset destroys and recreates dots |
-| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | view, get, emplace | writes observation, `Others` sensor, reward, done, truncated, stats, requested |
+| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | view, get, emplace, create_entity, destroy_entity | writes observation, `Others` sensor, reward, done, truncated, stats, requested |
 
 ## Context variables (read / write)
 
@@ -79,5 +81,5 @@ Observe phase: after `Pursuit` in the same tick. The training host reads `AgentI
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

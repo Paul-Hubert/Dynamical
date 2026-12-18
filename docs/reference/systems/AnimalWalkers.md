@@ -6,7 +6,9 @@ class: "AnimalWalkersSys"
 scope: "Host"
 ---
 # AnimalWalkers
+
 Puts a row of library animals on the ground, each walking its own path (circle, figure of eight, weave, straight), to look at the procedural walk; optionally orbits the camera round one.
+
 | | |
 |---|---|
 | Kind | system |
@@ -38,7 +40,7 @@ Read from the scene's `params` of the system.
 
 The test bench of the procedural walk (scene `animals_gait`, docs/animals.md).
 
-**init** (src/logic/animals/gait_scene.cpp:115). Each id is looked up in the `AnimalLibrary` (missing or walkless ones are skipped with a warning); its clip is the species' run, trot or walk role clip per `gait`, the walk when the asked one is missing. Each animal gets a circle of `radius x max(length, 0.3)` metres. Without an `origin` the row is centred on `levelGround()` (src/logic/animals/animal_lineup.cpp:35: the most level 41x41 candidate on a 20 m grid within 400 m of the world origin, by the heightfield part of the terrain). With `camera` the `Camera` is placed behind the row (3.5 m over the ground, pitch -0.3). Then one entity per animal: `Transform` at the right side of its circle (or at the centre for a straight path), `Animal` (species, clip), `AnimalWalker` (path, radius, speed = `speed x clip.speed`), and either an `AnimalGait` with the `style` or, without `procedural`, `animal.rate = speed`. Each is logged.
+**init** (src/logic/animals/gait_scene.cpp:115). Each id is looked up in the `AnimalLibrary` (missing or walkless ones are skipped with a warning); its clip is the species' run, trot or walk role clip per `gait`, the walk when the asked one is missing. Each animal gets a circle of `radius x max(length, 0.3)` metres. Without an `origin` the row is centred on `levelGround()` (src/logic/animals/animal_lineup.cpp:35: the most level 41x41 candidate on a 20 m grid within 400 m of the world origin, by the heightfield part of the terrain). With `camera` the `Camera` is placed `widest radius + 9` m from the origin toward +Z (the walkers start heading away from it), 3.5 m over the ground, yaw 0, pitch -0.3. Then one entity per animal: `Transform` at the right side of its circle (or at the centre for a straight path), `Animal` (species, clip), `AnimalWalker` (path, radius, speed = `speed x clip.speed`), and either an `AnimalGait` with the `style` or, without `procedural`, `animal.rate = speed`. Each is logged.
 
 **tick** (src/logic/animals/gait_scene.cpp:190). For every `Transform` + `Animal` + `AnimalWalker`, `stepWalker` (src/logic/animals/gait_scene.cpp:52) moves it: the yaw turns by `walkerCurvature` (1/r on a circle, +/-1/r alternating every loop on an eight, `sin(travelled / 1.5r)/r` on a weave, `turn` for `Free`) times the distance walked, the position advances along the heading, the height is the mean of the ground under the animal and 0.3 lengths ahead and behind, the pitch follows the slope between them (eased at 8/s, at most 0.6 rad), and the `Transform` is set (lifted by the species' sole when its feet are near y = 0). dt is clamped to 0.1 s. With `follow >= 0` the camera orbits that walker at `orbit` degrees per second, 1.9 sizes + 0.8 m away, looking at 45 % of its height.
 
@@ -72,7 +74,7 @@ Before `AnimalAnimation` and `AnimalGait` in the scene (it moves the `Transform`
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, view, get | emplaced at init; position and rotation written each tick, rotation read on the first step, `scale.y` read; read for the followed walker |
+| [`Transform`](../components/Transform.md) | **RW** (readwrite) | create_entity, emplace, view, get | emplaced at init; position and rotation written each tick, rotation read on the first step, `scale.y` read; read for the followed walker |
 | [`Animal`](../components/Animal.md) | **RW** (readwrite) | emplace, view, get | emplaced at init (`species`, `clip`, `rate` without procedural); read (`species`) each tick |
 | [`AnimalWalker`](../components/AnimalWalker.md) | **RW** (readwrite) | emplace, view | emplaced at init; yaw, travelled, height, pitch, placed updated by `stepWalker` |
 | [`AnimalGait`](../components/AnimalGait.md) | **W** (write) | emplace | emplaced with the `style` when `procedural` |
@@ -83,7 +85,7 @@ Before `AnimalAnimation` and `AnimalGait` in the scene (it moves the `Transform`
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | find, emplace | Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache |
-| [`Camera`](../components/Camera.md) | **RW** (readwrite) | find | placed in front of the row at init (`camera`), and each tick orbits the followed walker (`follow`) |
+| [`Camera`](../components/Camera.md) | **W** (write) | find | placed in front of the row at init (`camera`), and each tick orbits the followed walker (`follow`) |
 | [`GroundField`](../components/GroundField.md) | **R** (read) | find | `std::shared_ptr<GroundField>`: the ground walkers stand on |
 | [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | find | `std::shared_ptr<TerrainGenerator>`: `levelGround` and the fallback `TerrainField` |
 
@@ -105,5 +107,5 @@ Before `AnimalAnimation` and `AnimalGait` in the scene (it moves the `Transform`
 
 ## See also
 
-- [docs/animals.md#the-procedural-walk](../../../docs/animals.md#the-procedural-walk)
+- [docs/animals.md#the-procedural-walk](../../animals.md#the-procedural-walk)
 

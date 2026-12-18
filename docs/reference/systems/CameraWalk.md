@@ -6,7 +6,9 @@ class: "CameraWalkSys"
 scope: "Host"
 ---
 # CameraWalk
+
 Walks the desktop camera at eye height along a chosen line through forests (and past soil patches and herds), routed around trunks and low branches, once the land, plants, animals and lighting are loaded; publishes progress in `CameraWalk`.
+
 | | |
 |---|---|
 | Kind | system |
@@ -47,7 +49,7 @@ Drives the videos and the reference profile of the forests (`forest_walk`, `fore
 
 **route** (`camera_walk.cpp:392`): a 0.5 m grid over a corridor 72 m wide along the line. Each `Plant` (with `Transform`) of the `VegetationLibrary` taller than 1.2 m near the corridor stamps a cost: a wall (2000) inside its trunk radius (0.03 * height + 0.45), 30..60 inside its branches at eye height (per 15 deg sector, measured once per species from the vertices of its most detailed LOD, `reach()`, which loads the species' geometry from disk; a size-based guess when that fails), a falling cost within 1.2 m beyond. Steep ground adds cost (from 12 deg, +40 above 34 deg). Dijkstra from the start to the far end (8-neighbour, a small pull back to the line), then 60 smoothing passes.
 
-Each walking frame (dt capped at 0.1 s, `DY_FRAME_NAMED("Walk")`): steers toward the path point 4 m ahead with a critically damped turn (settle 0.3 s, rate <= 70 deg/s), moves at `speed`, follows the ground height with a 0.3 s lag (`GroundField::below` near the eye, else `top`, else `TerrainGenerator::surfaceHeight`), smooths the climb for the pitch. With `soil` or `herds`, `look()` turns the camera toward the nearest herd within `herds` m and within 115 deg of the heading (from `HerdStats::list`, logging the herd once) and/or down toward bare soil 4 m ahead, critically damped. `place()` writes the camera: yaw = direction + side-to-side sway (`sway` deg, 13 s period) or the look yaw; pitch from the climb, a 9 s bob, or the look pitch. When progress reaches `distance` or the path end, `finished` is set, `CameraWalk : finished` is posted and, with `exit`, `Input::EXIT` is set (the process ends).
+Nothing moves (the camera is only re-placed) before the start, after the end, on a frame with dt <= 0, or, with `herds`, while animal species are still loading mid-walk (`animalsReady`), as a capture waits for them. Each walking frame (dt capped at 0.1 s, `DY_FRAME_NAMED("Walk")`): steers toward the path point 4 m ahead with a critically damped turn (settle 0.3 s, rate <= 70 deg/s), moves at `speed`, follows the ground height with a 0.3 s lag (`GroundField::below` near the eye, else `top`, else `TerrainGenerator::surfaceHeight`), smooths the climb for the pitch. With `soil` or `herds`, `look()` turns the camera toward the nearest herd within `herds` m and within 115 deg of the heading (from `HerdStats::list`, logging the herd once) and/or down toward bare soil 4 m ahead, critically damped. `place()` writes the camera: yaw = direction + side-to-side sway (`sway` deg, 13 s period) or the look yaw; pitch from the climb, a 9 s bob, or the look pitch. When progress reaches `distance` or the path end, `finished` is set, `CameraWalk : finished` is posted and, with `exit`, `Input::EXIT` is set (the process ends).
 
 ## Lifecycle
 
@@ -69,6 +71,7 @@ Waits for loading, routes once, walks the camera along the path, looks at herds/
 - `CameraWalk::progress` is the distance along the line from `start` in `heading`; `finished` once it reaches `distance` or the path ends.
 - With `exit` the process exits at the end of the walk.
 - Profiler messages `CameraWalk : started` / `CameraWalk : finished` bracket the walk (docs/profiling.md).
+- With `herds` > 0 the walk pauses wherever it is while animal species load (herds stream in along the way).
 
 ## Ordering
 
@@ -126,7 +129,7 @@ After `PlayerControl` (which it overrides) and, with `herds`, after `Herds` (it 
 
 ## See also
 
-- [docs/forest.md](../../../docs/forest.md)
-- [docs/tautavel-walk.md](../../../docs/tautavel-walk.md)
-- [docs/profiling.md](../../../docs/profiling.md)
+- [docs/forest.md](../../forest.md)
+- [docs/tautavel-walk.md](../../tautavel-walk.md)
+- [docs/profiling.md](../../profiling.md)
 

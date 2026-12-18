@@ -6,7 +6,9 @@ class: "GroundTerrainSys"
 scope: "World"
 ---
 # GroundTerrain
+
 Makes the marching cubes terrain the world's ground field: a TerrainField over the world's TerrainGenerator (created with `seed` if missing).
+
 | | |
 |---|---|
 | Kind | system |
@@ -82,6 +84,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/terrain-walker.md](../../../docs/physical-agents/reports/terrain-walker.md)
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/reports/terrain-walker.md](../../physical-agents/reports/terrain-walker.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

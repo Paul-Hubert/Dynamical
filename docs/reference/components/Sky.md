@@ -51,6 +51,7 @@ Set by the `Sky` system's constructor (`insert_or_assign`), advanced by its tick
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [Sky](../systems/Sky.md)
 

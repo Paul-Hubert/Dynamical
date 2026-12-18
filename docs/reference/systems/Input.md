@@ -6,7 +6,9 @@ class: "InputSys"
 scope: "Host"
 ---
 # Input
+
 Pumps the SDL event queue once a frame into the `Input` context variable (keys as action bits, mouse buttons, motion, wheel, text, window state).
+
 | | |
 |---|---|
 | Kind | system |
@@ -21,7 +23,7 @@ Pumps the SDL event queue once a frame into the `Input` context variable (keys a
 
 Every `tick` (`input.cpp:44`) first clears the one-frame fields: `leftClick`, `rightClick`, `middleClick`, `mouseWheel` and `mouseDelta`. It then drains `SDL_PollEvent` (`input.cpp:55`):
 
-- window events: `RESIZED` sets the `Input::RESIZE` bit (never cleared nor read anywhere in the engine today), `FOCUS_GAINED`/`FOCUS_LOST` set `focused`, `RESTORED`/`MINIMIZED` set `window_showing` (the desktop renderer skips acquiring a swapchain image while it is false, `classic_render.cpp:134`);
+- window events: `RESIZED` sets the `Input::RESIZE` bit (never cleared nor read anywhere in the engine today), `FOCUS_GAINED`/`FOCUS_LOST` set `focused`, `RESTORED`/`MINIMIZED` set `window_showing` (the desktop renderer skips acquiring a swapchain image while it is false, `classic_render.cpp:135`);
 - `SDL_QUIT` or Escape sets the `Input::EXIT` bit, which `Game::start` turns into the end of the main loop;
 - key down/up of a scancode in the static `actionMap` (`input.cpp:14`) sets/clears the matching bit of `Input::on`: W/S/A/D = FORWARD/BACKWARD/LEFT/RIGHT, P = PAUSE, Space = UP, left Ctrl = DOWN, left Shift = SPRINT, R = VR_RIG, E = INTERACT, left Alt = CURSOR, M = MENU, K = DEBUG, Backspace, Tab, arrow keys = ROTATE_LEFT/ROTATE_RIGHT/ANGLE_UP/ANGLE_DOWN. Bits are levels (down while held); systems that want an edge clear the bit themselves (Time clears PAUSE, PlayerControl clears VR_RIG, MouseKeyboardInput clears CURSOR, Game clears EXIT). MENU, DEBUG, the arrows and RESIZE have no reader;
 - mouse buttons set both the raw state (`mouseLeft`/`mouseRight`/`mouseMiddle`) and the UI-filtered state (`leftDown`...), and a press sets the one-frame `*Click`;
@@ -106,5 +108,5 @@ _None._
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

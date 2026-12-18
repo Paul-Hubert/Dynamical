@@ -6,7 +6,9 @@ class: "TerrainSys"
 scope: "Host"
 ---
 # Terrain
+
 Meshes chunk densities on the GPU with the marching cubes compute shader, owns the per-chunk vertex buffers and indirect draws, and destroys unloaded chunk entities.
+
 | | |
 |---|---|
 | Kind | system |
@@ -61,9 +63,9 @@ Host **post** tick (registered with `needs_renderer`), after every pre-tick syst
 | [`ChunkMeshPending`](../components/ChunkMeshPending.md) | **RW** (readwrite) | view, remove | chunks waiting for a dispatch; removed once dispatched |
 | [`ChunkDestroying`](../components/ChunkDestroying.md) | **RW** (readwrite) | view, destroy_entity | selects chunks to destroy (and destroys them), excludes them from meshing |
 | [`ChunkGenerating`](../components/ChunkGenerating.md) | **R** (read) | view | excluded: a chunk still being generated is not destroyed yet |
-| [`ChunkGPU`](../components/ChunkGPU.md) | **RW** (readwrite) | try_get, emplace_or_replace | slot of the chunk's mesh; old slot queued for freeing |
-| [`ChunkReady`](../components/ChunkReady.md) | **W** (write) | emplace_or_replace | the mesh is drawable |
-| [`ChunkTriangles`](../components/ChunkTriangles.md) | **W** (write) | emplace_or_replace, remove | triangle count read back (ray tracing); removed on re-mesh |
+| [`ChunkGPU`](../components/ChunkGPU.md) | **RW** (readwrite) | try_get, emplace_or_replace, erase | slot of the chunk's mesh; old slot queued for freeing; storage cleared (`reg.clear`) in the destructor |
+| [`ChunkReady`](../components/ChunkReady.md) | **W** (write) | emplace_or_replace, erase | the mesh is drawable; storage cleared (`reg.clear`) in the destructor |
+| [`ChunkTriangles`](../components/ChunkTriangles.md) | **W** (write) | emplace_or_replace, remove, erase | triangle count read back (ray tracing); removed on re-mesh; storage cleared (`reg.clear`) in the destructor |
 | [`ChunkEmpty`](../components/ChunkEmpty.md) | **W** (write) | destroy_entity | destroyed with the chunk |
 | [`ChunkGenerated`](../components/ChunkGenerated.md) | **W** (write) | destroy_entity | destroyed with the chunk |
 | [`ChunkForest`](../components/ChunkForest.md) | **W** (write) | destroy_entity | destroyed with the chunk: Forest's hook destroys the plants |
@@ -74,7 +76,7 @@ Host **post** tick (registered with `needs_renderer`), after every pre-tick syst
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`Context`](../components/Context.md) | **R** (read) | get | `Context*`: device, compute command buffer and ring, GPU profiler |
-| [`TerrainBuffers`](../components/TerrainBuffers.md) | **RW** (readwrite) | emplace, get | emplaced in init; vertex buffer of each new slot appended; erased in the destructor |
+| [`TerrainBuffers`](../components/TerrainBuffers.md) | **RW** (readwrite) | emplace, get, erase | emplaced in init; vertex buffer of each new slot appended; erased in the destructor |
 | [`Camera`](../components/Camera.md) | **R** (read) | find | `position`: meshing priority |
 | [`RenderSettings`](../components/RenderSettings.md) | **R** (read) | find | `streaming.chunk_meshes`: chunks meshed per frame |
 
@@ -122,7 +124,7 @@ Host **post** tick (registered with `needs_renderer`), after every pre-tick syst
 
 ## See also
 
-- [CLAUDE.md (Terrain)](../../../CLAUDE.md (Terrain))
-- [docs/ground.md](../../../docs/ground.md)
-- [docs/lighting.md](../../../docs/lighting.md)
+- [CLAUDE.md (Terrain)](../../../CLAUDE.md)
+- [docs/ground.md](../../ground.md)
+- [docs/lighting.md](../../lighting.md)
 

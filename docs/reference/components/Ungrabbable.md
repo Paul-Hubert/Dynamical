@@ -33,7 +33,7 @@ Put on Mountables' collider entities.
 |---|---|---|---|---|---|
 | [Grab](../systems/Grab.md) | system | Host | **R** | all_of | skipped |
 | [Hold](../systems/Hold.md) | system | Host | **R** | all_of | any_of filter in pick |
-| [Mountables](../systems/Mountables.md) | system | Host | **W** | emplace | on collider entities |
+| [Mountables](../systems/Mountables.md) | system | Host | **W** | emplace, destroy_entity | on collider entities |
 
 ## Side effects of those systems
 

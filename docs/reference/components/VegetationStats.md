@@ -58,12 +58,14 @@ Emplaced and written by VegetationPass.
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [pass:vegetation](../systems/pass_vegetation.md)
 
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ## Other code that touches it
 

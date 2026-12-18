@@ -6,7 +6,9 @@ class: "VRPlayerInputSys"
 scope: "Host"
 ---
 # VRPlayerInput
+
 Copies the headset state of the `VRInput` context variable into the `VRTracking` and `VRPlayerInput` components of every VR player.
+
 | | |
 |---|---|
 | Kind | system |
@@ -51,7 +53,7 @@ After the renderer has written VRInput for the frame (start of the frame), befor
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`VRInput`](../components/VRInput.md) | **R** (read) | try_get | `find<VRInput>()`: session_running, focused, head, hands (pose, velocities, grip, trigger, thumbstick, thumbstick_click, primary) |
+| [`VRInput`](../components/VRInput.md) | **R** (read) | find | `find<VRInput>()`: session_running, focused, head, hands (pose, velocities, grip, trigger, thumbstick, thumbstick_click, primary) |
 
 ## Side effects
 
@@ -69,5 +71,5 @@ _None._
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

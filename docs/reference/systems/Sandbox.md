@@ -6,7 +6,9 @@ class: "SandboxSys"
 scope: "World"
 ---
 # Sandbox
+
 The sandbox's world-start and window-start rules: loads the species, builds the arena walls, spawns animals (ragdoll + walker agent + mind agent), and each window removes carcasses, stands the fallen up, gives births and immigrants, and turns the minds' decisions into walk commands and the walkers' into joint drives.
+
 | | |
 |---|---|
 | Kind | system |
@@ -83,13 +85,13 @@ Template order: `RigidBody`, `TrainerActions@act` (or `Policies@act`), `Sandbox`
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`SandboxAnimal`](../components/SandboxAnimal.md) | **RW** (readwrite) | view, get, emplace, destroy_entity, create_entity | life state; created by spawn, destroyed with a carcass |
-| [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | view, get, emplace | ragdoll build / destroy / stand, command, mode, head, drives, limp |
-| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | view, get, try_get, emplace, remove | walker agent on the animal (emplaced, removed at death, action read for drives, done/action cleared on re-stand); mind agent on the mind entity (configured, action read for orders, answered by the heuristic) |
-| [`SandboxMind`](../components/SandboxMind.md) | **RW** (readwrite) | view, emplace, destroy_entity | mind entity created with the animal, destroyed at its death |
-| [`SandboxShape`](../components/SandboxShape.md) | **RW** (readwrite) | view, emplace, destroy_entity | draw: the drawn bodies of an animal, replaced when it grows |
-| [`Transform`](../components/Transform.md) | **W** (write) | emplace | draw: shape and grass tile entities |
-| [`WorldShape`](../components/WorldShape.md) | **W** (write) | emplace | draw: shape and grass tile entities |
-| [`ModelRef`](../components/ModelRef.md) | **W** (write) | emplace | draw: colour of shapes and tiles |
+| [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | view, get, emplace, destroy_entity | ragdoll build / destroy / stand, command, mode, head, drives, limp |
+| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | view, get, try_get, emplace, remove, destroy_entity | walker agent on the animal (emplaced, removed at death, action read for drives, done/action cleared on re-stand); mind agent on the mind entity (configured, action read for orders, answered by the heuristic) |
+| [`SandboxMind`](../components/SandboxMind.md) | **RW** (readwrite) | view, create_entity, emplace, destroy_entity | mind entity created with the animal, destroyed at its death |
+| [`SandboxShape`](../components/SandboxShape.md) | **RW** (readwrite) | view, create_entity, emplace, destroy_entity | draw: the drawn bodies of an animal, replaced when it grows |
+| [`Transform`](../components/Transform.md) | **W** (write) | create_entity, emplace, destroy_entity | draw: shape and grass tile entities (shapes destroyed with their animal or replaced when it grows) |
+| [`WorldShape`](../components/WorldShape.md) | **W** (write) | create_entity, emplace, destroy_entity | draw: shape and grass tile entities |
+| [`ModelRef`](../components/ModelRef.md) | **W** (write) | create_entity, emplace, destroy_entity | draw: colour of shapes and tiles |
 
 ## Context variables (read / write)
 
@@ -101,7 +103,7 @@ Template order: `RigidBody`, `TrainerActions@act` (or `Policies@act`), `Sandbox`
 | [`WorldRng`](../components/WorldRng.md) | **RW** (readwrite) | get | places, yaws, sexes, ages, mind phases, birth side |
 | [`WorldClock`](../components/WorldClock.md) | **R** (read) | get | window start |
 | [`WorldInfo`](../components/WorldInfo.md) | **R** (read) | find, get | seed of the grass field |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get | contact listener, walls, ragdoll bodies and constraints |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | contact listener, walls, ragdoll bodies and constraints |
 | [`TerrainColliders`](../components/TerrainColliders.md) | **R** (read) | contains | through `buildAnimalRagdoll` (linear cast motion when present) |
 
 ## Side effects
@@ -130,5 +132,5 @@ Template order: `RigidBody`, `TrainerActions@act` (or `Policies@act`), `Sandbox`
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

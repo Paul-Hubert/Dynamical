@@ -4,7 +4,11 @@
   "class": "BodyDrivesSys",
   "sources": [
     "src/logic/player/player_systems.h:168",
-    "src/logic/player/body_drive.cpp:90"
+    "src/logic/player/body_drive.cpp:90",
+    "src/logic/player/body_drive.cpp:111",
+    "src/logic/player/body_drive.cpp:122",
+    "src/logic/player/body_drive.cpp:212",
+    "src/logic/player/body_drive.cpp:15"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -51,16 +55,16 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
-      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface (positions, rotations, activation) and constraints are used through it"
     },
     {
       "name": "FixedSteps",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"

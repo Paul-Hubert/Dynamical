@@ -36,19 +36,19 @@ Created by scene entities, prefabs and many systems (BoxDrop, Torch, Forest, Veg
 | | Systems |
 |---|---|
 | **R** read | [AnimalGait](../systems/AnimalGait.md), [CameraWalk](../systems/CameraWalk.md), [DesktopRoller](../systems/DesktopRoller.md), [HerdWatch](../systems/HerdWatch.md), [MountSteering](../systems/MountSteering.md), [Mounting](../systems/Mounting.md), [PlayerLegs](../systems/PlayerLegs.md), [PlayerViewpoint](../systems/PlayerViewpoint.md), [RiderSeat](../systems/RiderSeat.md), [RigidBody](../systems/RigidBody.md), [SphereTask](../systems/SphereTask.md), [VRHands](../systems/VRHands.md), [VRRoller](../systems/VRRoller.md), [pass:animals](../systems/pass_animals.md), [pass:model](../systems/pass_model.md), [pass:vegetation](../systems/pass_vegetation.md), [renderer:Lights](../systems/renderer_Lights.md), [renderer:ProbeVolume](../systems/renderer_ProbeVolume.md), [renderer:RayScene](../systems/renderer_RayScene.md), [renderer:TreeShade](../systems/renderer_TreeShade.md) |
-| **W** write | [AgentFactory](../systems/AgentFactory.md), [AnimalBotSteer](../systems/AnimalBotSteer.md), [AnimalFactory](../systems/AnimalFactory.md), [AnimalLineup](../systems/AnimalLineup.md), [AnimalSync](../systems/AnimalSync.md), [BodySync](../systems/BodySync.md), [BoxDrop](../systems/BoxDrop.md), [BoxThrower](../systems/BoxThrower.md), [DebugMenu](../systems/DebugMenu.md), [Forest](../systems/Forest.md), [ModelLineup](../systems/ModelLineup.md), [MountSpawn](../systems/MountSpawn.md), [PlayerSpawn](../systems/PlayerSpawn.md), [Sandbox](../systems/Sandbox.md), [SandboxLife](../systems/SandboxLife.md), [VegetationLineup](../systems/VegetationLineup.md), [VegetationScatter](../systems/VegetationScatter.md) |
+| **W** write | [AgentFactory](../systems/AgentFactory.md), [AnimalBotSteer](../systems/AnimalBotSteer.md), [AnimalFactory](../systems/AnimalFactory.md), [AnimalLineup](../systems/AnimalLineup.md), [AnimalSync](../systems/AnimalSync.md), [BodySync](../systems/BodySync.md), [BoxDrop](../systems/BoxDrop.md), [BoxThrower](../systems/BoxThrower.md), [DebugMenu](../systems/DebugMenu.md), [Forest](../systems/Forest.md), [ModelLineup](../systems/ModelLineup.md), [MountSpawn](../systems/MountSpawn.md), [PlayerSpawn](../systems/PlayerSpawn.md), [Sandbox](../systems/Sandbox.md), [SandboxLife](../systems/SandboxLife.md), [SandboxObserve](../systems/SandboxObserve.md), [VegetationLineup](../systems/VegetationLineup.md), [VegetationScatter](../systems/VegetationScatter.md) |
 | **RW** readwrite | [AnimalAgentView](../systems/AnimalAgentView.md), [AnimalWalkers](../systems/AnimalWalkers.md), [BoxRing](../systems/BoxRing.md), [GaitView](../systems/GaitView.md), [Herds](../systems/Herds.md), [Mountables](../systems/Mountables.md), [Physics](../systems/Physics.md), [PhysicsStep](../systems/PhysicsStep.md), [SphereControl](../systems/SphereControl.md), [SphereObserve](../systems/SphereObserve.md), [SphereView](../systems/SphereView.md), [SteeredWalk](../systems/SteeredWalk.md), [Torch](../systems/Torch.md), [VRBody](../systems/VRBody.md), [VRControl](../systems/VRControl.md), [WorldView](../systems/WorldView.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [AgentFactory](../systems/AgentFactory.md) | system | World | **W** | create_entity, emplace | on the WorldShape entities when `draw` |
-| [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **RW** | emplace, get | Host: skin entities and chequer tiles created and placed every frame. |
-| [AnimalBotSteer](../systems/AnimalBotSteer.md) | system | Host | **W** | emplace, get | the animal's model space |
+| [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **RW** | emplace, get, create_entity | Host: skin entities and chequer tiles created and placed every frame. |
+| [AnimalBotSteer](../systems/AnimalBotSteer.md) | system | Host | **W** | emplace, get, destroy_entity | the animal's model space |
 | [AnimalFactory](../systems/AnimalFactory.md) | system | World | **W** | create_entity, emplace | only with `draw`: one entity per collision shape |
 | [AnimalGait](../systems/AnimalGait.md) | system | Host | **R** | view | position, rotation (heading, speed and turn measured from its change) and `scale.y` (animal size) |
-| [AnimalLineup](../systems/AnimalLineup.md) | system | Host | **W** | emplace | position on the ground and yaw at init |
+| [AnimalLineup](../systems/AnimalLineup.md) | system | Host | **W** | create_entity, emplace | position on the ground and yaw at init |
 | [AnimalSync](../systems/AnimalSync.md) | system | World | **W** | view | with `draw`: the shape's world pose |
-| [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **RW** | emplace, view, get | emplaced at init; position and rotation written each tick, rotation read on the first step, `scale.y` read; read for the followed walker |
+| [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **RW** | create_entity, emplace, view, get | emplaced at init; position and rotation written each tick, rotation read on the first step, `scale.y` read; read for the followed walker |
 | [BodySync](../systems/BodySync.md) | system | World | **W** | view | world pose of the drawn shape |
 | [BoxDrop](../systems/BoxDrop.md) | system | World | **W** | create_entity, emplace | drop position and random orientation |
 | [BoxRing](../systems/BoxRing.md) | system | Host | **RW** | emplace, get | Created by `spawnBox`, rotation then set. |
@@ -57,13 +57,13 @@ Created by scene entities, prefabs and many systems (BoxDrop, Torch, Forest, Veg
 | [DebugMenu](../systems/DebugMenu.md) | system | Host | **W** | emplace | Position of a new torch; boxes from `spawnBox`. |
 | [DesktopRoller](../systems/DesktopRoller.md) | system | Host | **R** | view, get | World: sphere position. |
 | [Forest](../systems/Forest.md) | system | Host | **W** | create_entity, emplace, destroy_entity | plant position, yaw and scale; plants of a destroyed chunk are destroyed |
-| [GaitView](../systems/GaitView.md) | system | Host | **RW** | emplace, get | Host marker entities. |
+| [GaitView](../systems/GaitView.md) | system | Host | **RW** | emplace, get, create_entity, destroy_entity | Host marker entities. |
 | [HerdWatch](../systems/HerdWatch.md) | system | Host | **R** | view | positions and scale of plants |
-| [Herds](../systems/Herds.md) | system | Host | **RW** | emplace, get, view | emplaced at spawn; written each tick for free members, read for steered ones; read with `Plant` for trunks |
+| [Herds](../systems/Herds.md) | system | Host | **RW** | create_entity, emplace, get, view, destroy_entity | emplaced at spawn; written each tick for free members, read for steered ones; read with `Plant` for trunks |
 | [ModelLineup](../systems/ModelLineup.md) | system | Host | **W** | emplace | Position and scale of each lined-up model. |
 | [MountSpawn](../systems/MountSpawn.md) | system | Host | **W** | create_entity, emplace | on the ground |
 | [MountSteering](../systems/MountSteering.md) | system | Host | **R** | try_get | scale.y of the animal |
-| [Mountables](../systems/Mountables.md) | system | Host | **RW** | view, get, emplace | animal transforms read; collider transforms emplaced and written |
+| [Mountables](../systems/Mountables.md) | system | Host | **RW** | view, get, create_entity, emplace, destroy_entity | animal and rider transforms read; collider transforms emplaced and written every frame; collider entities destroyed when no rider is near |
 | [Mounting](../systems/Mounting.md) | system | Host | **R** | view, try_get, get, all_of | player's eyes; animal's rotation (heading) and saddle |
 | [Physics](../systems/Physics.md) | system | Host | **RW** | view, destroy_entity | read for kinematic bodies (`position`, `rotation`, `scale.x`); written (interpolated) for entities with a `PhysicsPose`; entities whose interpolated position is below -1000 m are destroyed with every component they hold |
 | [PhysicsStep](../systems/PhysicsStep.md) | system | World | **RW** | view | read for kinematic bodies; written for dynamic bodies with a `PhysicsPose` |
@@ -72,12 +72,13 @@ Created by scene entities, prefabs and many systems (BoxDrop, Torch, Forest, Veg
 | [PlayerViewpoint](../systems/PlayerViewpoint.md) | system | Host | **R** | view | eyes |
 | [RiderSeat](../systems/RiderSeat.md) | system | Host | **R** | all_of, get | saddleOf |
 | [RigidBody](../systems/RigidBody.md) | system | Both | **R** | view | initial position and rotation of a new body (rotation normalised) |
-| [Sandbox](../systems/Sandbox.md) | system | World | **W** | emplace | draw: shape and grass tile entities |
+| [Sandbox](../systems/Sandbox.md) | system | World | **W** | create_entity, emplace, destroy_entity | draw: shape and grass tile entities (shapes destroyed with their animal or replaced when it grows) |
 | [SandboxLife](../systems/SandboxLife.md) | system | World | **W** | view | draw: pose of a shape |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **W** | create_entity, emplace, destroy_entity | draw: the shapes of the animals, through `populate` on a RESET |
 | [SphereControl](../systems/SphereControl.md) | system | World | **RW** | view, get | position and rotation set on reset |
 | [SphereObserve](../systems/SphereObserve.md) | system | World | **RW** | view, get | position for the probes; written by a reset |
 | [SphereTask](../systems/SphereTask.md) | system | World | **R** | view, get | position for bounds and home distance |
-| [SphereView](../systems/SphereView.md) | system | Host | **RW** | view, get, emplace | World: sphere pose (read). Host: marker entities created and positioned. |
+| [SphereView](../systems/SphereView.md) | system | Host | **RW** | view, get, emplace, create_entity, destroy_entity | World: sphere pose (read). Host: marker entities created and positioned. |
 | [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **RW** | view, get | starting pose; moved by `stepWalker` |
 | [Torch](../systems/Torch.md) | system | Host | **RW** | create_entity, emplace, get, destroy_entity | the torch's position, rewritten each tick when carried |
 | [VRBody](../systems/VRBody.md) | system | Host | **RW** | view | position += head delta |
@@ -86,7 +87,7 @@ Created by scene entities, prefabs and many systems (BoxDrop, Torch, Forest, Veg
 | [VRRoller](../systems/VRRoller.md) | system | Host | **R** | view, get | World: sphere position. |
 | [VegetationLineup](../systems/VegetationLineup.md) | system | Host | **W** | create_entity, emplace | position on the ground (no rotation, scale 1) |
 | [VegetationScatter](../systems/VegetationScatter.md) | system | Host | **W** | create_entity, emplace, destroy_entity | plant position, yaw, scale; plants of a destroyed chunk are destroyed |
-| [WorldView](../systems/WorldView.md) | system | Host | **RW** | view, emplace, get | World: source poses (read). Host: created and written. |
+| [WorldView](../systems/WorldView.md) | system | Host | **RW** | view, emplace, get, create_entity, destroy_entity | World: source poses (read). Host: created and written. |
 | [pass:animals](../systems/pass_animals.md) | pass |  | **R** | view | position, rotation, scale.y, matrix |
 | [pass:model](../systems/pass_model.md) | pass |  | **R** | view | instance matrix |
 | [pass:vegetation](../systems/pass_vegetation.md) | pass |  | **R** | view | position, scale.y (height, radius), matrix |
@@ -160,10 +161,12 @@ _None._
 ### [BoxRing](../systems/BoxRing.md)
 
 - Creates 12 entities with dynamic Jolt bodies.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [BoxThrower](../systems/BoxThrower.md)
 
 - Creates a dynamic box entity with a Jolt body per click.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [CameraWalk](../systems/CameraWalk.md)
 
@@ -176,6 +179,7 @@ _None._
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [DesktopRoller](../systems/DesktopRoller.md)
 
@@ -210,12 +214,14 @@ _None._
 - Reads the `resources/models` directory and glTF files.
 - Creates entities with dynamic Jolt bodies.
 - GPU uploads of the models (ModelManager).
+- Logs an error (ModelManager) for each glTF that fails to load.
 
 ### [MountSpawn](../systems/MountSpawn.md)
 
 - Creates `count` animal entities
 - May load the animal library from disk
 - Logs a warning when the species is missing
+- Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)
 
 ### [MountSteering](../systems/MountSteering.md)
 
@@ -279,6 +285,11 @@ _None._
 ### [SandboxLife](../systems/SandboxLife.md)
 
 - Consumes the contact events recorded by the Jolt listener
+
+### [SandboxObserve](../systems/SandboxObserve.md)
+
+- On a RESET destroys and recreates every animal, ragdoll and agent
+- Pushes trainer stats
 
 ### [SphereControl](../systems/SphereControl.md)
 
@@ -351,17 +362,22 @@ _None._
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ### [pass:model](../systems/pass_model.md)
 
 - Vulkan descriptor set allocation and image views on the main thread
 - One white texture upload at construction
+- Descriptor set writes (one combined image sampler per material)
+- Records one indexed draw per model part per instance into each target's command buffer
 
 ### [pass:vegetation](../systems/pass_vegetation.md)
 
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:Lights](../systems/renderer_Lights.md)
 
@@ -372,12 +388,14 @@ _None._
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ### [renderer:TreeShade](../systems/renderer_TreeShade.md)
 

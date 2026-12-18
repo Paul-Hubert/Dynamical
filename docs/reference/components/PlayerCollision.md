@@ -37,11 +37,11 @@ Emplaced lazily by `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) o
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [Grab](../systems/Grab.md) | system | Host | **RW** | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
-| [Hold](../systems/Hold.md) | system | Host | **RW** | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
-| [Mounting](../systems/Mounting.md) | system | Host | **RW** | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
-| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
-| [VRHands](../systems/VRHands.md) | system | Host | **RW** | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [Grab](../systems/Grab.md) | system | Host | **RW** | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [Hold](../systems/Hold.md) | system | Host | **RW** | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [Mounting](../systems/Mounting.md) | system | Host | **RW** | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; `next_group` taken for a new player, the filter goes into the body's CollisionGroup and the ray's body filter |
+| [VRHands](../systems/VRHands.md) | system | Host | **RW** | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
 
 ## Side effects of those systems
 

@@ -6,7 +6,9 @@ class: "HumanBotTaskSys"
 scope: "World"
 ---
 # Task
+
 Unity's ArcUpdate: every `arc_frames_60hz` (scaled to the world rate) ticks, a new target is placed and (outside continuous speed mode) a new target speed is drawn.
+
 | | |
 |---|---|
 | Kind | system |
@@ -77,6 +79,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
-- [docs/physical-agents/reports/terrain-walker.md](../../../docs/physical-agents/reports/terrain-walker.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
+- [docs/physical-agents/reports/terrain-walker.md](../../physical-agents/reports/terrain-walker.md)
 

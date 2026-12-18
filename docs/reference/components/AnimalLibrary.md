@@ -35,21 +35,20 @@ Emplaced lazily by `animalLibrary(reg)` (AnimalAnimation preinit and every anima
 
 | | Systems |
 |---|---|
-| **R** read | [SteeredWalk](../systems/SteeredWalk.md) |
-| **RW** readwrite | [AnimalAgentView](../systems/AnimalAgentView.md), [AnimalAnimation](../systems/AnimalAnimation.md), [AnimalBotSteer](../systems/AnimalBotSteer.md), [AnimalGait](../systems/AnimalGait.md), [AnimalLineup](../systems/AnimalLineup.md), [AnimalWalkers](../systems/AnimalWalkers.md), [Herds](../systems/Herds.md), [MountSpawn](../systems/MountSpawn.md), [Mountables](../systems/Mountables.md), [pass:animals](../systems/pass_animals.md) |
+| **RW** readwrite | [AnimalAgentView](../systems/AnimalAgentView.md), [AnimalAnimation](../systems/AnimalAnimation.md), [AnimalBotSteer](../systems/AnimalBotSteer.md), [AnimalGait](../systems/AnimalGait.md), [AnimalLineup](../systems/AnimalLineup.md), [AnimalWalkers](../systems/AnimalWalkers.md), [Herds](../systems/Herds.md), [MountSpawn](../systems/MountSpawn.md), [Mountables](../systems/Mountables.md), [SteeredWalk](../systems/SteeredWalk.md), [pass:animals](../systems/pass_animals.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **RW** | emplace, find | Via `animalLibrary(reg)`: emplaced and loaded once; species lookup and `skinMatrices`. |
 | [AnimalAnimation](../systems/AnimalAnimation.md) | system | Host | **RW** | find, emplace | Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache |
-| [AnimalBotSteer](../systems/AnimalBotSteer.md) | system | Host | **RW** | get, emplace | `animalLibrary(reg)`: loaded on first use; species index and species |
+| [AnimalBotSteer](../systems/AnimalBotSteer.md) | system | Host | **RW** | find, emplace | `animalLibrary(reg)` (find, else emplace and load): `find(species id)` for the index, `species(index)` loads and caches the species |
 | [AnimalGait](../systems/AnimalGait.md) | system | Host | **RW** | find, emplace | Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache |
 | [AnimalLineup](../systems/AnimalLineup.md) | system | Host | **RW** | find, emplace | Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache |
 | [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **RW** | find, emplace | Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache |
 | [Herds](../systems/Herds.md) | system | Host | **RW** | find, emplace | Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache |
-| [MountSpawn](../systems/MountSpawn.md) | system | Host | **RW** | get, emplace | `animalLibrary(reg)` (loads it from disk if missing): find, species (min, max, idle, walk) |
-| [Mountables](../systems/Mountables.md) | system | Host | **RW** | get, emplace | `animalLibrary(reg)`: emplaced and loaded from disk if missing; entries, species, directory |
-| [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **R** | find | entries (length) and species (loaded lazily on first use) |
+| [MountSpawn](../systems/MountSpawn.md) | system | Host | **RW** | find, emplace | `animalLibrary(reg)` (loads it from disk if missing): find, species (min, max, idle, walk) |
+| [Mountables](../systems/Mountables.md) | system | Host | **RW** | find, emplace | `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from disk if missing; entries, `species()` (loaded on first use), directory |
+| [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **RW** | find | entries (length) and `species(index)`, which loads and caches a species on first use (only when the library already exists: `find`, never emplaced) |
 | [pass:animals](../systems/pass_animals.md) | pass |  | **RW** | find, emplace, get | animalLibrary(reg) emplaces it; species(i) loads a species definition lazily; directory for the workers |
 
 ## Side effects of those systems
@@ -103,6 +102,7 @@ Emplaced lazily by `animalLibrary(reg)` (AnimalAnimation preinit and every anima
 - Creates `count` animal entities
 - May load the animal library from disk
 - Logs a warning when the species is missing
+- Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)
 
 ### [Mountables](../systems/Mountables.md)
 
@@ -119,6 +119,8 @@ Emplaced lazily by `animalLibrary(reg)` (AnimalAnimation preinit and every anima
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ## Other code that touches it
 

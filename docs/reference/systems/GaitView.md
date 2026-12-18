@@ -6,7 +6,9 @@ class: "GaitViewSys"
 scope: "Host"
 ---
 # GaitView
+
 Viewer and control panel of the kinematic IK walk: a camera that keeps the feet in view, markers (test plane grid, foot and palm prints, IK targets, centre of mass, support outline) as host model entities, and a `Gait` panel that edits the command, the plane tilt and the gait parameters.
+
 | | |
 |---|---|
 | Kind | system |
@@ -71,8 +73,8 @@ After `WorldStepper` (this frame's ticks) and `PlayerControl`. Scenes: `ik_walk_
 | [`GaitReport`](../components/GaitReport.md) | **R** (read) | try_get | World: error read-outs. |
 | [`GaitParams`](../components/GaitParams.md) | **RW** (readwrite) | try_get | World: strike/toe angles, step width, slope slowdown, lean gain, yield_limits, scramble parameters edited. |
 | [`IKTarget`](../components/IKTarget.md) | **R** (read) | try_get | World: positions of the feet's and hands' targets (`enabled`). |
-| [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, get | Host marker entities. |
-| [`ModelRenderable`](../components/ModelRenderable.md) | **RW** (readwrite) | emplace, get | Host marker entities: model and tint. |
+| [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, get, create_entity, destroy_entity | Host marker entities. |
+| [`ModelRenderable`](../components/ModelRenderable.md) | **RW** (readwrite) | emplace, get, create_entity, destroy_entity | Host marker entities: model and tint. |
 
 ## Context variables (read / write)
 
@@ -81,7 +83,7 @@ After `WorldStepper` (this frame's ticks) and `PlayerControl`. Scenes: `ik_walk_
 | [`Worlds`](../components/Worlds.md) | **R** (read) | find | The viewed world. |
 | [`GroundField`](../components/GroundField.md) | **RW** (readwrite) | find, emplace | World context `std::shared_ptr<GroundField>` via `groundField()` (a `PlaneField` emplaced if missing); `below`, `height`; `PlaneField::setTilt` from the panel. |
 | [`Camera`](../components/Camera.md) | **W** (write) | get | Position, yaw, pitch when `camera`. |
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | find | Box and sphere primitives. |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | find | Box and sphere primitives; `load` adds the model to its cache (and creates its model entity) on first use. |
 
 ## Side effects
 
@@ -102,5 +104,5 @@ After `WorldStepper` (this frame's ticks) and `PlayerControl`. Scenes: `ik_walk_
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

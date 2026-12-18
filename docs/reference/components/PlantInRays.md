@@ -39,4 +39,5 @@ Emplaced/removed by RayScene::gatherInstances every frame as plants cross the ra
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 

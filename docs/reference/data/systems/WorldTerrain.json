@@ -59,9 +59,10 @@
       "name": "TerrainGenerator",
       "access": "write",
       "ops": [
-        "emplace"
+        "emplace",
+        "find"
       ],
-      "notes": "`std::shared_ptr<TerrainGenerator>(seed)`"
+      "notes": "`std::shared_ptr<TerrainGenerator>(seed)` (an existing one is kept by EnTT); found again by the `TerrainColliders` constructor"
     },
     {
       "name": "TerrainColliders",
@@ -75,7 +76,8 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "find"
+        "find",
+        "emplace"
       ],
       "notes": "body bounds read; static collider bodies added/removed"
     },
@@ -94,6 +96,22 @@
         "find"
       ],
       "notes": "ragdoll body ids that need the ground"
+    },
+    {
+      "name": "ChunkMap",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "looked up by `TerrainColliders::makeJob`; worlds have none, so cells are generated"
+    },
+    {
+      "name": "Executor",
+      "access": "read",
+      "ops": [
+        "find"
+      ],
+      "notes": "`tf::Executor` looked up by `TerrainColliders::update`; worlds have none, so cells are meshed inline and nothing is prefetched"
     }
   ],
   "side_effects": [

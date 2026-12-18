@@ -90,7 +90,8 @@
       "access": "readwrite",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "create_entity"
       ],
       "notes": "Host: skin entities and chequer tiles created and placed every frame."
     },
@@ -180,11 +181,11 @@
     },
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "get"
       ],
-      "notes": "Box primitive for the chequer."
+      "notes": "Box primitive for the chequer; `load` adds the model to its cache (and creates its model entity) on first use."
     }
   ],
   "side_effects": [

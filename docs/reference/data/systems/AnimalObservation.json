@@ -35,7 +35,7 @@
       "name": "AgentIO",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "writes `observation`, `sensors[0].data`, `recordable`; reads `sensors`"

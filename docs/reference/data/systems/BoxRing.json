@@ -43,6 +43,15 @@
         "emplace"
       ],
       "notes": "Dynamic box bodies through `spawnBox`."
+    },
+    {
+      "name": "ModelC",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace"
+      ],
+      "notes": "Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded)."
     }
   ],
   "context": [
@@ -56,15 +65,16 @@
     },
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "get"
       ],
-      "notes": "Loads the box model (through `spawnBox`)."
+      "notes": "Loads the box model (through `spawnBox`); `load` adds the model to its cache on first use."
     }
   ],
   "side_effects": [
-    "Creates 12 entities with dynamic Jolt bodies."
+    "Creates 12 entities with dynamic Jolt bodies.",
+    "Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing)."
   ],
   "tests": [
     "`T2.4` base system list (`tests/unit/base_scene.cpp`); `tests/capture/base.capture.json`"

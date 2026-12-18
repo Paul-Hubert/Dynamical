@@ -6,7 +6,9 @@ class: "TrackActionsSys"
 scope: "World"
 ---
 # TrackActions
+
 Plays a baked pose track (retargeted Unity clip) on the kinematic HumanBot's bodies, one frame per physics tick.
+
 | | |
 |---|---|
 | Kind | system |
@@ -73,6 +75,6 @@ After `AgentFactory` (needs the bodies) and before `PhysicsStep`. Template `rig_
 
 ## See also
 
-- [docs/physical-agents/rig-animation.md](../../../docs/physical-agents/rig-animation.md)
-- [docs/physical-agents/inference-and-replay.md](../../../docs/physical-agents/inference-and-replay.md)
+- [docs/physical-agents/rig-animation.md](../../physical-agents/rig-animation.md)
+- [docs/physical-agents/inference-and-replay.md](../../physical-agents/inference-and-replay.md)
 

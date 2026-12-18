@@ -6,7 +6,9 @@ class: "AnimalDriveSys"
 scope: "World"
 ---
 # AnimalDrive
+
 Act phase: turns the policy's action (8 values per joint) into the gains, target orientation and target angular velocity of every joint motor of the ragdoll.
+
 | | |
 |---|---|
 | Kind | system |
@@ -50,7 +52,7 @@ _None._
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | get | reads body, parts, limp; increments `decisions`, `target_clamps`, resets `window_ticks` |
-| [`AgentIO`](../components/AgentIO.md) | **R** (read) | get | `action` |
+| [`AgentIO`](../components/AgentIO.md) | **R** (read) | find, emplace | `action` |
 
 ## Side effects
 
@@ -77,6 +79,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

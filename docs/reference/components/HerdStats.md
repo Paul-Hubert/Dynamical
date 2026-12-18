@@ -59,6 +59,7 @@ Emplaced by `Herds` in preinit, reset and filled every tick.
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [HerdWatch](../systems/HerdWatch.md)
 

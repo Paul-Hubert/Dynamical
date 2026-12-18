@@ -33,7 +33,8 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "`AddForce` on segment bodies"
     }

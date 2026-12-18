@@ -6,7 +6,9 @@ class: "RollerPlayerSys"
 scope: "Host"
 ---
 # DesktopRoller
+
 The desktop player rides a world's trained sphere: WASD relative to the camera steers it, and the desktop camera sits `eye_height` above the sphere's top.
+
 | | |
 |---|---|
 | Kind | system |
@@ -84,5 +86,5 @@ After `PlayerControl` (it overrides the camera position but keeps the look) and 
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
 

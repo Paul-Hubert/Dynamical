@@ -6,7 +6,9 @@ class: "GrassPass"
 scope: ""
 ---
 # pass:grass
+
 Grass without blade geometry: redraws every chunk mesh as a shell at the top of the plants and looks each view ray up in rays baked against tiles of ten plant kinds (grass.frag.glsl).
+
 | | |
 |---|---|
 | Kind | pass |
@@ -82,6 +84,7 @@ After `pass:terrain` in the scene lists (drawn over the terrain, reads its depth
 - Reads or writes ./resources/grass_raycast_<kind>.bin for the ten kinds (bakes on all cores when stale; logs times and the megabytes of the textures)
 - GPU uploads: ~252 MB of ray textures at construction, one height-map layer per new chunk
 - Logs an error when the ray layers exceed maxImageArrayLayers, a warning for an unknown grass_kind or an unwritable file
+- Records one to three `drawIndirect` per chunk with a height layer into each target's command buffer
 
 ## Tests
 
@@ -90,11 +93,11 @@ After `pass:terrain` in the scene lists (drawn over the terrain, reads its depth
 
 ## See also
 
-- [docs/grass.md](../../../docs/grass.md)
-- [docs/grass/plan.md](../../../docs/grass/plan.md)
-- [docs/grass/11-height-map.md](../../../docs/grass/11-height-map.md)
-- [docs/grass/12-elevations.md](../../../docs/grass/12-elevations.md)
-- [docs/grass/13-see-through.md](../../../docs/grass/13-see-through.md)
-- [docs/grass/14-colour-map.md](../../../docs/grass/14-colour-map.md)
-- [docs/grass/15-species.md](../../../docs/grass/15-species.md)
+- [docs/grass.md](../../grass.md)
+- [docs/grass/plan.md](../../grass/plan.md)
+- [docs/grass/11-height-map.md](../../grass/11-height-map.md)
+- [docs/grass/12-elevations.md](../../grass/12-elevations.md)
+- [docs/grass/13-see-through.md](../../grass/13-see-through.md)
+- [docs/grass/14-colour-map.md](../../grass/14-colour-map.md)
+- [docs/grass/15-species.md](../../grass/15-species.md)
 

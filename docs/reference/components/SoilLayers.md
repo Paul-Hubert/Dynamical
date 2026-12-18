@@ -49,14 +49,19 @@ Emplaced by `SoilMaps` (renderer), updated each frame, erased in its destructor.
 - Reads or writes ./resources/grass_raycast_<kind>.bin for the ten kinds (bakes on all cores when stale; logs times and the megabytes of the textures)
 - GPU uploads: ~252 MB of ray textures at construction, one height-map layer per new chunk
 - Logs an error when the ray layers exceed maxImageArrayLayers, a warning for an unknown grass_kind or an unwritable file
+- Records one to three `drawIndirect` per chunk with a height layer into each target's command buffer
 
 ### [pass:terrain](../systems/pass_terrain.md)
 
+- Reads resources/textures/grass.png and rock.jpg (legacy array, binding 0)
 - Reads resources/ground/ground.json and its textures (via libraryResourceFile)
 - Reads or writes ./resources/ground_relief_<mud|stones|sand>.bin (bakes the relief when stale, CPU heavy, logs the time)
 - Taskflow jobs (texture decode) during construction
 - GPU uploads of textures through Transfer
 - Logs a warning when the ground textures are missing or a relief file cannot be written
+- Descriptor writes of the material set (bindings 0-4) at construction
+- Tracy zone `Decode ground texture` per decoded image
+- Records one `drawIndirect` per ready chunk into each target's command buffer
 
 ### [renderer:SoilMaps](../systems/renderer_SoilMaps.md)
 

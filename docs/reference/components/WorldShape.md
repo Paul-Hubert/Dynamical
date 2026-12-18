@@ -37,7 +37,7 @@ Created with Transform and ModelRef by AgentFactory when `draw` (one per ShapeDe
 | | Systems |
 |---|---|
 | **R** read | [AnimalSync](../systems/AnimalSync.md), [BodySync](../systems/BodySync.md), [SandboxLife](../systems/SandboxLife.md), [WorldView](../systems/WorldView.md) |
-| **W** write | [AgentFactory](../systems/AgentFactory.md), [AnimalFactory](../systems/AnimalFactory.md), [Sandbox](../systems/Sandbox.md) |
+| **W** write | [AgentFactory](../systems/AgentFactory.md), [AnimalFactory](../systems/AnimalFactory.md), [Sandbox](../systems/Sandbox.md), [SandboxObserve](../systems/SandboxObserve.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
@@ -45,8 +45,9 @@ Created with Transform and ModelRef by AgentFactory when `draw` (one per ShapeDe
 | [AnimalFactory](../systems/AnimalFactory.md) | system | World | **W** | emplace | only with `draw`: segment index, local pose, type and half extents of each shape |
 | [AnimalSync](../systems/AnimalSync.md) | system | World | **R** | view | with `draw`: segment and local pose |
 | [BodySync](../systems/BodySync.md) | system | World | **R** | view | segment and local offset of each drawn shape (only with `draw`) |
-| [Sandbox](../systems/Sandbox.md) | system | World | **W** | emplace | draw: shape and grass tile entities |
+| [Sandbox](../systems/Sandbox.md) | system | World | **W** | create_entity, emplace, destroy_entity | draw: shape and grass tile entities |
 | [SandboxLife](../systems/SandboxLife.md) | system | World | **R** | view | draw: segment and local pose of a shape |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **W** | create_entity, emplace, destroy_entity | draw: the shapes of the animals, through `populate` on a RESET |
 | [WorldView](../systems/WorldView.md) | system | Host | **R** | view | World: `type`, `half_extent`. |
 
 ## Side effects of those systems
@@ -86,6 +87,11 @@ _None._
 ### [SandboxLife](../systems/SandboxLife.md)
 
 - Consumes the contact events recorded by the Jolt listener
+
+### [SandboxObserve](../systems/SandboxObserve.md)
+
+- On a RESET destroys and recreates every animal, ragdoll and agent
+- Pushes trainer stats
 
 ### [WorldView](../systems/WorldView.md)
 

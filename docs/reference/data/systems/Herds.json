@@ -102,9 +102,11 @@
       "name": "Transform",
       "access": "readwrite",
       "ops": [
+        "create_entity",
         "emplace",
         "get",
-        "view"
+        "view",
+        "destroy_entity"
       ],
       "notes": "emplaced at spawn; written each tick for free members, read for steered ones; read with `Plant` for trunks"
     },
@@ -113,7 +115,8 @@
       "access": "readwrite",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "destroy_entity"
       ],
       "notes": "emplaced at spawn (species, idle/walk clip, time); `play()` and `rate` while grazing and walking; `clip` read"
     },
@@ -123,16 +126,18 @@
       "ops": [
         "emplace",
         "get",
-        "remove"
+        "remove",
+        "destroy_entity"
       ],
       "notes": "emplaced at spawn (herd kind, cell); `moving`, `speed` written each tick; removed from a steered member when its herd despawns"
     },
     {
       "name": "AnimalGait",
-      "access": "write",
+      "access": "readwrite",
       "ops": [
         "emplace",
-        "all_of"
+        "all_of",
+        "destroy_entity"
       ],
       "notes": "emplaced with the style when `procedural`; its presence means the rate is left to AnimalGait"
     },
@@ -181,7 +186,7 @@
       "name": "HerdSys",
       "access": "write",
       "ops": [
-        "emplace"
+        "emplace_or_replace"
       ],
       "notes": "`HerdSys*` = this, `insert_or_assign` in preinit"
     },

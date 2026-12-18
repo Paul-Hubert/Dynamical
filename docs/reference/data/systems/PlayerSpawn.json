@@ -5,6 +5,8 @@
   "sources": [
     "src/logic/player/player_systems.h:39",
     "src/logic/player/player_body.cpp:122",
+    "src/logic/player/player_body.cpp:133",
+    "src/logic/player/player_body.cpp:138",
     "src/logic/player/player_body.cpp:45",
     "src/logic/player/player_body.cpp:72"
   ],
@@ -225,7 +227,7 @@
       "name": "TerrainGenerator",
       "access": "read",
       "ops": [
-        "try_get"
+        "find"
       ],
       "notes": "`find<std::shared_ptr<TerrainGenerator>>()` in init: `surfaceHeight(x, z)` for the player and the props; 0 when absent"
     }

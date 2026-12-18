@@ -6,7 +6,9 @@ class: "AnimalAgentViewSys"
 scope: "Host"
 ---
 # AnimalAgentView
+
 Draws the library's skinned mesh over each world's physical animal ragdoll, optionally replaces the walk command draws by scripted orders, lays a chequer on the ground, logs a CSV, follows one animal with the camera and shows an `Animal` panel.
+
 | | |
 |---|---|
 | Kind | system |
@@ -74,7 +76,7 @@ After `WorldStepper` (this frame's ticks) and `PlayerControl`; the `animals` ren
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, get | Host: skin entities and chequer tiles created and placed every frame. |
+| [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, get, create_entity | Host: skin entities and chequer tiles created and placed every frame. |
 | [`Animal`](../components/Animal.md) | **W** (write) | emplace | Host skin entity: species index. |
 | [`AnimalPose`](../components/AnimalPose.md) | **RW** (readwrite) | emplace, get | Host: `world` joint matrices and `skin` matrices written every frame. |
 | [`AnimalSkin`](../components/AnimalSkin.md) | **W** (write) | emplace | Host tag: the Animal is a ragdoll's drawn skin. |
@@ -90,7 +92,7 @@ After `WorldStepper` (this frame's ticks) and `PlayerControl`; the `animals` ren
 | [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | emplace, find | Via `animalLibrary(reg)`: emplaced and loaded once; species lookup and `skinMatrices`. |
 | [`FrameClock`](../components/FrameClock.md) | **R** (read) | find | Frame number for the CSV log. |
 | [`Camera`](../components/Camera.md) | **W** (write) | get | Position, yaw, pitch when `camera`. |
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | get | Box primitive for the chequer. |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | get | Box primitive for the chequer; `load` adds the model to its cache (and creates its model entity) on first use. |
 
 ## Side effects
 
@@ -114,6 +116,6 @@ After `WorldStepper` (this frame's ticks) and `PlayerControl`; the `animals` ren
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

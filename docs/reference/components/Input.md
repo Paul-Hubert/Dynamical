@@ -66,6 +66,7 @@ Emplaced by `InputSys`'s constructor; lives as long as the registry. `Game::star
 ### [BoxThrower](../systems/BoxThrower.md)
 
 - Creates a dynamic box entity with a Jolt body per click.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [CameraWalk](../systems/CameraWalk.md)
 
@@ -78,6 +79,7 @@ Emplaced by `InputSys`'s constructor; lives as long as the registry. `Game::star
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [DesktopRoller](../systems/DesktopRoller.md)
 
@@ -110,6 +112,8 @@ Emplaced by `InputSys`'s constructor; lives as long as the registry. `Game::star
 - Acquires and presents swapchain images
 - GPU timestamp queries and logs of pass times (gpu_times)
 - Host readback buffer for captures
+- Records the desktop command buffer every frame (scene passes, sun rays and composite with ray tracing, overlays); GPU zone `Desktop`
+- Logs a warning when gpu_times is asked and the graphics queue has no timestamps
 
 ## Other code that touches it
 

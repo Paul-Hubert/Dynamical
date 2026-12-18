@@ -95,15 +95,18 @@ Added by scenes, prefabs, BoxDrop, BoxThrower, PlayerSpawn, agents; removed by R
 ### [BoxRing](../systems/BoxRing.md)
 
 - Creates 12 entities with dynamic Jolt bodies.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [BoxThrower](../systems/BoxThrower.md)
 
 - Creates a dynamic box entity with a Jolt body per click.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [DebugMenu](../systems/DebugMenu.md)
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [DesktopRoller](../systems/DesktopRoller.md)
 
@@ -127,6 +130,7 @@ Added by scenes, prefabs, BoxDrop, BoxThrower, PlayerSpawn, agents; removed by R
 - Reads the `resources/models` directory and glTF files.
 - Creates entities with dynamic Jolt bodies.
 - GPU uploads of the models (ModelManager).
+- Logs an error (ModelManager) for each glTF that fails to load.
 
 ### [Mountables](../systems/Mountables.md)
 
@@ -236,6 +240,7 @@ Added by scenes, prefabs, BoxDrop, BoxThrower, PlayerSpawn, agents; removed by R
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ## Other code that touches it
 

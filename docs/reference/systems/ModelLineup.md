@@ -6,7 +6,9 @@ class: "ModelLineupSys"
 scope: "Host"
 ---
 # ModelLineup
+
 At init, lines up every glTF file of `resources/models/` (except `box.gltf`) behind the spawn, scaled to 4 m tall, each with a box collider.
+
 | | |
 |---|---|
 | Kind | system |
@@ -39,7 +41,7 @@ After `ChunkGenerator` (TerrainGenerator) and before `RigidBody`/`Physics`. Only
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`ModelC`](../components/ModelC.md) | **R** (read) | get | Bounds of each loaded model (on the model entity owned by ModelManager). |
+| [`ModelC`](../components/ModelC.md) | **RW** (readwrite) | get, create_entity, emplace | Bounds of each loaded model; the model entity and its `ModelC` are created by `ModelManager::load` on first load. |
 | [`Transform`](../components/Transform.md) | **W** (write) | emplace | Position and scale of each lined-up model. |
 | [`ModelRenderable`](../components/ModelRenderable.md) | **W** (write) | emplace | Points to the loaded model. |
 | [`RigidBody`](../components/RigidBody.md) | **W** (write) | emplace | Dynamic body, half extent and offset from the bounds. |
@@ -48,7 +50,7 @@ After `ChunkGenerator` (TerrainGenerator) and before `RigidBody`/`Physics`. Only
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | get | Loads each glTF (creates model entities, uploads GPU buffers). |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | get | Loads each glTF (creates model entities, uploads GPU buffers). |
 | [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | get | `std::shared_ptr<TerrainGenerator>`: surface height at each slot. |
 
 ## Side effects
@@ -56,6 +58,7 @@ After `ChunkGenerator` (TerrainGenerator) and before `RigidBody`/`Physics`. Only
 - Reads the `resources/models` directory and glTF files.
 - Creates entities with dynamic Jolt bodies.
 - GPU uploads of the models (ModelManager).
+- Logs an error (ModelManager) for each glTF that fails to load.
 
 ## Scenes
 

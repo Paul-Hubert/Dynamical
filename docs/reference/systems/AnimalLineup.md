@@ -6,7 +6,9 @@ class: "AnimalLineupSys"
 scope: "Host"
 ---
 # AnimalLineup
+
 Lays the animals of the library out in rows on the ground, smallest in front, each cycling through its clips (scene `animals_test`).
+
 | | |
 |---|---|
 | Kind | system |
@@ -66,7 +68,7 @@ Before `AnimalAnimation` (it calls `Animal::play`). After `PlayerControl` so the
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`Transform`](../components/Transform.md) | **W** (write) | emplace | position on the ground and yaw at init |
+| [`Transform`](../components/Transform.md) | **W** (write) | create_entity, emplace | position on the ground and yaw at init |
 | [`Animal`](../components/Animal.md) | **RW** (readwrite) | emplace, view | emplaced with `species`; each tick reads `clip`, `species` and calls `play()`, sets `rate` |
 | [`AnimalShow`](../components/AnimalShow.md) | **RW** (readwrite) | emplace, view | clip list, index and time left |
 | [`AnimalPose`](../components/AnimalPose.md) | **R** (read) |  | storage created in preinit only |
@@ -95,5 +97,5 @@ Before `AnimalAnimation` (it calls `Animal::play`). After `PlayerControl` so the
 
 ## See also
 
-- [docs/animals.md#engine](../../../docs/animals.md#engine)
+- [docs/animals.md#engine](../../animals.md#engine)
 

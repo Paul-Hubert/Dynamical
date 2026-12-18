@@ -33,7 +33,7 @@
       "name": "AgentIO",
       "access": "write",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`done`, `truncated`"

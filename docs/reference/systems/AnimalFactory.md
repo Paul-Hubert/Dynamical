@@ -6,7 +6,9 @@ class: "AnimalFactorySys"
 scope: "World"
 ---
 # AnimalFactory
+
 Builds the world's physical animal (`AnimalBot` context variable) from the scene's `AnimalSpawn`: loads body, params and ranges, makes the Jolt ragdoll, configures the agent's I/O and starts the first episode.
+
 | | |
 |---|---|
 | Kind | system |
@@ -75,12 +77,12 @@ First of the animal systems in the fixed list, after `RigidBody` and after `Worl
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBot`](../components/AnimalBot.md) | **W** (write) | emplace | created and filled; reset for the first episode |
-| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | emplace, get | emplaced in preinit; `configure`, `sensor_name`, `sensors` (`nogail_order`), action/reward/done/stats cleared by the reset |
+| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | find, emplace | emplaced in preinit; `configure`, `sensor_name`, `sensors` (`nogail_order`), action/reward/done/stats cleared by the reset |
 | [`AgentEnvParams`](../components/AgentEnvParams.md) | **R** (read) | find | environment parameters over the params file |
 | [`GroundField`](../components/GroundField.md) | **R** (read) | find | `std::shared_ptr<GroundField>`: the ground the trunk height and falls are measured against |
 | [`TerrainColliders`](../components/TerrainColliders.md) | **R** (read) | find | `contains<std::shared_ptr<TerrainColliders>>`: LinearCast bodies and TerrainUsers |
 | [`TerrainUsers`](../components/TerrainUsers.md) | **W** (write) | emplace_or_replace | `insert_or_assign` with the ragdoll's body ids |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)`: bodies and constraints added, teleported to the standing pose |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)`: bodies and constraints added, teleported to the standing pose |
 | [`WorldRng`](../components/WorldRng.md) | **RW** (readwrite) | get | draws of the reset: yaw, soft depth, start point, command, order |
 | [`Parked`](../components/Parked.md) | **W** (write) | find | set to false by the reset |
 
@@ -116,6 +118,6 @@ First of the animal systems in the fixed list, after `RigidBody` and after `Worl
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

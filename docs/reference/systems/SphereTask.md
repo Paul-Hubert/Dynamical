@@ -6,7 +6,9 @@ class: "SphereTaskSys"
 scope: "World"
 ---
 # SphereTask
+
 Sphere roller, after PhysicsStep: accumulates the per-tick reward against the observed target, drifts the live target toward its goal, and ends the episode off the field or after a fall.
+
 | | |
 |---|---|
 | Kind | system |
@@ -77,5 +79,5 @@ After `PhysicsStep` (reads the velocity after the step), before `SphereObserve@o
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
 

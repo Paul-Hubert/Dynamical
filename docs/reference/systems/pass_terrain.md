@@ -6,7 +6,9 @@ class: "TerrainPass"
 scope: ""
 ---
 # pass:terrain
+
 Draws every meshed marching-cubes chunk with its indirect draw: earth, soil patches (mud, stones, sand) with their relief, rock on steep faces (terrain.frag.glsl).
+
 | | |
 |---|---|
 | Kind | pass |
@@ -78,11 +80,15 @@ Drawn after `pass:sky`, before `pass:grass` (draw order is the scene's list). Ne
 
 ## Side effects
 
+- Reads resources/textures/grass.png and rock.jpg (legacy array, binding 0)
 - Reads resources/ground/ground.json and its textures (via libraryResourceFile)
 - Reads or writes ./resources/ground_relief_<mud|stones|sand>.bin (bakes the relief when stale, CPU heavy, logs the time)
 - Taskflow jobs (texture decode) during construction
 - GPU uploads of textures through Transfer
 - Logs a warning when the ground textures are missing or a relief file cannot be written
+- Descriptor writes of the material set (bindings 0-4) at construction
+- Tracy zone `Decode ground texture` per decoded image
+- Records one `drawIndirect` per ready chunk into each target's command buffer
 
 ## Tests
 
@@ -92,6 +98,6 @@ Drawn after `pass:sky`, before `pass:grass` (draw order is the scene's list). Ne
 
 ## See also
 
-- [docs/ground.md](../../../docs/ground.md)
-- [docs/ground-relief.md](../../../docs/ground-relief.md)
+- [docs/ground.md](../../ground.md)
+- [docs/ground-relief.md](../../ground-relief.md)
 

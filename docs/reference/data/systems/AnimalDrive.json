@@ -35,7 +35,8 @@
       "name": "AgentIO",
       "access": "read",
       "ops": [
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "`action`"
     }

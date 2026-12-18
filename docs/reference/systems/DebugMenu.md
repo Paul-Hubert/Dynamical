@@ -6,7 +6,9 @@ class: "DebugMenuSys"
 scope: "Host"
 ---
 # DebugMenu
+
 The `Dynamical` ImGui window: frame time, camera, graphics level, terrain/soil/sky/lighting/physics/grass/vegetation/animal statistics and live settings, VR state.
+
 | | |
 |---|---|
 | Kind | system |
@@ -57,6 +59,7 @@ After `PlayerControl` (needs `Camera`) and `UI` (ImGui frame). In every desktop 
 | [`Transform`](../components/Transform.md) | **W** (write) | emplace | Position of a new torch; boxes from `spawnBox`. |
 | [`ModelRenderable`](../components/ModelRenderable.md) | **W** (write) | emplace | Boxes dropped through `spawnBox`. |
 | [`RigidBody`](../components/RigidBody.md) | **W** (write) | emplace | Boxes dropped through `spawnBox`. |
+| [`ModelC`](../components/ModelC.md) | **W** (write) | create_entity, emplace | Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded). |
 
 ## Context variables (read / write)
 
@@ -76,12 +79,13 @@ After `PlayerControl` (needs `Camera`) and `UI` (ImGui frame). In every desktop 
 | [`VRInput`](../components/VRInput.md) | **R** (read) | find | Headset state. |
 | [`VRRig`](../components/VRRig.md) | **R** (read) | get | Play area position shown. |
 | [`Input`](../components/Input.md) | **W** (write) | get | Sets the `VR_RIG` bit from the button. |
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | get | Through `spawnBox` (box model). |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | get | Through `spawnBox` (box model); `load` adds the model to its cache on first use. |
 
 ## Side effects
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ## Scenes
 
@@ -125,10 +129,10 @@ After `PlayerControl` (needs `Camera`) and `UI` (ImGui frame). In every desktop 
 
 ## See also
 
-- [docs/graphics.md](../../../docs/graphics.md)
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/ground.md](../../../docs/ground.md)
-- [docs/grass.md](../../../docs/grass.md)
-- [docs/vegetation.md](../../../docs/vegetation.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/graphics.md](../../graphics.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/ground.md](../../ground.md)
+- [docs/grass.md](../../grass.md)
+- [docs/vegetation.md](../../vegetation.md)
+- [docs/animals.md](../../animals.md)
 

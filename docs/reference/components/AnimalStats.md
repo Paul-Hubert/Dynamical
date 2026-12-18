@@ -59,12 +59,15 @@ Emplaced by `AnimalPass` (src/renderer/passes/animal_pass.cpp:53) and reset then
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [pass:animals](../systems/pass_animals.md)
 
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ## Other code that touches it
 

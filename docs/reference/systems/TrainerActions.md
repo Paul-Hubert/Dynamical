@@ -6,7 +6,9 @@ class: "TrainerActionsSys"
 scope: "World"
 ---
 # TrainerActions
+
 The Act-phase placeholder of training templates: does nothing, the training host writes `AgentIO::action` itself.
+
 | | |
 |---|---|
 | Kind | system |
@@ -86,6 +88,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/simulation.md](../../../docs/physical-agents/simulation.md)
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/physical-agents/simulation.md](../../physical-agents/simulation.md)
+- [docs/action-agents.md](../../action-agents.md)
 

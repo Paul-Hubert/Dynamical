@@ -6,7 +6,9 @@ class: "SkyPass"
 scope: ""
 ---
 # pass:sky
+
 Draws the sky (sky colour, sun and moon discs, stars) behind everything as one full-screen triangle; created by every renderer, scenes do not list it.
+
 | | |
 |---|---|
 | Kind | pass |
@@ -74,5 +76,5 @@ _None._
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
+- [docs/lighting.md](../../lighting.md)
 

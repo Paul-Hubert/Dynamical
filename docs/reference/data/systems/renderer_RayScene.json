@@ -153,7 +153,7 @@
         "emplace",
         "get"
       ],
-      "notes": "chunks_lit, chunks_pending, structures_pending, plants_near, plants_far, instances"
+      "notes": "chunks_lit, chunks_pending, structures_pending, structure_bytes (added per queued build), plants_near, plants_far, instances"
     },
     {
       "name": "RayMeshes",
@@ -235,7 +235,8 @@
   "side_effects": [
     "GPU acceleration structure builds and refits recorded in the compute command buffer each frame",
     "GPU memory allocations (scratch, structures, geometry table, instance buffers)",
-    "Entt signal on ChunkTriangles destruction"
+    "Entt signal on ChunkTriangles destruction",
+    "Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`"
   ],
   "tests": [
     "LIGHT.* tests/unit/lighting.cpp",

@@ -39,14 +39,14 @@ Emplaced by `PlayerControl` preinit (or a player body); written by PlayerControl
 | | Systems |
 |---|---|
 | **R** read | [BoxThrower](../systems/BoxThrower.md), [ChunkGenerator](../systems/ChunkGenerator.md), [ChunkManager](../systems/ChunkManager.md), [DebugMenu](../systems/DebugMenu.md), [Herds](../systems/Herds.md), [Terrain](../systems/Terrain.md), [Torch](../systems/Torch.md), [pass:animals](../systems/pass_animals.md), [pass:vegetation](../systems/pass_vegetation.md), [renderer:ClassicRender](../systems/renderer_ClassicRender.md), [renderer:Lights](../systems/renderer_Lights.md), [renderer:ProbeVolume](../systems/renderer_ProbeVolume.md), [renderer:RayScene](../systems/renderer_RayScene.md) |
-| **W** write | [AnimalAgentView](../systems/AnimalAgentView.md), [AnimalLineup](../systems/AnimalLineup.md), [FixedCamera](../systems/FixedCamera.md), [GaitView](../systems/GaitView.md), [PlayerViewpoint](../systems/PlayerViewpoint.md), [SandboxWatch](../systems/SandboxWatch.md), [WalkerView](../systems/WalkerView.md) |
-| **RW** readwrite | [AnimalWalkers](../systems/AnimalWalkers.md), [CameraWalk](../systems/CameraWalk.md), [DesktopRoller](../systems/DesktopRoller.md), [HerdWatch](../systems/HerdWatch.md), [PlayerControl](../systems/PlayerControl.md), [SphereView](../systems/SphereView.md) |
+| **W** write | [AnimalAgentView](../systems/AnimalAgentView.md), [AnimalLineup](../systems/AnimalLineup.md), [AnimalWalkers](../systems/AnimalWalkers.md), [FixedCamera](../systems/FixedCamera.md), [GaitView](../systems/GaitView.md), [PlayerViewpoint](../systems/PlayerViewpoint.md), [SandboxWatch](../systems/SandboxWatch.md), [WalkerView](../systems/WalkerView.md) |
+| **RW** readwrite | [CameraWalk](../systems/CameraWalk.md), [DesktopRoller](../systems/DesktopRoller.md), [HerdWatch](../systems/HerdWatch.md), [PlayerControl](../systems/PlayerControl.md), [SphereView](../systems/SphereView.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **W** | get | Position, yaw, pitch when `camera`. |
 | [AnimalLineup](../systems/AnimalLineup.md) | system | Host | **W** | find | position, yaw and pitch set at init when `camera` |
-| [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **RW** | find | placed in front of the row at init (`camera`), and each tick orbits the followed walker (`follow`) |
+| [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **W** | find | placed in front of the row at init (`camera`), and each tick orbits the followed walker (`follow`) |
 | [BoxThrower](../systems/BoxThrower.md) | system | Host | **R** | get | Position and forward direction. |
 | [CameraWalk](../systems/CameraWalk.md) | system | Host | **RW** | get | Read for the default line at init; position/yaw/pitch written every tick. |
 | [ChunkGenerator](../systems/ChunkGenerator.md) | system | Host | **R** | find | `position`: generation priority |
@@ -58,7 +58,7 @@ Emplaced by `PlayerControl` preinit (or a player body); written by PlayerControl
 | [HerdWatch](../systems/HerdWatch.md) | system | Host | **RW** | find | position read for choosing; position, yaw, pitch written |
 | [Herds](../systems/Herds.md) | system | Host | **R** | find | the viewer position when no `centre` param |
 | [PlayerControl](../systems/PlayerControl.md) | system | Host | **RW** | emplace, get | Created in preinit; position/yaw/pitch/sprinting written every tick. |
-| [PlayerViewpoint](../systems/PlayerViewpoint.md) | system | Host | **W** | emplace, get | position, yaw, pitch |
+| [PlayerViewpoint](../systems/PlayerViewpoint.md) | system | Host | **W** | find, emplace, get | position, yaw, pitch |
 | [SandboxWatch](../systems/SandboxWatch.md) | system | Host | **W** | get | Position, yaw, pitch. |
 | [SphereView](../systems/SphereView.md) | system | Host | **RW** | get, find | Written when following; read to hide the dots from inside. |
 | [Terrain](../systems/Terrain.md) | system | Host | **R** | find | `position`: meshing priority |
@@ -96,6 +96,7 @@ Emplaced by `PlayerControl` preinit (or a player body); written by PlayerControl
 ### [BoxThrower](../systems/BoxThrower.md)
 
 - Creates a dynamic box entity with a Jolt body per click.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [CameraWalk](../systems/CameraWalk.md)
 
@@ -119,6 +120,7 @@ Emplaced by `PlayerControl` preinit (or a player body); written by PlayerControl
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [DesktopRoller](../systems/DesktopRoller.md)
 
@@ -184,18 +186,23 @@ _None._
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ### [pass:vegetation](../systems/pass_vegetation.md)
 
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:ClassicRender](../systems/renderer_ClassicRender.md)
 
 - Acquires and presents swapchain images
 - GPU timestamp queries and logs of pass times (gpu_times)
 - Host readback buffer for captures
+- Records the desktop command buffer every frame (scene passes, sun rays and composite with ray tracing, overlays); GPU zone `Desktop`
+- Logs a warning when gpu_times is asked and the graphics queue has no timestamps
 
 ### [renderer:Lights](../systems/renderer_Lights.md)
 
@@ -206,12 +213,14 @@ _None._
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ## Other code that touches it
 

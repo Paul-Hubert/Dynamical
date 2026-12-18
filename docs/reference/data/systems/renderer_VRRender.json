@@ -58,7 +58,9 @@
   "side_effects": [
     "OpenXR session begin/end, xrWaitFrame (blocks to the headset's pace), xrEndFrame",
     "Logs session events",
-    "Profiler frame `Headset`"
+    "Profiler frame `Headset`",
+    "Acquires, waits and releases the per-eye OpenXR swapchain images",
+    "Records the headset command buffer (per eye) every rendered frame"
   ],
   "tests": [],
   "docs": [

@@ -40,7 +40,9 @@
       "ops": [
         "view",
         "get",
-        "emplace"
+        "emplace",
+        "create_entity",
+        "destroy_entity"
       ],
       "notes": "writes observation, `Others` sensor, reward, done, truncated, stats, requested"
     }

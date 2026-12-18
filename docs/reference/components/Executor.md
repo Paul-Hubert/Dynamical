@@ -26,13 +26,14 @@ Created by `Game` before the scene's systems are built (`src/view/game.cpp:38`),
 
 | | Systems |
 |---|---|
-| **R** read | [AnimalAnimation](../systems/AnimalAnimation.md), [ChunkGenerator](../systems/ChunkGenerator.md), [TerrainColliders](../systems/TerrainColliders.md), [pass:animals](../systems/pass_animals.md), [pass:terrain](../systems/pass_terrain.md), [pass:vegetation](../systems/pass_vegetation.md), [renderer:Renderer](../systems/renderer_Renderer.md) |
+| **R** read | [AnimalAnimation](../systems/AnimalAnimation.md), [ChunkGenerator](../systems/ChunkGenerator.md), [TerrainColliders](../systems/TerrainColliders.md), [WorldTerrain](../systems/WorldTerrain.md), [pass:animals](../systems/pass_animals.md), [pass:terrain](../systems/pass_terrain.md), [pass:vegetation](../systems/pass_vegetation.md), [renderer:Renderer](../systems/renderer_Renderer.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [AnimalAnimation](../systems/AnimalAnimation.md) | system | Host | **R** | find | when present and more than 32 animals, poses are evaluated as a taskflow in batches of 16 |
 | [ChunkGenerator](../systems/ChunkGenerator.md) | system | Host | **R** | get | runs the generation tasks (`silent_async`) |
 | [TerrainColliders](../systems/TerrainColliders.md) | system | Host | **R** | find | parallel build of required cells, background prefetch |
+| [WorldTerrain](../systems/WorldTerrain.md) | system | World | **R** | find | `tf::Executor` looked up by `TerrainColliders::update`; worlds have none, so cells are meshed inline and nothing is prefetched |
 | [pass:animals](../systems/pass_animals.md) | pass |  | **R** | get | loading jobs |
 | [pass:terrain](../systems/pass_terrain.md) | pass |  | **R** | find | constructor: decodes the ground textures on its workers |
 | [pass:vegetation](../systems/pass_vegetation.md) | pass |  | **R** | get | silent_async loading jobs |
@@ -60,25 +61,38 @@ Created by `Game` before the scene's systems are built (`src/view/game.cpp:38`),
 - Logs a warning when a mesh shape fails
 - Tracy zone `Build collider cell`
 
+### [WorldTerrain](../systems/WorldTerrain.md)
+
+- Adds and removes static Jolt `MeshShape` bodies in the world
+- Reads `./resources/mclookup.bin`
+- CPU marching cubes and FastNoise2 sampling inline on the world's thread
+
 ### [pass:animals](../systems/pass_animals.md)
 
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ### [pass:terrain](../systems/pass_terrain.md)
 
+- Reads resources/textures/grass.png and rock.jpg (legacy array, binding 0)
 - Reads resources/ground/ground.json and its textures (via libraryResourceFile)
 - Reads or writes ./resources/ground_relief_<mud|stones|sand>.bin (bakes the relief when stale, CPU heavy, logs the time)
 - Taskflow jobs (texture decode) during construction
 - GPU uploads of textures through Transfer
 - Logs a warning when the ground textures are missing or a relief file cannot be written
+- Descriptor writes of the material set (bindings 0-4) at construction
+- Tracy zone `Decode ground texture` per decoded image
+- Records one `drawIndirect` per ready chunk into each target's command buffer
 
 ### [pass:vegetation](../systems/pass_vegetation.md)
 
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:Renderer](../systems/renderer_Renderer.md)
 

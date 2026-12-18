@@ -6,7 +6,9 @@ class: "TorchSys"
 scope: "Host"
 ---
 # Torch
+
 A point light of the scene: one Transform + PointLight entity, optionally carried in front of the desktop camera.
+
 | | |
 |---|---|
 | Kind | system |
@@ -88,5 +90,5 @@ Host pre tick, after the system that moves the camera (`CameraWalk` in `forest_t
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
+- [docs/lighting.md](../../lighting.md)
 

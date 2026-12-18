@@ -6,14 +6,16 @@ class: "GrabSys"
 scope: "Host"
 ---
 # Grab
+
 Unity's Grabber and Thrower: while a hand's grip is held, locks it with a Jolt FixedConstraint to what it touches (a body or the world), and on release throws a body with the player's and controller's velocity.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `GrabSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:118`](../../../src/logic/player/player_systems.h#L118), [`src/logic/player/grab.cpp:65`](../../../src/logic/player/grab.cpp#L65) |
+| Sources | [`src/logic/player/player_systems.h:118`](../../../src/logic/player/player_systems.h#L118), [`src/logic/player/grab.cpp:65`](../../../src/logic/player/grab.cpp#L65), [`src/logic/player/grab.cpp:71`](../../../src/logic/player/grab.cpp#L71), [`src/logic/player/grab.cpp:102`](../../../src/logic/player/grab.cpp#L102), [`src/logic/player/grab.cpp:171`](../../../src/logic/player/grab.cpp#L171), [`src/logic/player/grab.cpp:215`](../../../src/logic/player/grab.cpp#L215), [`src/logic/player/grab.cpp:234`](../../../src/logic/player/grab.cpp#L234) |
 
 ## Functionality
 
@@ -69,9 +71,9 @@ Step order: after `VRHands` (grip, teleports of this step), before `BodyDrives`.
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase shape queries and constraints are used through it |
+| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
 
 ## Side effects
 
@@ -92,5 +94,5 @@ Step order: after `VRHands` (grip, teleports of this step), before `BodyDrives`.
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

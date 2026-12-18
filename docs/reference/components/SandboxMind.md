@@ -39,9 +39,9 @@ Created with the animal by `spawnSandboxAnimal`; destroyed by `Sandbox` at the w
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, emplace, destroy_entity | mind entity created with the animal, destroyed at its death |
+| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, create_entity, emplace, destroy_entity | mind entity created with the animal, destroyed at its death |
 | [SandboxHeuristic](../systems/SandboxHeuristic.md) | system | World | **R** | view | the mind's animal |
-| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | get | fresh, phase |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | get, create_entity, emplace, destroy_entity | fresh, phase; mind entities replaced on a RESET |
 
 ## Side effects of those systems
 

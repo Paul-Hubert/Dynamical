@@ -88,12 +88,14 @@ Added by `ChunkManager`; the entity is destroyed by `Terrain` when it has no `Ch
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ## Other code that touches it
 

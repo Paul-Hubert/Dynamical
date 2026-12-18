@@ -49,11 +49,11 @@
     },
     {
       "name": "Ground",
-      "access": "readwrite",
+      "access": "read",
       "ops": [
         "view"
       ],
-      "notes": "via `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): every created flat ground box is tilted for the episode's slope (Jolt body moved)"
+      "notes": "through `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): `created()`, `body`, `top_y`, `size` of every flat ground box; the box's Jolt body (not the component) is tilted and lowered for the episode's slope"
     },
     {
       "name": "Transform",

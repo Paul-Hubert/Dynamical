@@ -38,13 +38,13 @@ Created on demand (`fixedSteps(reg)`, `src/physics/physics_sys.cpp:71`) by playe
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [BodyDrives](../systems/BodyDrives.md) | system | Host | **RW** | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [Grab](../systems/Grab.md) | system | Host | **RW** | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [Hold](../systems/Hold.md) | system | Host | **RW** | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [BodyDrives](../systems/BodyDrives.md) | system | Host | **RW** | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [Grab](../systems/Grab.md) | system | Host | **RW** | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [Hold](../systems/Hold.md) | system | Host | **RW** | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
 | [Physics](../systems/Physics.md) | system | Host | **R** | find | hooks run around each step (the hooks themselves write components) |
-| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [RiderSeat](../systems/RiderSeat.md) | system | Host | **RW** | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [VRHands](../systems/VRHands.md) | system | Host | **RW** | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [RiderSeat](../systems/RiderSeat.md) | system | Host | **RW** | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [VRHands](../systems/VRHands.md) | system | Host | **RW** | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
 
 ## Side effects of those systems
 

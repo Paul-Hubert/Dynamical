@@ -50,16 +50,20 @@ Emplaced by pass:vegetation's constructor when RayMeshes exists; mesh/min/max wr
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:PlantVolumes](../systems/renderer_PlantVolumes.md)
 
 - Compute dispatches and blits in the frame's compute command buffer
 - GPU image allocations per species
 - Logs each baked volume
+- Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)
+- Descriptor set allocation and storage image writes per volume
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 

@@ -6,7 +6,9 @@ class: "WorldStepperSys"
 scope: "Host"
 ---
 # WorldStepper
+
 Steps the scene's simulation worlds (`Worlds`) in real time from the frame clock, at most 8 fixed ticks a frame, with pause and single-step from a `Worlds` panel; publishes the interpolation factor in `WorldStepperState`.
+
 | | |
 |---|---|
 | Kind | system |
@@ -95,6 +97,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/scenes.md](../../../docs/physical-agents/scenes.md)
-- [docs/physical-agents/simulation.md](../../../docs/physical-agents/simulation.md)
+- [docs/physical-agents/scenes.md](../../physical-agents/scenes.md)
+- [docs/physical-agents/simulation.md](../../physical-agents/simulation.md)
 

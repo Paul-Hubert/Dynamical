@@ -6,7 +6,9 @@ class: "ModelPass"
 scope: ""
 ---
 # pass:model
+
 Draws every Transform + ModelRenderable entity with the glTF mesh (ModelC) of the entity it points to; gives each new model its material sets and, with ray tracing, a RayMesh.
+
 | | |
 |---|---|
 | Kind | pass |
@@ -49,7 +51,7 @@ Destroys pipelines, image views, sampler, layouts, pool.
 ## Expected behaviour
 
 - A model loaded during a frame's systems is drawn from that frame on (its sets are made in update before recording).
-- Each ModelC gets exactly one RayMesh with ray tracing (ray_mesh >= 0 afterwards).
+- Each ModelC with vertex and index buffers gets exactly one RayMesh with ray tracing (ray_mesh >= 0 afterwards).
 - An instance whose target entity has no ModelC is silently skipped.
 - RenderSettings::models false draws nothing.
 
@@ -76,6 +78,8 @@ After the scene passes it is listed after (usually last before ui). Its RayMeshe
 
 - Vulkan descriptor set allocation and image views on the main thread
 - One white texture upload at construction
+- Descriptor set writes (one combined image sampler per material)
+- Records one indexed draw per model part per instance into each target's command buffer
 
 ## Tests
 

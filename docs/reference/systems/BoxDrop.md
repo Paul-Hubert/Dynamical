@@ -6,7 +6,9 @@ class: "BoxDropSys"
 scope: "World"
 ---
 # BoxDrop
+
 World init system of the test scenes: drops a grid of random boxes (and optionally capsules) above the ground with the world RNG.
+
 | | |
 |---|---|
 | Kind | system |
@@ -84,5 +86,5 @@ World fixed lane, listed before `RigidBody` and `PhysicsStep` in `common/box_wor
 
 ## See also
 
-- [docs/physical-agents/scenes.md](../../../docs/physical-agents/scenes.md)
+- [docs/physical-agents/scenes.md](../../physical-agents/scenes.md)
 

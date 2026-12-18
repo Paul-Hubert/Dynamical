@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "148f5df",
-  "date": "2026-11-12",
+  "commit": "0cb5356",
+  "date": "2026-12-18",
   "note": "Last source commit (src/, resources/scenes/) the data was checked against. To update: git diff <commit>..HEAD -- src resources/scenes, revise the JSON of the systems, components and folders touched, set this commit, run tools/gen_reference.py"
  },
  "systems": {
@@ -56,11 +56,11 @@
     },
     {
      "name": "Ground",
-     "access": "readwrite",
+     "access": "read",
      "ops": [
       "view"
      ],
-     "notes": "via `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): every created flat ground box is tilted for the episode's slope (Jolt body moved)"
+     "notes": "through `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): `created()`, `body`, `top_y`, `size` of every flat ground box; the box's Jolt body (not the component) is tilted and lowered for the episode's slope"
     },
     {
      "name": "Transform",
@@ -340,7 +340,8 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity"
      ],
      "notes": "Host: skin entities and chequer tiles created and placed every frame."
     },
@@ -430,11 +431,11 @@
     },
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ],
-     "notes": "Box primitive for the chequer."
+     "notes": "Box primitive for the chequer; `load` adds the model to its cache (and creates its model entity) on first use."
     }
    ],
    "side_effects": [
@@ -572,9 +573,9 @@
    "class": "AnimalBotSteerSys",
    "sources": [
     "src/logic/animals/steer.h:74",
-    "src/logic/animals/steer.cpp:252",
-    "src/logic/animals/steer.cpp:262",
-    "src/logic/animals/steer.cpp:341"
+    "src/logic/animals/steer.cpp:149",
+    "src/logic/animals/steer.cpp:159",
+    "src/logic/animals/steer.cpp:238"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -587,7 +588,7 @@
     }
    ],
    "summary": "Host side of a physical animal: makes one `AnimalBotProxy` entity per world with an `AnimalBot` (Transform + AnimalPose of the ragdoll), and turns the proxy's `AnimalSteer` into the bot's `WalkCommand` within its trained ranges.",
-   "functionality": "`tick` (src/logic/animals/steer.cpp:262) does nothing without the `Worlds` context variable. For every world whose registry has a built, dynamic `AnimalBot`: the slowest trained speed (`ranges.speed[0] x walk_speed`) and fastest (`run_speed[1] x run_speed` when the ranges and the body run, else `speed[1] x walk_speed`).\n\nThe first time (or when the entity was destroyed) it creates a host entity with `Transform` and `AnimalBotProxy` (world index, species index in the library via `animalLibrary(reg)` which loads the library on first use, walk and top speed), and, when the library has the species, its skeleton (`animalBodyBind`) and an `AnimalPose`.\n\nEvery tick the proxy's `Transform` is the animal's model space where its trunk stands: upright, rotated about Y by the trunk's heading (relative to its spawn rotation), positioned so that the trunk's spawn position lands on the trunk. With a skeleton, `skeletonFromSegments` gives the joints from the segment poses, expressed in that model space into `AnimalPose::world` (for whatever rides on a joint: the saddle of `Mountables`).\n\nThe command: if the proxy has an `AnimalSteer`, or `free` is `stand`, the speed is the steer's (0 without one) clamped to the fastest, raised to the slowest when over 0.05 m/s (no order between standing and the slowest walk was trained), else 0; with a steer and a speed the turn is `1.5 x heading error / speed`, clamped to the tightest trained turn (`radius[0]` or `run_radius[0]` lengths when the speed is a run, at least 0.5); it writes `wanted_speed`, `wanted_turn` and `until = +inf` (the task's draws stop; `AnimalTask` keeps easing speed and turn and integrating the heading). With `wander` and no steer, a command held at `until = inf` is released (`until = time`) so the task draws again.\n\n`finish` destroys the proxies.\n\nScene: `player_deer` (after `WorldStepper`, with `AnimalAgentView` drawing the skin and `Mountables` / `Mounting` / `MountSteering` making the rider).",
+   "functionality": "`tick` (src/logic/animals/steer.cpp:159) does nothing without the `Worlds` context variable. For every world whose registry has a built, dynamic `AnimalBot`: the slowest trained speed (`ranges.speed[0] x walk_speed`) and fastest (`run_speed[1] x run_speed` when the ranges and the body run, else `speed[1] x walk_speed`).\n\nThe first time (or when the entity was destroyed) it creates a host entity with `Transform` and `AnimalBotProxy` (world index, species index in the library via `animalLibrary(reg)` which loads the library on first use, walk and top speed), and, when the library has the species, its skeleton (`animalBodyBind`) and an `AnimalPose`.\n\nEvery tick the proxy's `Transform` is the animal's model space where its trunk stands: upright, rotated about Y by the trunk's heading (relative to its spawn rotation), positioned so that the trunk's spawn position lands on the trunk. With a skeleton, `skeletonFromSegments` gives the joints from the segment poses, expressed in that model space into `AnimalPose::world` (for whatever rides on a joint: the saddle of `Mountables`).\n\nThe command: if the proxy has an `AnimalSteer`, or `free` is `stand`, the speed is the steer's (0 without one) clamped to the fastest, raised to the slowest when over 0.05 m/s (no order between standing and the slowest walk was trained), else 0; with a steer and a speed the turn is `1.5 x heading error / speed`, clamped to the tightest trained turn (`radius[0]` or `run_radius[0]` lengths when the speed is a run, at least 0.5); it writes `wanted_speed`, `wanted_turn` and `until = +inf` (the task's draws stop; `AnimalTask` keeps easing speed and turn and integrating the heading). With `wander` and no steer, a command held at `until = inf` is released (`until = time`) so the task draws again.\n\n`finish` (src/logic/animals/steer.cpp:238) destroys the proxies (with their `Transform`, `AnimalPose` and any `AnimalSteer` a rider left on them).\n\nScene: `player_deer` (after `WorldStepper`, with `AnimalAgentView` drawing the skin and `Mountables` / `Mounting` / `MountSteering` making the rider).",
    "lifecycle": {
     "preinit": "Creates the storages of AnimalSteer, AnimalBotProxy, Transform.",
     "tick": "Proxy per world, its transform and pose, command from its steer.",
@@ -614,7 +615,8 @@
      "access": "write",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "destroy_entity"
      ],
      "notes": "the animal's model space"
     },
@@ -623,7 +625,8 @@
      "access": "write",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "destroy_entity"
      ],
      "notes": "`world`: the joints from the ragdoll's segments"
     },
@@ -657,10 +660,10 @@
      "name": "AnimalLibrary",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`animalLibrary(reg)`: loaded on first use; species index and species"
+     "notes": "`animalLibrary(reg)` (find, else emplace and load): `find(species id)` for the index, `species(index)` loads and caches the species"
     }
    ],
    "side_effects": [
@@ -795,7 +798,8 @@
      "name": "AgentIO",
      "access": "read",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "`action`"
     }
@@ -878,7 +882,7 @@
      "name": "AgentIO",
      "access": "write",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`done`, `truncated`"
@@ -1028,8 +1032,8 @@
      "name": "AgentIO",
      "access": "readwrite",
      "ops": [
-      "emplace",
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "emplaced in preinit; `configure`, `sensor_name`, `sensors` (`nogail_order`), action/reward/done/stats cleared by the reset"
     },
@@ -1069,7 +1073,7 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`physicsWorld(reg)`: bodies and constraints added, teleported to the standing pose"
@@ -1353,7 +1357,8 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "kinematic bodies moved / teleported"
     }
@@ -1464,6 +1469,7 @@
      "name": "Transform",
      "access": "write",
      "ops": [
+      "create_entity",
       "emplace"
      ],
      "notes": "position on the ground and yaw at init"
@@ -1581,7 +1587,7 @@
      "name": "AgentIO",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "writes `observation`, `sensors[0].data`, `recordable`; reads `sensors`"
@@ -1674,7 +1680,7 @@
      "name": "AgentIO",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`reset_requested` read and cleared; `reward`, `stats` written; reset clears action/done/truncated"
@@ -1707,7 +1713,8 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "through `resetAnimalBot` → `standAnimalBot`: bodies teleported, constraint warm starts reset"
     },
@@ -1809,7 +1816,8 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "`AddForce` on segment bodies"
     }
@@ -1905,7 +1913,8 @@
      "name": "PhysicsWorld",
      "access": "read",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "body positions, rotations and velocities"
     }
@@ -2227,7 +2236,7 @@
     }
    ],
    "summary": "Puts a row of library animals on the ground, each walking its own path (circle, figure of eight, weave, straight), to look at the procedural walk; optionally orbits the camera round one.",
-   "functionality": "The test bench of the procedural walk (scene `animals_gait`, docs/animals.md).\n\n**init** (src/logic/animals/gait_scene.cpp:115). Each id is looked up in the `AnimalLibrary` (missing or walkless ones are skipped with a warning); its clip is the species' run, trot or walk role clip per `gait`, the walk when the asked one is missing. Each animal gets a circle of `radius x max(length, 0.3)` metres. Without an `origin` the row is centred on `levelGround()` (src/logic/animals/animal_lineup.cpp:35: the most level 41x41 candidate on a 20 m grid within 400 m of the world origin, by the heightfield part of the terrain). With `camera` the `Camera` is placed behind the row (3.5 m over the ground, pitch -0.3). Then one entity per animal: `Transform` at the right side of its circle (or at the centre for a straight path), `Animal` (species, clip), `AnimalWalker` (path, radius, speed = `speed x clip.speed`), and either an `AnimalGait` with the `style` or, without `procedural`, `animal.rate = speed`. Each is logged.\n\n**tick** (src/logic/animals/gait_scene.cpp:190). For every `Transform` + `Animal` + `AnimalWalker`, `stepWalker` (src/logic/animals/gait_scene.cpp:52) moves it: the yaw turns by `walkerCurvature` (1/r on a circle, +/-1/r alternating every loop on an eight, `sin(travelled / 1.5r)/r` on a weave, `turn` for `Free`) times the distance walked, the position advances along the heading, the height is the mean of the ground under the animal and 0.3 lengths ahead and behind, the pitch follows the slope between them (eased at 8/s, at most 0.6 rad), and the `Transform` is set (lifted by the species' sole when its feet are near y = 0). dt is clamped to 0.1 s. With `follow >= 0` the camera orbits that walker at `orbit` degrees per second, 1.9 sizes + 0.8 m away, looking at 45 % of its height.\n\nThe ground is the context's `GroundField`, else a `TerrainField` over the `TerrainGenerator`, else a level plane. `stepWalker` and `AnimalWalker` are reused by `SteeredWalk` (Free path), `GaitWalk` and the demonstrations.",
+   "functionality": "The test bench of the procedural walk (scene `animals_gait`, docs/animals.md).\n\n**init** (src/logic/animals/gait_scene.cpp:115). Each id is looked up in the `AnimalLibrary` (missing or walkless ones are skipped with a warning); its clip is the species' run, trot or walk role clip per `gait`, the walk when the asked one is missing. Each animal gets a circle of `radius x max(length, 0.3)` metres. Without an `origin` the row is centred on `levelGround()` (src/logic/animals/animal_lineup.cpp:35: the most level 41x41 candidate on a 20 m grid within 400 m of the world origin, by the heightfield part of the terrain). With `camera` the `Camera` is placed `widest radius + 9` m from the origin toward +Z (the walkers start heading away from it), 3.5 m over the ground, yaw 0, pitch -0.3. Then one entity per animal: `Transform` at the right side of its circle (or at the centre for a straight path), `Animal` (species, clip), `AnimalWalker` (path, radius, speed = `speed x clip.speed`), and either an `AnimalGait` with the `style` or, without `procedural`, `animal.rate = speed`. Each is logged.\n\n**tick** (src/logic/animals/gait_scene.cpp:190). For every `Transform` + `Animal` + `AnimalWalker`, `stepWalker` (src/logic/animals/gait_scene.cpp:52) moves it: the yaw turns by `walkerCurvature` (1/r on a circle, +/-1/r alternating every loop on an eight, `sin(travelled / 1.5r)/r` on a weave, `turn` for `Free`) times the distance walked, the position advances along the heading, the height is the mean of the ground under the animal and 0.3 lengths ahead and behind, the pitch follows the slope between them (eased at 8/s, at most 0.6 rad), and the `Transform` is set (lifted by the species' sole when its feet are near y = 0). dt is clamped to 0.1 s. With `follow >= 0` the camera orbits that walker at `orbit` degrees per second, 1.9 sizes + 0.8 m away, looking at 45 % of its height.\n\nThe ground is the context's `GroundField`, else a `TerrainField` over the `TerrainGenerator`, else a level plane. `stepWalker` and `AnimalWalker` are reused by `SteeredWalk` (Free path), `GaitWalk` and the demonstrations.",
    "lifecycle": {
     "preinit": "Creates the `Animal`, `AnimalPose`, `AnimalGait`, `AnimalWalker`, `Transform` storages (src/logic/animals/gait_scene.cpp:107).",
     "init": "Resolves the species and clips, picks the ground and the origin, moves the camera, creates the walker entities (src/logic/animals/gait_scene.cpp:115).",
@@ -2244,6 +2253,7 @@
      "name": "Transform",
      "access": "readwrite",
      "ops": [
+      "create_entity",
       "emplace",
       "view",
       "get"
@@ -2296,7 +2306,7 @@
     },
     {
      "name": "Camera",
-     "access": "readwrite",
+     "access": "write",
      "ops": [
       "find"
      ],
@@ -2342,7 +2352,11 @@
    "class": "BodyDrivesSys",
    "sources": [
     "src/logic/player/player_systems.h:168",
-    "src/logic/player/body_drive.cpp:90"
+    "src/logic/player/body_drive.cpp:90",
+    "src/logic/player/body_drive.cpp:111",
+    "src/logic/player/body_drive.cpp:122",
+    "src/logic/player/body_drive.cpp:212",
+    "src/logic/player/body_drive.cpp:15"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -2389,16 +2403,16 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface (positions, rotations, activation) and constraints are used through it"
     },
     {
      "name": "FixedSteps",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -2721,6 +2735,15 @@
       "emplace"
      ],
      "notes": "Dynamic box bodies through `spawnBox`."
+    },
+    {
+     "name": "ModelC",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace"
+     ],
+     "notes": "Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded)."
     }
    ],
    "context": [
@@ -2734,15 +2757,16 @@
     },
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ],
-     "notes": "Loads the box model (through `spawnBox`)."
+     "notes": "Loads the box model (through `spawnBox`); `load` adds the model to its cache on first use."
     }
    ],
    "side_effects": [
-    "Creates 12 entities with dynamic Jolt bodies."
+    "Creates 12 entities with dynamic Jolt bodies.",
+    "Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing)."
    ],
    "tests": [
     "`T2.4` base system list (`tests/unit/base_scene.cpp`); `tests/capture/base.capture.json`"
@@ -2798,6 +2822,15 @@
       "emplace"
      ],
      "notes": "Dynamic body with `initial_velocity`, through `spawnBox`."
+    },
+    {
+     "name": "ModelC",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace"
+     ],
+     "notes": "Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded)."
     }
    ],
    "context": [
@@ -2819,15 +2852,16 @@
     },
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ],
-     "notes": "Box model, through `spawnBox`."
+     "notes": "Box model, through `spawnBox`; `load` adds the model to its cache on first use."
     }
    ],
    "side_effects": [
-    "Creates a dynamic box entity with a Jolt body per click."
+    "Creates a dynamic box entity with a Jolt body per click.",
+    "Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing)."
    ],
    "tests": [
     "`T2.4` base system list (`tests/unit/base_scene.cpp`); `tests/capture/base_interactive.capture.json` (scripted click)"
@@ -2933,7 +2967,7 @@
     }
    ],
    "summary": "Walks the desktop camera at eye height along a chosen line through forests (and past soil patches and herds), routed around trunks and low branches, once the land, plants, animals and lighting are loaded; publishes progress in `CameraWalk`.",
-   "functionality": "Drives the videos and the reference profile of the forests (`forest_walk`, `forest_torch`, `tautavel_walk`, `tautavel_walk_torch`; `tools/forest_video.py`, `tools/profile_run.py`).\n\n**preinit** emplaces the `CameraWalk` context variable (`camera_walk.cpp:68`).\n\n**init** (`camera_walk.cpp:321`): builds a `TerrainField` ground (the generator's densities meshed with `MarchingCubes`, the same surface the renderer draws) when a `std::shared_ptr<TerrainGenerator>` exists. With `soil` > 0 and `RenderSettings::soil` on (or no `RenderSettings`), builds a `SoilField` from `RenderSettings::soil_params`. If no line was given (`start` + `heading`), `plan()` picks one; if still none, the line starts at the camera and follows its yaw. The eye starts `eye_height` above the ground at the start; `CameraWalk::start/heading/distance` are written and the camera placed.\n\n**plan** (`camera_walk.cpp:124`, needs `ForestField` and `TerrainGenerator`): samples forest cover and stand on the `ForestField` lattice and the heightfield slope over a square of `search + distance`; tries lines from a 48 m grid within `search` of the origin in 16 headings. A line must be open (mean cover <= 0.15) over its first and last `lead` metres (`lead` param, else min(45, 0.18 * distance), capped at 0.4 * distance) and forest (mean cover >= 0.8) in between; its score favours dense forest, open ends, varied stands, closeness to the origin and gentle slopes, plus `soil * soilOn(...)` (the share of mud/stones/sand its open ends cross). The best 30 (60 with `herds`) get `herdsBy(...)` (herds whose home cell, from `HerdSys::describe`, lies 8..`herds` m to the side and inside the line) and a check on the real meshed ground (`GroundField::top` every 4 m, 3 m to each side: mean and worst slope); the best is logged.\n\n**tick** (`camera_walk.cpp:543`): waits (re-placing the camera) until more than 4 frames have passed, `terrainReady`, `vegetationReady`, `animalsReady` (when `herds` > 0) and `lightingReady` (`view/capture.cpp`), and, with a forest, no `ChunkVolume` without `ChunkForest` (excluding `ChunkDestroying`). Then `route()` runs once, `CameraWalk::started` is set and the profiler message `CameraWalk : started` is posted.\n\n**route** (`camera_walk.cpp:392`): a 0.5 m grid over a corridor 72 m wide along the line. Each `Plant` (with `Transform`) of the `VegetationLibrary` taller than 1.2 m near the corridor stamps a cost: a wall (2000) inside its trunk radius (0.03 * height + 0.45), 30..60 inside its branches at eye height (per 15 deg sector, measured once per species from the vertices of its most detailed LOD, `reach()`, which loads the species' geometry from disk; a size-based guess when that fails), a falling cost within 1.2 m beyond. Steep ground adds cost (from 12 deg, +40 above 34 deg). Dijkstra from the start to the far end (8-neighbour, a small pull back to the line), then 60 smoothing passes.\n\nEach walking frame (dt capped at 0.1 s, `DY_FRAME_NAMED(\"Walk\")`): steers toward the path point 4 m ahead with a critically damped turn (settle 0.3 s, rate <= 70 deg/s), moves at `speed`, follows the ground height with a 0.3 s lag (`GroundField::below` near the eye, else `top`, else `TerrainGenerator::surfaceHeight`), smooths the climb for the pitch. With `soil` or `herds`, `look()` turns the camera toward the nearest herd within `herds` m and within 115 deg of the heading (from `HerdStats::list`, logging the herd once) and/or down toward bare soil 4 m ahead, critically damped. `place()` writes the camera: yaw = direction + side-to-side sway (`sway` deg, 13 s period) or the look yaw; pitch from the climb, a 9 s bob, or the look pitch. When progress reaches `distance` or the path end, `finished` is set, `CameraWalk : finished` is posted and, with `exit`, `Input::EXIT` is set (the process ends).",
+   "functionality": "Drives the videos and the reference profile of the forests (`forest_walk`, `forest_torch`, `tautavel_walk`, `tautavel_walk_torch`; `tools/forest_video.py`, `tools/profile_run.py`).\n\n**preinit** emplaces the `CameraWalk` context variable (`camera_walk.cpp:68`).\n\n**init** (`camera_walk.cpp:321`): builds a `TerrainField` ground (the generator's densities meshed with `MarchingCubes`, the same surface the renderer draws) when a `std::shared_ptr<TerrainGenerator>` exists. With `soil` > 0 and `RenderSettings::soil` on (or no `RenderSettings`), builds a `SoilField` from `RenderSettings::soil_params`. If no line was given (`start` + `heading`), `plan()` picks one; if still none, the line starts at the camera and follows its yaw. The eye starts `eye_height` above the ground at the start; `CameraWalk::start/heading/distance` are written and the camera placed.\n\n**plan** (`camera_walk.cpp:124`, needs `ForestField` and `TerrainGenerator`): samples forest cover and stand on the `ForestField` lattice and the heightfield slope over a square of `search + distance`; tries lines from a 48 m grid within `search` of the origin in 16 headings. A line must be open (mean cover <= 0.15) over its first and last `lead` metres (`lead` param, else min(45, 0.18 * distance), capped at 0.4 * distance) and forest (mean cover >= 0.8) in between; its score favours dense forest, open ends, varied stands, closeness to the origin and gentle slopes, plus `soil * soilOn(...)` (the share of mud/stones/sand its open ends cross). The best 30 (60 with `herds`) get `herdsBy(...)` (herds whose home cell, from `HerdSys::describe`, lies 8..`herds` m to the side and inside the line) and a check on the real meshed ground (`GroundField::top` every 4 m, 3 m to each side: mean and worst slope); the best is logged.\n\n**tick** (`camera_walk.cpp:543`): waits (re-placing the camera) until more than 4 frames have passed, `terrainReady`, `vegetationReady`, `animalsReady` (when `herds` > 0) and `lightingReady` (`view/capture.cpp`), and, with a forest, no `ChunkVolume` without `ChunkForest` (excluding `ChunkDestroying`). Then `route()` runs once, `CameraWalk::started` is set and the profiler message `CameraWalk : started` is posted.\n\n**route** (`camera_walk.cpp:392`): a 0.5 m grid over a corridor 72 m wide along the line. Each `Plant` (with `Transform`) of the `VegetationLibrary` taller than 1.2 m near the corridor stamps a cost: a wall (2000) inside its trunk radius (0.03 * height + 0.45), 30..60 inside its branches at eye height (per 15 deg sector, measured once per species from the vertices of its most detailed LOD, `reach()`, which loads the species' geometry from disk; a size-based guess when that fails), a falling cost within 1.2 m beyond. Steep ground adds cost (from 12 deg, +40 above 34 deg). Dijkstra from the start to the far end (8-neighbour, a small pull back to the line), then 60 smoothing passes.\n\nNothing moves (the camera is only re-placed) before the start, after the end, on a frame with dt <= 0, or, with `herds`, while animal species are still loading mid-walk (`animalsReady`), as a capture waits for them. Each walking frame (dt capped at 0.1 s, `DY_FRAME_NAMED(\"Walk\")`): steers toward the path point 4 m ahead with a critically damped turn (settle 0.3 s, rate <= 70 deg/s), moves at `speed`, follows the ground height with a 0.3 s lag (`GroundField::below` near the eye, else `top`, else `TerrainGenerator::surfaceHeight`), smooths the climb for the pitch. With `soil` or `herds`, `look()` turns the camera toward the nearest herd within `herds` m and within 115 deg of the heading (from `HerdStats::list`, logging the herd once) and/or down toward bare soil 4 m ahead, critically damped. `place()` writes the camera: yaw = direction + side-to-side sway (`sway` deg, 13 s period) or the look yaw; pitch from the climb, a 9 s bob, or the look pitch. When progress reaches `distance` or the path end, `finished` is set, `CameraWalk : finished` is posted and, with `exit`, `Input::EXIT` is set (the process ends).",
    "lifecycle": {
     "preinit": "Emplaces `CameraWalk`.",
     "init": "Ground/soil fields, picks the line (plan), places the camera.",
@@ -2943,7 +2977,8 @@
     "The camera does not move along the line until terrain, vegetation, (animals,) lighting and forest planting are done; frame n of two runs of the same walk is the same view.",
     "`CameraWalk::progress` is the distance along the line from `start` in `heading`; `finished` once it reaches `distance` or the path ends.",
     "With `exit` the process exits at the end of the walk.",
-    "Profiler messages `CameraWalk : started` / `CameraWalk : finished` bracket the walk (docs/profiling.md)."
+    "Profiler messages `CameraWalk : started` / `CameraWalk : finished` bracket the walk (docs/profiling.md).",
+    "With `herds` > 0 the walk pauses wherever it is while animal species load (herds stream in along the way)."
    ],
    "ordering": "After `PlayerControl` (which it overrides) and, with `herds`, after `Herds` (it reads `HerdSys*` and `HerdStats`). After `Forest`/terrain systems in the scene lists of `forest_walk`, `forest_torch`, `tautavel_walk`, `tautavel_walk_torch`.",
    "components": [
@@ -3362,7 +3397,7 @@
    "needs_renderer": false,
    "params": [],
    "summary": "Streams marching cubes chunk entities in and out around the desktop camera and the VR rig.",
-   "functionality": "The chunk streamer of the marching cubes world. A chunk is a cube of `chunk::length` = 256 world units (64 marching cubes of 4 units, `src/logic/terrain/chunk.h:16`) identified by its integer chunk coordinates; each loaded chunk is one entity holding a `ChunkC` and registered in the `ChunkMap` context variable (coordinates to entity).\n\nEvery tick it gathers the *load centres* (`loadCenters`, `src/logic/systems/chunk_systems.cpp:22`): the position of the desktop `Camera` context variable when there is one, and the position of the `VRRig` when a `VRInput` says the OpenXR session is running. With no centre (no camera yet, headless) it does nothing. The view distance is `Settings::view_distance` when the `Settings` context variable exists (only in `dynamical`; set from the graphics level or `view_distance=`), else `Settings::default_view_distance` (768).\n\n**Unloading** comes first, with hysteresis: every chunk of the map whose centre is farther than `view_distance + chunk::length` from all centres gets the `ChunkDestroying` tag and is erased from `ChunkMap`. The entity is not destroyed here: `TerrainSys` (\"Terrain\") destroys it later, once no worker generates it (`ChunkGenerating` absent) and its GPU slot can be recycled.\n\n**Loading**: for each centre, every chunk coordinate in a cube of `ceil(view_distance / 256)` chunks around the centre's chunk whose centre lies within `view_distance` (a sphere) and that is not in the map yet gets a new entity with only `ChunkC(pos)`, added to the map. Everything else (densities, mesh, plants) is added by later systems reacting to the tags: `ChunkGenerator` picks up chunks without `ChunkGenerated`/`ChunkGenerating`.",
+   "functionality": "The chunk streamer of the marching cubes world. A chunk is a cube of `chunk::length` = 256 world units (64 marching cubes of 4 units, `src/logic/terrain/chunk.h:19`) identified by its integer chunk coordinates; each loaded chunk is one entity holding a `ChunkC` and registered in the `ChunkMap` context variable (coordinates to entity).\n\nEvery tick it gathers the *load centres* (`loadCenters`, `src/logic/systems/chunk_systems.cpp:22`): the position of the desktop `Camera` context variable when there is one, and the position of the `VRRig` when a `VRInput` says the OpenXR session is running. With no centre (no camera yet, headless) it does nothing. The view distance is `Settings::view_distance` when the `Settings` context variable exists (only in `dynamical`; set from the graphics level or `view_distance=`), else `Settings::default_view_distance` (768).\n\n**Unloading** comes first, with hysteresis: every chunk of the map whose centre is farther than `view_distance + chunk::length` from all centres gets the `ChunkDestroying` tag and is erased from `ChunkMap`. The entity is not destroyed here: `TerrainSys` (\"Terrain\") destroys it later, once no worker generates it (`ChunkGenerating` absent) and its GPU slot can be recycled.\n\n**Loading**: for each centre, every chunk coordinate in a cube of `ceil(view_distance / 256)` chunks around the centre's chunk whose centre lies within `view_distance` (a sphere) and that is not in the map yet gets a new entity with only `ChunkC(pos)`, added to the map. Everything else (densities, mesh, plants) is added by later systems reacting to the tags: `ChunkGenerator` picks up chunks without `ChunkGenerated`/`ChunkGenerating`.",
    "lifecycle": {
     "preinit": "Emplaces the `ChunkMap` context variable (empty).",
     "tick": "Tags chunks beyond view distance + one chunk with `ChunkDestroying` (and drops them from the map), creates `ChunkC` entities for missing chunks within view distance of each load centre."
@@ -3738,6 +3773,15 @@
       "emplace"
      ],
      "notes": "Boxes dropped through `spawnBox`."
+    },
+    {
+     "name": "ModelC",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace"
+     ],
+     "notes": "Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded)."
     }
    ],
    "context": [
@@ -3857,16 +3901,17 @@
     },
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ],
-     "notes": "Through `spawnBox` (box model)."
+     "notes": "Through `spawnBox` (box model); `load` adds the model to its cache on first use."
     }
    ],
    "side_effects": [
     "ImGui window `Dynamical`.",
-    "Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand."
+    "Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.",
+    "Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing)."
    ],
    "tests": [
     "Base system list `T2.4` (`tests/unit/base_scene.cpp`)"
@@ -5210,7 +5255,7 @@
    "needs_renderer": false,
    "params": [],
    "summary": "After BodySync: measures the kinematic bodies against the ground, the footprints, the joint limits and the IK residuals, keeping this tick's values and the worst since `settle` seconds in GaitReport.",
-   "functionality": "Runs once the feet are ready and the HumanBot is built; get-or-emplaces `GaitReport`. From the bodies' poses (`bot.state`, i.e. what Jolt has): per sole corner, the distance to the ground (penetration; contact error for corners that should be planted given the FootContact), slip of planted corners since they were planted (re-planted at each landing), sole angle against a flat print, and steps (landings). Per joint, the excess outside the IK limits and the body file's limits (worst joint). Per leg chain: IK position/rotation residuals (stance and swing apart), limit excess, the most heel relief asked; capture error from BalanceState. With hands: palm corner contact error, penetration, slip, arm IK residuals, ticks planted and holds taken, arm limit excess.\n\n`ticks` counts every call; once `state.time >= settle` (2 s) the maxima are updated, `yielded` counts ticks where a leg's limits gave way, the settle CoM/time are recorded and `mean_speed` is the CoM's horizontal displacement since then over the elapsed time. Planted marks are cleared when the ground version changed.",
+   "functionality": "Runs once the feet are ready and the HumanBot is built; get-or-emplaces `GaitReport`. From the bodies' poses (`bot.state`, i.e. what Jolt has): per sole corner, the distance to the ground (penetration; contact error for corners that should be planted given the FootContact), slip of planted corners since they were planted (re-planted at each landing), sole angle against a flat print, and steps (landings). Per joint, the excess outside the IK limits and the body file's limits (worst joint). Per leg chain: IK position/rotation residuals (stance and swing apart), limit excess, the most heel relief asked; capture error from BalanceState. With hands: palm corner contact error, penetration, slip, arm IK residuals, ticks planted and holds taken, arm limit excess.\n\nThe largest unevenness (`gap`) of a standing foot's print is kept as `max_gap`. `ticks` counts every call; once `state.time >= settle` (2 s) the maxima are updated, `yielded` counts ticks where a leg's limits gave way, the settle CoM/time are recorded and `mean_speed` is the CoM's horizontal displacement since then over the elapsed time. Planted marks are cleared when the ground version changed.",
    "lifecycle": {
     "tick": "Updates GaitReport."
    },
@@ -5977,7 +6022,9 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ],
      "notes": "Host marker entities."
     },
@@ -5986,7 +6033,9 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ],
      "notes": "Host marker entities: model and tint."
     }
@@ -6019,11 +6068,11 @@
     },
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ],
-     "notes": "Box and sphere primitives."
+     "notes": "Box and sphere primitives; `load` adds the model to its cache (and creates its model entity) on first use."
     }
    ],
    "side_effects": [
@@ -6054,7 +6103,12 @@
    "class": "GrabSys",
    "sources": [
     "src/logic/player/player_systems.h:118",
-    "src/logic/player/grab.cpp:65"
+    "src/logic/player/grab.cpp:65",
+    "src/logic/player/grab.cpp:71",
+    "src/logic/player/grab.cpp:102",
+    "src/logic/player/grab.cpp:171",
+    "src/logic/player/grab.cpp:215",
+    "src/logic/player/grab.cpp:234"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -6152,16 +6206,16 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase shape queries and constraints are used through it"
     },
     {
      "name": "FixedSteps",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -6170,7 +6224,7 @@
      "name": "PlayerCollision",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"
@@ -6608,9 +6662,11 @@
      "name": "Transform",
      "access": "readwrite",
      "ops": [
+      "create_entity",
       "emplace",
       "get",
-      "view"
+      "view",
+      "destroy_entity"
      ],
      "notes": "emplaced at spawn; written each tick for free members, read for steered ones; read with `Plant` for trunks"
     },
@@ -6619,7 +6675,8 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "destroy_entity"
      ],
      "notes": "emplaced at spawn (species, idle/walk clip, time); `play()` and `rate` while grazing and walking; `clip` read"
     },
@@ -6629,16 +6686,18 @@
      "ops": [
       "emplace",
       "get",
-      "remove"
+      "remove",
+      "destroy_entity"
      ],
      "notes": "emplaced at spawn (herd kind, cell); `moving`, `speed` written each tick; removed from a steered member when its herd despawns"
     },
     {
      "name": "AnimalGait",
-     "access": "write",
+     "access": "readwrite",
      "ops": [
       "emplace",
-      "all_of"
+      "all_of",
+      "destroy_entity"
      ],
      "notes": "emplaced with the style when `procedural`; its presence means the rate is left to AnimalGait"
     },
@@ -6687,7 +6746,7 @@
      "name": "HerdSys",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace_or_replace"
      ],
      "notes": "`HerdSys*` = this, `insert_or_assign` in preinit"
     },
@@ -6777,7 +6836,12 @@
    "class": "HoldSys",
    "sources": [
     "src/logic/player/player_systems.h:151",
-    "src/logic/player/grab.cpp:245"
+    "src/logic/player/grab.cpp:245",
+    "src/logic/player/grab.cpp:250",
+    "src/logic/player/grab.cpp:278",
+    "src/logic/player/grab.cpp:310",
+    "src/logic/player/grab.cpp:325",
+    "src/logic/player/grab.cpp:353"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -6906,16 +6970,16 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions and velocities, the narrow phase ray cast"
     },
     {
      "name": "FixedSteps",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -6924,7 +6988,7 @@
      "name": "PlayerCollision",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"
@@ -6966,7 +7030,7 @@
    "needs_renderer": true,
    "params": [],
    "summary": "Pumps the SDL event queue once a frame into the `Input` context variable (keys as action bits, mouse buttons, motion, wheel, text, window state).",
-   "functionality": "`InputSys` is the only reader of the SDL event queue in `dynamical`. Its constructor emplaces the `Input` context variable (`input.cpp:36`), so every later system can `reg.ctx().get<Input>()`.\n\nEvery `tick` (`input.cpp:44`) first clears the one-frame fields: `leftClick`, `rightClick`, `middleClick`, `mouseWheel` and `mouseDelta`. It then drains `SDL_PollEvent` (`input.cpp:55`):\n\n- window events: `RESIZED` sets the `Input::RESIZE` bit (never cleared nor read anywhere in the engine today), `FOCUS_GAINED`/`FOCUS_LOST` set `focused`, `RESTORED`/`MINIMIZED` set `window_showing` (the desktop renderer skips acquiring a swapchain image while it is false, `classic_render.cpp:134`);\n- `SDL_QUIT` or Escape sets the `Input::EXIT` bit, which `Game::start` turns into the end of the main loop;\n- key down/up of a scancode in the static `actionMap` (`input.cpp:14`) sets/clears the matching bit of `Input::on`: W/S/A/D = FORWARD/BACKWARD/LEFT/RIGHT, P = PAUSE, Space = UP, left Ctrl = DOWN, left Shift = SPRINT, R = VR_RIG, E = INTERACT, left Alt = CURSOR, M = MENU, K = DEBUG, Backspace, Tab, arrow keys = ROTATE_LEFT/ROTATE_RIGHT/ANGLE_UP/ANGLE_DOWN. Bits are levels (down while held); systems that want an edge clear the bit themselves (Time clears PAUSE, PlayerControl clears VR_RIG, MouseKeyboardInput clears CURSOR, Game clears EXIT). MENU, DEBUG, the arrows and RESIZE have no reader;\n- mouse buttons set both the raw state (`mouseLeft`/`mouseRight`/`mouseMiddle`) and the UI-filtered state (`leftDown`...), and a press sets the one-frame `*Click`;\n- mouse motion accumulates `mouseDelta` (relative motion, used by mouse look), the wheel overwrites `mouseWheel` with the last event's x/y, text input stores the UTF-8 chunk in `input.text` (UI forwards it to ImGui and clears it).\n\nAfter the queue, `screenSize` is read from `SDL_GetWindowSize` on the window of the `Context*` context variable, and `mousePos` from `SDL_GetMouseState` only while the window is focused.\n\nCapture scripts push synthetic SDL events (`Capture::sendInput`, `capture.cpp:137`) before the systems tick, so scripted input arrives through this system like real input.",
+   "functionality": "`InputSys` is the only reader of the SDL event queue in `dynamical`. Its constructor emplaces the `Input` context variable (`input.cpp:36`), so every later system can `reg.ctx().get<Input>()`.\n\nEvery `tick` (`input.cpp:44`) first clears the one-frame fields: `leftClick`, `rightClick`, `middleClick`, `mouseWheel` and `mouseDelta`. It then drains `SDL_PollEvent` (`input.cpp:55`):\n\n- window events: `RESIZED` sets the `Input::RESIZE` bit (never cleared nor read anywhere in the engine today), `FOCUS_GAINED`/`FOCUS_LOST` set `focused`, `RESTORED`/`MINIMIZED` set `window_showing` (the desktop renderer skips acquiring a swapchain image while it is false, `classic_render.cpp:135`);\n- `SDL_QUIT` or Escape sets the `Input::EXIT` bit, which `Game::start` turns into the end of the main loop;\n- key down/up of a scancode in the static `actionMap` (`input.cpp:14`) sets/clears the matching bit of `Input::on`: W/S/A/D = FORWARD/BACKWARD/LEFT/RIGHT, P = PAUSE, Space = UP, left Ctrl = DOWN, left Shift = SPRINT, R = VR_RIG, E = INTERACT, left Alt = CURSOR, M = MENU, K = DEBUG, Backspace, Tab, arrow keys = ROTATE_LEFT/ROTATE_RIGHT/ANGLE_UP/ANGLE_DOWN. Bits are levels (down while held); systems that want an edge clear the bit themselves (Time clears PAUSE, PlayerControl clears VR_RIG, MouseKeyboardInput clears CURSOR, Game clears EXIT). MENU, DEBUG, the arrows and RESIZE have no reader;\n- mouse buttons set both the raw state (`mouseLeft`/`mouseRight`/`mouseMiddle`) and the UI-filtered state (`leftDown`...), and a press sets the one-frame `*Click`;\n- mouse motion accumulates `mouseDelta` (relative motion, used by mouse look), the wheel overwrites `mouseWheel` with the last event's x/y, text input stores the UTF-8 chunk in `input.text` (UI forwards it to ImGui and clears it).\n\nAfter the queue, `screenSize` is read from `SDL_GetWindowSize` on the window of the `Context*` context variable, and `mousePos` from `SDL_GetMouseState` only while the window is focused.\n\nCapture scripts push synthetic SDL events (`Capture::sendInput`, `capture.cpp:137`) before the systems tick, so scripted input arrives through this system like real input.",
    "lifecycle": {
     "tick": "Clears the per-frame fields, drains SDL events into `Input`, reads the window size and, when focused, the mouse position."
    },
@@ -7218,11 +7282,13 @@
    "components": [
     {
      "name": "ModelC",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
-      "get"
+      "get",
+      "create_entity",
+      "emplace"
      ],
-     "notes": "Bounds of each loaded model (on the model entity owned by ModelManager)."
+     "notes": "Bounds of each loaded model; the model entity and its `ModelC` are created by `ModelManager::load` on first load."
     },
     {
      "name": "Transform",
@@ -7252,7 +7318,7 @@
    "context": [
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ],
@@ -7270,7 +7336,8 @@
    "side_effects": [
     "Reads the `resources/models` directory and glTF files.",
     "Creates entities with dynamic Jolt bodies.",
-    "GPU uploads of the models (ModelManager)."
+    "GPU uploads of the models (ModelManager).",
+    "Logs an error (ModelManager) for each glTF that fails to load."
    ],
    "tests": [
     "`T2.4` base system list (`tests/unit/base_scene.cpp`); `tests/capture/base.capture.json`"
@@ -7428,7 +7495,9 @@
    "class": "MountSpawnSys",
    "sources": [
     "src/logic/player/mount.h:152",
-    "src/logic/player/mount.cpp:482"
+    "src/logic/player/mount.cpp:482",
+    "src/logic/player/mount.cpp:492",
+    "src/logic/player/mount.cpp:499"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -7507,7 +7576,7 @@
      "name": "AnimalLibrary",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`animalLibrary(reg)` (loads it from disk if missing): find, species (min, max, idle, walk)"
@@ -7516,7 +7585,7 @@
      "name": "GroundField",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ],
      "notes": "`find<std::shared_ptr<GroundField>>()`: top(x, z)"
     },
@@ -7524,7 +7593,7 @@
      "name": "TerrainGenerator",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ],
      "notes": "`find<std::shared_ptr<TerrainGenerator>>()`: builds a TerrainField when there is no GroundField"
     }
@@ -7532,7 +7601,8 @@
    "side_effects": [
     "Creates `count` animal entities",
     "May load the animal library from disk",
-    "Logs a warning when the species is missing"
+    "Logs a warning when the species is missing",
+    "Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)"
    ],
    "tests": [],
    "docs": [
@@ -7664,7 +7734,12 @@
    "class": "MountablesSys",
    "sources": [
     "src/logic/player/mount.h:82",
-    "src/logic/player/mount.cpp:65"
+    "src/logic/player/mount.cpp:65",
+    "src/logic/player/mount.cpp:78",
+    "src/logic/player/mount.cpp:90",
+    "src/logic/player/mount.cpp:95",
+    "src/logic/player/mount.cpp:171",
+    "src/logic/player/mount.cpp:244"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -7766,9 +7841,11 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ],
-     "notes": "animal transforms read; collider transforms emplaced and written"
+     "notes": "animal and rider transforms read; collider transforms emplaced and written every frame; collider entities destroyed when no rider is near"
     },
     {
      "name": "MountCollider",
@@ -7784,7 +7861,8 @@
      "name": "Ungrabbable",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace",
+      "destroy_entity"
      ],
      "notes": "on collider entities"
     },
@@ -7803,10 +7881,10 @@
      "name": "AnimalLibrary",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`animalLibrary(reg)`: emplaced and loaded from disk if missing; entries, species, directory"
+     "notes": "`animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from disk if missing; entries, `species()` (loaded on first use), directory"
     }
    ],
    "side_effects": [
@@ -7837,7 +7915,12 @@
    "class": "MountingSys",
    "sources": [
     "src/logic/player/mount.h:107",
-    "src/logic/player/mount.cpp:252"
+    "src/logic/player/mount.cpp:252",
+    "src/logic/player/mount.cpp:259",
+    "src/logic/player/mount.cpp:290",
+    "src/logic/player/mount.cpp:313",
+    "src/logic/player/mount.cpp:342",
+    "src/logic/player/mount.cpp:49"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -7966,16 +8049,16 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; narrow phase shape queries, collision groups and the hop velocity through it"
     },
     {
      "name": "PlayerCollision",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"
@@ -8343,7 +8426,7 @@
    "summary": "One fixed tick of a world's Jolt simulation: kinematic bodies follow their Transforms, PhysicsConfig::substeps Jolt updates, then dynamic bodies' poses written back.",
    "functionality": "The step of a world registry (training, tests, viewer worlds). It runs in the world's fixed lane with `h` = `WorldClock::dt` (1 / `physics_hz` of the template's `clock`).\n\n1. Every created *kinematic* `RigidBody` is moved to its `Transform` (`MoveKinematic` over `h`; no zero-scale exception, unlike `Physics`).\n2. `PhysicsConfig::substeps` (template `physics.substeps`, at least 1) Jolt updates of `h / substeps` each.\n3. For every `Transform` + `RigidBody` + `PhysicsPose` with a body, the previous pose is kept in `prev_*`, the new pose read from Jolt and written **directly** to the `Transform` (no interpolation: worlds are not drawn between ticks; `WorldView` interpolates with the `PhysicsPose` itself).\n\nThere is no accumulator, no kill height and no `FixedSteps` hooks here: what acts on bodies at the physics rate in a world is simply an earlier system of the fixed lane.",
    "lifecycle": {
-    "preinit": "Gets the world's `PhysicsWorld` (created from the template by `World`).",
+    "preinit": "Gets the world's `PhysicsWorld` (created from the template by `World`; `physicsWorld(reg)` emplaces a default one when missing).",
     "tick": "Kinematic follow, `substeps` Jolt updates, poses copied into `PhysicsPose` and `Transform`."
    },
    "expected_behavior": [
@@ -8383,9 +8466,10 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "find"
+      "find",
+      "emplace"
      ],
-     "notes": "`config().substeps`, `step()`, `MoveKinematic`, pose reads"
+     "notes": "`config().substeps`, `step()`, `MoveKinematic`, pose reads (`physicsWorld(reg)` creates a default one if the template made none)"
     }
    ],
    "side_effects": [
@@ -8722,13 +8806,16 @@
    "class": "PlayerLegsSys",
    "sources": [
     "src/logic/player/player_systems.h:88",
-    "src/logic/player/player_body.cpp:184"
+    "src/logic/player/player_body.cpp:184",
+    "src/logic/player/player_body.cpp:189",
+    "src/logic/player/player_body.cpp:199",
+    "src/logic/player/player_body.cpp:286"
    ],
    "scope": "Host",
    "needs_renderer": false,
    "params": [],
    "summary": "Unity's GenericPlayer legs: at the physics rate, stands the body over the ground with a capped upward force, walks it along the view's yaw and jumps, all as forces on its dynamic body; asks for terrain colliders under the legs.",
-   "functionality": "**Frame tick** (src/logic/player/player_body.cpp:189). The capsule only covers the upper body, so the ground under the legs may have no terrain colliders yet. For every `PlayerLegs` + `Transform`, a box from 1.5 m around the eyes down to `height + reach + 1.5` m below them is pushed onto the `TerrainNeeds` context variable (emplaced if missing), which `TerrainColliders` meshes before the step.\n\n**Physics step** (registered in `FixedSteps::before` in preinit, src/logic/player/player_body.cpp:199), for every `PlayerLegs` + `PlayerView` + `RigidBody`:\n\n1. Reads the movement axis, jump and run buttons from `playerInput()`. Releasing jump clears `jump_locked`.\n2. Skips entities whose body is not created. The first time, gives the player a new collision group (`PlayerCollision::next_group++`) and puts its body in sub group `body` (`setPlayerGroup`).\n3. Resets `applied_force`, `standing`, `walking`, `ground`, `ground_velocity`. With `limp` (a rider on an animal) nothing else happens.\n4. **Stand**: a ray from the eyes down `height + reach`, ignoring sensors and every body of the same player group. On a hit: `standing`, `ground_distance`, `ground` (the entity, via `bodyEntity`), and for non-static bodies the point velocity as `ground_velocity`. Force = `stand_force x (stand_speed x 2 x min(0.5, height - distance) + ground_velocity.y - velocity.y)`, capped at `leg_force`, applied (x mass / 10) only if positive: it never pulls down. The body settles where this equals its weight (about 9.8 cm low).\n5. **Walk**: the axis is turned by the view's yaw into a horizontal direction (length <= 1); the speed error against the velocity relative to the ground (not braking speed along the other way) times `walk_force`, the speed being `sprint_speed` with run else `walk_speed`; multiplied by `air_walk` when not standing; horizontal only, x mass / 10. `walking` = axis non-zero and standing.\n6. **Jump**: standing, jump held and not `jump_locked`: `min(jump_force x (jump_speed + ground_velocity.y - velocity.y), leg_force)` x mass / 10 upward.\n\nAll forces are summed into `applied_force`, which `VRHands` passes on to the hands.",
+   "functionality": "**Frame tick** (src/logic/player/player_body.cpp:189). The capsule only covers the upper body, so the ground under the legs may have no terrain colliders yet. For every `PlayerLegs` + `Transform`, a box from 1.5 m around the eyes down to `height + reach + 1.5` m below them is pushed onto the `TerrainNeeds` context variable (emplaced if missing), which `TerrainColliders` meshes before the step.\n\n**Physics step** (registered in `FixedSteps::before` in preinit, src/logic/player/player_body.cpp:199), for every `PlayerLegs` + `PlayerView` + `RigidBody`:\n\n1. Reads the movement axis, jump and run buttons from `playerInput()`. Releasing jump clears `jump_locked`.\n2. Skips entities whose body is not created. The first time, gives the player a new collision group (`PlayerCollision::next_group++`) and puts its body in sub group `body` (`setPlayerGroup`).\n3. Resets `applied_force`, `standing`, `walking`, `ground`, `ground_velocity`. With `limp` (a rider on an animal) nothing else happens; otherwise the body is activated and the leg height is at least 0.3 m.\n4. **Stand**: a ray from the eyes down `height + reach`, ignoring sensors and every body of the same player group. On a hit: `standing`, `ground_distance`, `ground` (the entity, via `bodyEntity`), and for non-static bodies the point velocity as `ground_velocity`. Force = `stand_force x (stand_speed x 2 x min(0.5, height - distance) + ground_velocity.y - velocity.y)`, capped at `leg_force`, applied (x mass / 10) only if positive: it never pulls down. The body settles where this equals its weight (about 9.8 cm low).\n5. **Walk**: the axis is turned by the view's yaw into a horizontal direction (length <= 1); the speed error against the velocity relative to the ground (not braking speed along the other way) times `walk_force`, the speed being `sprint_speed` with run else `walk_speed`; multiplied by `air_walk` when not standing; horizontal only, x mass / 10. `walking` = axis non-zero and standing.\n6. **Jump**: standing, jump held and not `jump_locked`: `min(jump_force x (jump_speed + ground_velocity.y - velocity.y), leg_force)` x mass / 10 upward.\n\nAll forces are summed into `applied_force`, which `VRHands` passes on to the hands.",
    "lifecycle": {
     "preinit": "Caches PhysicsWorld; adds its step to FixedSteps::before.",
     "tick": "Pushes the ground boxes under each player into TerrainNeeds.",
@@ -8815,16 +8902,16 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions, velocities and mass, forces, the narrow phase ray cast"
     },
     {
      "name": "FixedSteps",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -8833,16 +8920,16 @@
      "name": "PlayerCollision",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"
+     "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; `next_group` taken for a new player, the filter goes into the body's CollisionGroup and the ray's body filter"
     },
     {
      "name": "TerrainNeeds",
      "access": "readwrite",
      "ops": [
-      "try_get",
+      "find",
       "emplace"
      ],
      "notes": "boxes under each player's legs pushed every frame"
@@ -8925,11 +9012,11 @@
    "context": [
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ],
-     "notes": "Loads the box model."
+     "notes": "Loads the box model; `load` adds the model to its cache (and creates its model entity) on first use."
     }
    ],
    "side_effects": [],
@@ -8959,6 +9046,8 @@
    "sources": [
     "src/logic/player/player_systems.h:39",
     "src/logic/player/player_body.cpp:122",
+    "src/logic/player/player_body.cpp:133",
+    "src/logic/player/player_body.cpp:138",
     "src/logic/player/player_body.cpp:45",
     "src/logic/player/player_body.cpp:72"
    ],
@@ -9179,7 +9268,7 @@
      "name": "TerrainGenerator",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ],
      "notes": "`find<std::shared_ptr<TerrainGenerator>>()` in init: `surfaceHeight(x, z)` for the player and the props; 0 when absent"
     }
@@ -9215,7 +9304,8 @@
    "class": "PlayerViewpointSys",
    "sources": [
     "src/logic/player/player_systems.h:193",
-    "src/logic/player/player_body.cpp:294"
+    "src/logic/player/player_body.cpp:294",
+    "src/logic/player/player_body.cpp:298"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -9286,6 +9376,7 @@
      "name": "Camera",
      "access": "write",
      "ops": [
+      "find",
       "emplace",
       "get"
      ],
@@ -9295,7 +9386,7 @@
      "name": "VRRig",
      "access": "write",
      "ops": [
-      "try_get"
+      "find"
      ],
      "notes": "yaw, position, stick_locomotion = false"
     }
@@ -9591,7 +9682,9 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "create_entity",
+      "destroy_entity"
      ],
      "notes": "component agent of each dot: reads `action` and `discrete`; on a chaser restart clears `done`, `truncated`, `reward`, `action`, `discrete`; configured on spawn (behaviour, branch, `Others` buffer)"
     }
@@ -9694,7 +9787,9 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "create_entity",
+      "destroy_entity"
      ],
      "notes": "writes observation, `Others` sensor, reward, done, truncated, stats, requested"
     }
@@ -9772,11 +9867,11 @@
    "components": [
     {
      "name": "Ground",
-     "access": "readwrite",
+     "access": "read",
      "ops": [
       "view"
      ],
-     "notes": "through `resetHumanBot` -> `applySlope`: the flat ground box is rotated for the episode's slope"
+     "notes": "through `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): `created()`, `body`, `top_y`, `size` of every flat ground box; the box's Jolt body (not the component) is tilted and lowered for the episode's slope"
     }
    ],
    "context": [
@@ -9894,7 +9989,11 @@
    "class": "RiderSeatSys",
    "sources": [
     "src/logic/player/mount.h:135",
-    "src/logic/player/mount.cpp:416"
+    "src/logic/player/mount.cpp:416",
+    "src/logic/player/mount.cpp:421",
+    "src/logic/player/mount.cpp:442",
+    "src/logic/player/mount.cpp:474",
+    "src/logic/player/mount.cpp:49"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -9961,16 +10060,16 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; gravity, body position, velocity and mass, forces"
     },
     {
      "name": "FixedSteps",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -10472,7 +10571,8 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "destroy_entity"
      ],
      "notes": "ragdoll build / destroy / stand, command, mode, head, drives, limp"
     },
@@ -10484,7 +10584,8 @@
       "get",
       "try_get",
       "emplace",
-      "remove"
+      "remove",
+      "destroy_entity"
      ],
      "notes": "walker agent on the animal (emplaced, removed at death, action read for drives, done/action cleared on re-stand); mind agent on the mind entity (configured, action read for orders, answered by the heuristic)"
     },
@@ -10493,6 +10594,7 @@
      "access": "readwrite",
      "ops": [
       "view",
+      "create_entity",
       "emplace",
       "destroy_entity"
      ],
@@ -10503,6 +10605,7 @@
      "access": "readwrite",
      "ops": [
       "view",
+      "create_entity",
       "emplace",
       "destroy_entity"
      ],
@@ -10512,15 +10615,19 @@
      "name": "Transform",
      "access": "write",
      "ops": [
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ],
-     "notes": "draw: shape and grass tile entities"
+     "notes": "draw: shape and grass tile entities (shapes destroyed with their animal or replaced when it grows)"
     },
     {
      "name": "WorldShape",
      "access": "write",
      "ops": [
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ],
      "notes": "draw: shape and grass tile entities"
     },
@@ -10528,7 +10635,9 @@
      "name": "ModelRef",
      "access": "write",
      "ops": [
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ],
      "notes": "draw: colour of shapes and tiles"
     }
@@ -10590,7 +10699,8 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "contact listener, walls, ragdoll bodies and constraints"
     },
@@ -10715,7 +10825,7 @@
    "needs_renderer": false,
    "params": [],
    "summary": "The sandbox's rules of life, every tick after PhysicsStep: reads the ragdolls, detects falls, spends and gains energy, feeds, wounds from the recorded contacts, mates, kills, and regrows the grass.",
-   "functionality": "Every fixed tick, for every animal in entity order (sandbox.cpp:1032):\n\n* `syncAnimalBot` reads the ragdoll's segment states from Jolt and derives the origin velocities. A dead animal only rots (`rot += dt`).\n* Counters: walker ticks, window ticks and mode counts, age, lived, time since attacked and fed; `stun` counts down.\n* **Falls** (not in puppet worlds): `AnimalBot::fallen` says why and which segment; the animal is marked `fell`, the bot `killed` (its walker episode ends), loses `fall_damage` health, counts a fall.\n* **Work**: positive mechanical power, the positive change of the segments' kinetic + potential energy per second smoothed over a quarter second (a puppet: 0.1 m g |v|); summed in the species' `work`, `moved`, `ticks` counters. Energy drains by `energyDrain` (basal `1 / (starve x life_scale)` times `rest_drain` in Rest mode, plus `work x power / (0.1 m g v_walk)`).\n* **Feeding** in Feed mode, slow enough (`feed_speed` walk speeds), not stunned, not full: a grazer eats grass under its muzzle when it stands above the stubble and the muzzle is within 5 cm of its top (`GrassField::eat` of `graze x dt` m, gain proportional to what was eaten at `dt / (feed x life_scale)` a second); a predator feeds on the first carcass with meat one of whose segments is within `carcass_reach x (heights)` of its muzzle, taking meat. Feeding resets `since_fed`.\n* Health heals at `1 / (heal x life_scale)` per second (`rest_heal` times faster in Rest); gestation runs; `grow` is set when the age reaches the next stage.\n\n**Wounds**: in puppet worlds, a muzzle held in Attack mode within half a body length of another's trunk takes `bite x dt / 2` health a tick. Otherwise every contact event recorded by `SandboxSys::Contacts` during the step (the listener is taken from `PhysicsSystem::GetContactListener`) is counted in `Sandbox::contacts`; for each side, an attacker that is alive, not stunned, in Attack mode, whose touching segment is its head or its weapon, wounds the victim by `woundOf` (impulse over the victim's mass past `wound_threshold`, over `kill_impulse`, times `bite`), counted in `blows`, the victim remembering its attacker.\n\n**Mating**: a female adult in Mate mode, not pregnant or stunned, with `mate_energy`, and a male of her species likewise within `mate_reach` body lengths accumulate time together; at `mate_time x life_scale` she becomes pregnant (father remembered) and both count a conception. Time apart decays the counter.\n\n**Deaths**: health <= 0 is Killed (credited to the attacker when attacked within 10 s), energy <= 0 Starved, age >= `old x life_scale` Old. `die` makes a carcass (`meat x scale^3`), updates the species' counters, and adds -1 to the objective unless old.\n\nWith `draw`, the shape entities follow their segments (`moveShapes`). Once a simulated second the grass grows by that second over the life scale.",
+   "functionality": "Every fixed tick, for every animal in entity order (sandbox.cpp:1032):\n\n* `syncAnimalBot` reads the ragdoll's segment states from Jolt and derives the origin velocities. A dead animal only rots (`rot += dt`).\n* Counters: walker ticks, window ticks and mode counts, age, lived, time since attacked and fed; `stun` counts down.\n* **Falls** (not in puppet worlds): `AnimalBot::fallen` says why and which segment; the animal is marked `fell`, the bot `killed` (its walker episode ends), loses `fall_damage` health, counts a fall.\n* **Work**: positive mechanical power, the positive change of the segments' kinetic + potential energy per second smoothed over a quarter second (a puppet: 0.1 m g |v|); summed in the species' `work`, `moved`, `ticks` counters. Energy drains by `energyDrain` (src/logic/sandbox/life.cpp:101): the basal rate `1 / (starve x life_scale)` times (1, or `rest_drain` in Rest mode, plus `work x power / (0.1 m g v_walk)`).\n* **Feeding** in Feed mode, slow enough (`feed_speed` walk speeds), not stunned, not full: a grazer eats grass under its muzzle when it stands above the stubble and the muzzle is within 5 cm of its top (`GrassField::eat` of `graze x dt` m, gain proportional to what was eaten at `dt / (feed x life_scale)` a second); a predator feeds on the first carcass with meat one of whose segments is within `carcass_reach x (heights)` of its muzzle, taking meat. Feeding resets `since_fed`.\n* Health heals at `1 / (heal x life_scale)` per second (`rest_heal` times faster in Rest); gestation runs; `grow` is set when the age reaches the next stage.\n\n**Wounds**: in puppet worlds, a muzzle held in Attack mode within half a body length of another's trunk takes `bite x dt / 2` health a tick. Otherwise every contact event recorded by `SandboxSys::Contacts` during the step (the listener is taken from `PhysicsSystem::GetContactListener`) is counted in `Sandbox::contacts`; for each side, an attacker that is alive, not stunned, in Attack mode, whose touching segment is its head or its weapon, wounds the victim by `woundOf` (impulse over the victim's mass past `wound_threshold`, over `kill_impulse`, times `bite`), counted in `blows`, the victim remembering its attacker.\n\n**Mating**: a female adult in Mate mode, not pregnant or stunned, with `mate_energy`, and a male of her species likewise within `mate_reach` body lengths accumulate time together; at `mate_time x life_scale` she becomes pregnant (father remembered) and both count a conception. Time apart decays the counter.\n\n**Deaths**: health <= 0 is Killed (credited to the attacker when attacked within 10 s), energy <= 0 Starved, age >= `old x life_scale` Old. `die` makes a carcass (`meat x scale^3`), updates the species' counters, and adds -1 to the objective unless old.\n\nWith `draw`, the shape entities follow their segments (`moveShapes`). Once a simulated second the grass grows by that second over the life scale.",
    "lifecycle": {
     "tick": "Sync, falls, energy, feeding, healing, wounds, mating, deaths, shapes, grass."
    },
@@ -10800,7 +10910,8 @@
      "name": "PhysicsWorld",
      "access": "read",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "segment states; the contact listener"
     }
@@ -10863,33 +10974,43 @@
      "access": "readwrite",
      "ops": [
       "view",
-      "get"
+      "get",
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ],
-     "notes": "window counters, objective, share, nearest distances, walker episode flags, reported, restand"
+     "notes": "window counters, objective, share, nearest distances, walker episode flags, reported, restand; every animal destroyed and spawned again by `populate` on a RESET"
     },
     {
      "name": "AnimalBot",
      "access": "readwrite",
      "ops": [
       "view",
-      "get"
+      "get",
+      "emplace",
+      "destroy_entity"
      ],
-     "notes": "rating, observation, order sensor, snapshots, previous frame, killed"
+     "notes": "rating, observation, order sensor, snapshots, previous frame, killed; ragdolls destroyed and rebuilt on a RESET"
     },
     {
      "name": "SandboxMind",
      "access": "readwrite",
      "ops": [
-      "get"
+      "get",
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ],
-     "notes": "fresh, phase"
+     "notes": "fresh, phase; mind entities replaced on a RESET"
     },
     {
      "name": "AgentIO",
      "access": "readwrite",
      "ops": [
       "get",
-      "try_get"
+      "try_get",
+      "emplace",
+      "destroy_entity"
      ],
      "notes": "mind and walker: reward, done, truncated, stats, observation, sensors, requested"
     },
@@ -10898,10 +11019,41 @@
      "access": "readwrite",
      "ops": [
       "view",
+      "create_entity",
       "emplace",
       "destroy_entity"
      ],
      "notes": "through populate on a RESET (draw)"
+    },
+    {
+     "name": "Transform",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace",
+      "destroy_entity"
+     ],
+     "notes": "draw: the shapes of the animals, through `populate` on a RESET"
+    },
+    {
+     "name": "WorldShape",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace",
+      "destroy_entity"
+     ],
+     "notes": "draw: the shapes of the animals, through `populate` on a RESET"
+    },
+    {
+     "name": "ModelRef",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace",
+      "destroy_entity"
+     ],
+     "notes": "draw: the shapes of the animals, through `populate` on a RESET"
     }
    ],
    "context": [
@@ -10958,7 +11110,8 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ],
      "notes": "ragdolls rebuilt on RESET"
     }
@@ -11817,7 +11970,9 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "create_entity",
+      "destroy_entity"
      ],
      "notes": "World: sphere pose (read). Host: marker entities created and positioned."
     },
@@ -11843,7 +11998,9 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ],
      "notes": "Host marker entities: model and per-frame tint."
     }
@@ -11900,11 +12057,11 @@
     },
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ],
-     "notes": "Loads the box primitive."
+     "notes": "Loads the box primitive; `load` adds the model to its cache (and creates its model entity) on first use."
     }
    ],
    "side_effects": [
@@ -11938,8 +12095,9 @@
    "class": "SteeredWalkSys",
    "sources": [
     "src/logic/animals/steer.h:45",
-    "src/logic/animals/steer.cpp:144",
-    "src/logic/animals/steer.cpp:165",
+    "src/logic/animals/steer.cpp:41",
+    "src/logic/animals/steer.cpp:56",
+    "src/logic/animals/steer.cpp:62",
     "src/logic/animals/gait_scene.cpp:52"
    ],
    "scope": "Host",
@@ -11959,7 +12117,7 @@
     }
    ],
    "summary": "Walks kinematic animals that carry an `AnimalSteer` (a rider's heading and speed) over the ground, easing speed and turn, and plays their idle / walk / run clip.",
-   "functionality": "`preinit` creates the storages it and its neighbours use. `init` (src/logic/animals/steer.cpp:159) picks the ground: the world's `std::shared_ptr<GroundField>`, else a `TerrainField` over the `TerrainGenerator` context variable (CPU marching cubes), else a `PlaneField`.\n\n`tick` (src/logic/animals/steer.cpp:165, dt capped at 0.1 s): every entity with `AnimalSteer` + `Transform` and neither `SteeredWalk` nor `AnimalBotProxy` gets a `SteeredWalk` whose free `AnimalWalker` starts as the animal is (heading of the transform, height, the speed its `HerdAnimal` had).\n\nFor every `SteeredWalk` + `Transform`: the length (library entry length x scale) and sole of its species when it has an `Animal` and the `AnimalLibrary` context variable exists. The speed follows the asked one (`AnimalSteer::speed`, 0 when the steer is gone) as a critically damped spring of rate `response`, so its acceleration has no jump either (the rider is not thrown). The yaw rate goes toward `2.5 x` the heading error, limited by `turn / length` (0.6 to 4 rad/s), only while a speed is asked, eased at 6/s; `walker.turn = yaw_rate / speed` (no turn on the spot). `stepWalker` (gait_scene.cpp:52) moves the transform along its heading, on the ground, pitched with it.\n\nWith a species: the run is entered when the steer asks to run and the speed passes half the asked speed, left when not asked and the speed falls under 1.25 x the last walk speed asked; the clip is idle, walk above 10 % of the walk clip's speed, or run (else trot) when running; `Animal::play` cross-fades in 0.35 s; the playback rate is 1 for idle, left to `AnimalGait` when it is present, else the speed over the clip's speed clamped to 0.5..1.8. An entity whose steer is gone and whose speed fell under 0.02 m/s loses its `SteeredWalk` (the herd takes it back).\n\nScene: `player_horse` (after `Mounting`, `MountSteering`, before `AnimalAnimation`, `AnimalGait`).",
+   "functionality": "`preinit` creates the storages it and its neighbours use. `init` (src/logic/animals/steer.cpp:56) picks the ground: the world's `std::shared_ptr<GroundField>`, else a `TerrainField` over the `TerrainGenerator` context variable (CPU marching cubes), else a `PlaneField`.\n\n`tick` (src/logic/animals/steer.cpp:62, dt capped at 0.1 s): every entity with `AnimalSteer` + `Transform` and neither `SteeredWalk` nor `AnimalBotProxy` gets a `SteeredWalk` whose free `AnimalWalker` starts as the animal is (heading of the transform, height, the speed its `HerdAnimal` had).\n\nFor every `SteeredWalk` + `Transform`: the length (library entry length x scale) and sole of its species when it has an `Animal` and the `AnimalLibrary` context variable exists. The speed follows the asked one (`AnimalSteer::speed`, 0 when the steer is gone) as a critically damped spring of rate `response`, so its acceleration has no jump either (the rider is not thrown). The yaw rate goes toward `2.5 x` the heading error, limited by `turn / length` (0.6 to 4 rad/s), only while a speed is asked, eased at 6/s; `walker.turn = yaw_rate / speed` (no turn on the spot). `stepWalker` (gait_scene.cpp:52) moves the transform along its heading, on the ground, pitched with it.\n\nWith a species: the run is entered when the steer asks to run and the speed passes half the asked speed, left when not asked and the speed falls under 1.25 x the last walk speed asked; the clip is idle, walk above 10 % of the walk clip's speed, or run (else trot) when running; `Animal::play` cross-fades in 0.35 s; the playback rate is 1 for idle, left to `AnimalGait` when it is present, else the speed over the clip's speed clamped to 0.5..1.8. An entity whose steer is gone and whose speed fell under 0.02 m/s loses its `SteeredWalk` (the herd takes it back).\n\nScene: `player_horse` (after `Mounting`, `MountSteering`, before `AnimalAnimation`, `AnimalGait`).",
    "lifecycle": {
     "preinit": "Creates the storages of AnimalSteer, SteeredWalk, HerdAnimal, AnimalBotProxy, Animal, AnimalGait, Transform.",
     "init": "Chooses the ground field.",
@@ -12036,11 +12194,11 @@
    "context": [
     {
      "name": "AnimalLibrary",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ],
-     "notes": "entries (length) and species (loaded lazily on first use)"
+     "notes": "entries (length) and `species(index)`, which loads and caches a species on first use (only when the library already exists: `find`, never emplaced)"
     },
     {
      "name": "GroundField",
@@ -12350,26 +12508,29 @@
      "access": "readwrite",
      "ops": [
       "try_get",
-      "emplace_or_replace"
+      "emplace_or_replace",
+      "erase"
      ],
-     "notes": "slot of the chunk's mesh; old slot queued for freeing"
+     "notes": "slot of the chunk's mesh; old slot queued for freeing; storage cleared (`reg.clear`) in the destructor"
     },
     {
      "name": "ChunkReady",
      "access": "write",
      "ops": [
-      "emplace_or_replace"
+      "emplace_or_replace",
+      "erase"
      ],
-     "notes": "the mesh is drawable"
+     "notes": "the mesh is drawable; storage cleared (`reg.clear`) in the destructor"
     },
     {
      "name": "ChunkTriangles",
      "access": "write",
      "ops": [
       "emplace_or_replace",
-      "remove"
+      "remove",
+      "erase"
      ],
-     "notes": "triangle count read back (ray tracing); removed on re-mesh"
+     "notes": "triangle count read back (ray tracing); removed on re-mesh; storage cleared (`reg.clear`) in the destructor"
     },
     {
      "name": "ChunkEmpty",
@@ -12418,7 +12579,8 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "erase"
      ],
      "notes": "emplaced in init; vertex buffer of each new slot appended; erased in the destructor"
     },
@@ -12544,7 +12706,7 @@
    "needs_renderer": false,
    "params": [],
    "summary": "Builds static Jolt mesh colliders of the marching cubes terrain, on the CPU, only in the cells the host's moving bodies will reach this frame, and prefetches those on their path.",
-   "functionality": "The host (base) side of the terrain collision. It owns a `TerrainColliders` object (`src/physics/terrain_colliders.h:42`) on the host `PhysicsWorld`. The world is cut into fixed cells of 16^3 marching cubes (64 m, `cell_size`); four cells per chunk side.\n\nEach tick, using the `FixedStepClock` (the same accumulator `Physics` uses):\n1. The boxes posted in `TerrainNeeds` (the ground under a player's legs, which has no dynamic body in it) are taken and the list cleared.\n2. `steps = clock.stepsFor(dt)`: when `Physics` will take no step this frame nothing is built (the needs are still consumed).\n3. For every *created dynamic* `RigidBody` it reads the body's world bounds and velocity from Jolt (no locking) and adds the bounds swept by `velocity * steps * 1/60` plus a 1 m margin to the *required* list, and, except in deterministic runs, the bounds swept by `velocity * 1 s` (`lookahead`) plus 4 m to the *prefetch* list. The `TerrainNeeds` boxes are appended to the required list.\n4. `TerrainColliders::update(required, prefetch, sim_time)` (`src/physics/terrain_colliders.cpp:158`):\n   - required cells are sorted (x, y, z) and de-duplicated; new ones get a job whose samples are copied from the loaded chunk's `ChunkVolume` when the chunk is in `ChunkMap` (or marked empty when it has `ChunkEmpty`), else they are generated straight from the `TerrainGenerator` (`sample`), so collision works headless or before the chunk streamed in. New required jobs are run in parallel on the `tf::Executor` and waited for (inline without an executor); each meshes 17^3 samples with the CPU `MarchingCubes` (shared vertices, so Jolt can detect internal edges) into a `MeshShape`;\n   - every required cell is then activated in sorted order (a prefetched job still running is waited for): a static body on `static_layer`, friction 0.8, at the cell origin, or the cell is marked empty;\n   - prefetch cells not known yet get a background `silent_async` job; their bodies are only added once required;\n   - cells not used for 5 s of simulation time (`eviction_delay`, compared with `FixedStepClock::sim_time`) are evicted and their bodies removed in one batch.\n5. It writes `PhysicsStats::colliders_ms` (0 in deterministic runs), `terrain_cells` (active cells) and `terrain_triangles`.\n\nIn finish it waits for every job and removes every collider body. The generator used is the `std::shared_ptr<TerrainGenerator>` context variable found at construction (preinit), else a private default one (seed 1337).",
+   "functionality": "The host (base) side of the terrain collision. It owns a `TerrainColliders` object (`src/physics/terrain_colliders.h:42`) on the host `PhysicsWorld`. The world is cut into fixed cells of 16^3 marching cubes (64 m, `cell_size`); four cells per chunk side.\n\nEach tick, using the `FixedStepClock` (the same accumulator `Physics` uses):\n1. The boxes posted in `TerrainNeeds` (the ground under a player's legs, which has no dynamic body in it) are taken and the list cleared.\n2. `steps = clock.stepsFor(dt)`: when `Physics` will take no step this frame nothing is built (the needs are still consumed).\n3. For every *created dynamic* `RigidBody` it reads the body's world bounds and velocity from Jolt (no locking) and adds the bounds swept by `velocity * steps * 1/60` plus a 1 m margin to the *required* list, and, except in deterministic runs, the bounds swept by `velocity * 1 s` (`lookahead`) plus 4 m to the *prefetch* list. The `TerrainNeeds` boxes are appended to the required list.\n4. `TerrainColliders::update(required, prefetch, sim_time)` (`src/physics/terrain_colliders.cpp:158`):\n   - required cells are sorted (x, y, z) and de-duplicated; new ones get a job whose samples are copied from the loaded chunk's `ChunkVolume` when the chunk is in `ChunkMap` (or marked empty when it has `ChunkEmpty`), else they are generated straight from the `TerrainGenerator` (`sample`), so collision works headless or before the chunk streamed in. New required jobs are run in parallel on the `tf::Executor` and waited for (inline without an executor); each meshes 17^3 samples with the CPU `MarchingCubes` (shared vertices, so Jolt can detect internal edges) into a `MeshShape`;\n   - every required cell is then activated in sorted order (a prefetched job still running is waited for): a static body on `static_layer`, friction 0.8, at the cell origin, or the cell is marked empty;\n   - prefetch cells not known yet get a background `silent_async` job; their bodies are only added once required;\n   - cells not used for 5 s of simulation time (`eviction_delay`, compared with `FixedStepClock::sim_time`) are evicted and their bodies removed in one batch (a cell whose job is still building is kept until it is done).\n5. It writes `PhysicsStats::colliders_ms` (0 in deterministic runs), `terrain_cells` (active cells) and `terrain_triangles`.\n\nIn finish it waits for every job and removes every collider body. The generator used is the `std::shared_ptr<TerrainGenerator>` context variable found at construction (preinit), else a private default one (seed 1337).",
    "lifecycle": {
     "preinit": "Creates the `TerrainColliders` on the host `PhysicsWorld` (grabbing the context `TerrainGenerator` if `ChunkGenerator` already made it) and makes sure `PhysicsStats` exists.",
     "tick": "Consumes `TerrainNeeds`; if Physics will step this frame, builds/activates the required cells around dynamic bodies, prefetches cells on their 1 s path, evicts idle cells, updates `PhysicsStats`.",
@@ -13282,7 +13444,8 @@
    "class": "VRBodySys",
    "sources": [
     "src/logic/player/player_systems.h:76",
-    "src/logic/player/vr_player.cpp:53"
+    "src/logic/player/vr_player.cpp:53",
+    "src/logic/player/vr_player.cpp:57"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -13395,10 +13558,10 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; the player's body is moved through its body interface"
     }
    ],
    "side_effects": [
@@ -13467,6 +13630,15 @@
       "emplace"
      ],
      "notes": "Kinematic hand bodies (half extent 0.04); dynamic thrown boxes via `spawnBox` (half extent, `initial_velocity`)."
+    },
+    {
+     "name": "ModelC",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace"
+     ],
+     "notes": "Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded)."
     }
    ],
    "context": [
@@ -13505,11 +13677,11 @@
     },
     {
      "name": "ModelManager",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ],
-     "notes": "Loads `resources/models/box.gltf` (creates the model entity on first load)."
+     "notes": "Loads `resources/models/box.gltf` (creates the model entity on first load); `load` adds the model to its cache on first use."
     }
    ],
    "side_effects": [
@@ -13553,7 +13725,9 @@
    "class": "VRHandsSys",
    "sources": [
     "src/logic/player/player_systems.h:103",
-    "src/logic/player/vr_player.cpp:116"
+    "src/logic/player/vr_player.cpp:116",
+    "src/logic/player/vr_player.cpp:121",
+    "src/logic/player/vr_player.cpp:189"
    ],
    "scope": "Host",
    "needs_renderer": false,
@@ -13642,16 +13816,16 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
-     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+     "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions, velocities, masses, collision groups, teleports and forces through its body interface"
     },
     {
      "name": "FixedSteps",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -13660,7 +13834,7 @@
      "name": "PlayerCollision",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ],
      "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"
@@ -13736,7 +13910,7 @@
      "name": "VRInput",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ],
      "notes": "`find<VRInput>()`: session_running, focused, head, hands (pose, velocities, grip, trigger, thumbstick, thumbstick_click, primary)"
     }
@@ -14508,9 +14682,10 @@
      "name": "TerrainGenerator",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace",
+      "find"
      ],
-     "notes": "`std::shared_ptr<TerrainGenerator>(seed)`"
+     "notes": "`std::shared_ptr<TerrainGenerator>(seed)` (an existing one is kept by EnTT); found again by the `TerrainColliders` constructor"
     },
     {
      "name": "TerrainColliders",
@@ -14524,7 +14699,8 @@
      "name": "PhysicsWorld",
      "access": "readwrite",
      "ops": [
-      "find"
+      "find",
+      "emplace"
      ],
      "notes": "body bounds read; static collider bodies added/removed"
     },
@@ -14543,6 +14719,22 @@
       "find"
      ],
      "notes": "ragdoll body ids that need the ground"
+    },
+    {
+     "name": "ChunkMap",
+     "access": "read",
+     "ops": [
+      "find"
+     ],
+     "notes": "looked up by `TerrainColliders::makeJob`; worlds have none, so cells are generated"
+    },
+    {
+     "name": "Executor",
+     "access": "read",
+     "ops": [
+      "find"
+     ],
+     "notes": "`tf::Executor` looked up by `TerrainColliders::update`; worlds have none, so cells are meshed inline and nothing is prefetched"
     }
    ],
    "side_effects": [
@@ -14633,7 +14825,7 @@
     }
    ],
    "summary": "Mirrors the bodies and shapes of the scene's worlds into host entities (`Transform` + `ModelRenderable` + `WorldViewLink`) laid out on a grid, interpolated between ticks, so the renderer only reads the host registry.",
-   "functionality": "The renderer only reads the host registry; worlds have their own registries. Each `tick` (`world_view.cpp:50`), with `Worlds` and `ModelManager`, for every world (or only the indices in `worlds`), offset by `gridOffset(index, count, spacing)` (`world_view.cpp:43`: a row-major grid of ceil(sqrt(n)) columns centred on the origin, on XZ):\n\n- each created `Ground` of the world becomes a grey slab (box primitive scaled to `Ground::size`, top at `top_y`);\n- each created `RigidBody` with a `Transform` becomes a box (scale `2 * half_extent`), a sphere (`2 * half_extent.x`) or a generated capsule mesh (`ModelManager::add(\"capsule:<radius>:<half height>\", capsuleMesh(...))`); its pose is the `PhysicsPose` interpolated with `WorldStepperState::alpha` when present, plus the rotated `RigidBody::offset`;\n- each `WorldShape` with a `Transform` (drawn-only shapes, e.g. the walker's) the same way, without an offset;\n- the colour is `ModelRef::color` when the source has one, else a hash of its entity id; with `colors`, world i takes `colors[i % n]`.\n\nA host entity is created the first time a (world, source entity) key is seen, with `Transform`, `ModelRenderable` (model and colour fixed at creation) and `WorldViewLink`; afterwards only its `Transform` is updated. Keys not seen this frame (the body went away) have their host entity destroyed. `finish` destroys every host entity.",
+   "functionality": "The renderer only reads the host registry; worlds have their own registries. Each `tick` (`world_view.cpp:50`), with `Worlds` and `ModelManager`, for every world (or only the indices in `worlds`), offset by `gridOffset(index, count, spacing)` (`world_view.cpp:43`: a row-major grid of ceil(sqrt(n)) columns centred on the origin, on XZ):\n\n- each created `Ground` of the world becomes a grey slab (box primitive scaled to `Ground::size`, top at `top_y`, centred on x = z = 0 and always level: the tilt `applySlope` gives the ground's Jolt body is not drawn; its colour ignores `ModelRef` and `colors`);\n- each created `RigidBody` with a `Transform` becomes a box (scale `2 * half_extent`), a sphere (`2 * half_extent.x`) or a generated capsule mesh (`ModelManager::add(\"capsule:<radius>:<half height>\", capsuleMesh(...))`); its pose is the `PhysicsPose` interpolated with `WorldStepperState::alpha` when present, plus the rotated `RigidBody::offset`;\n- each `WorldShape` with a `Transform` (drawn-only shapes, e.g. the walker's) the same way, without an offset;\n- the colour is `ModelRef::color` when the source has one, else a hash of its entity id; with `colors`, world i takes `colors[i % n]`.\n\nA host entity is created the first time a (world, source entity) key is seen, with `Transform`, `ModelRenderable` (model and colour fixed at creation) and `WorldViewLink`; afterwards only its `Transform` is updated. Keys not seen this frame (the body went away) have their host entity destroyed. `finish` destroys every host entity.",
    "lifecycle": {
     "tick": "Creates/updates/destroys one host entity per world body or shape.",
     "finish": "Destroys all host entities."
@@ -14667,7 +14859,9 @@
      "ops": [
       "view",
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ],
      "notes": "World: source poses (read). Host: created and written."
     },
@@ -14699,7 +14893,8 @@
      "name": "ModelRenderable",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace",
+      "destroy_entity"
      ],
      "notes": "Host entities."
     },
@@ -14708,7 +14903,8 @@
      "access": "write",
      "ops": [
       "emplace",
-      "destroy_entity"
+      "destroy_entity",
+      "create_entity"
      ],
      "notes": "Host entities: source world and entity."
     }
@@ -14932,7 +15128,9 @@
    "side_effects": [
     "Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)",
     "GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer",
-    "Logs loaded species, load errors, joint overflow"
+    "Logs loaded species, load errors, joint overflow",
+    "Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)",
+    "Records indexed draws per instance and material into each target's command buffer"
    ],
    "tests": [
     "ANIMAL.* tests/unit/animals.cpp",
@@ -15039,7 +15237,8 @@
    "side_effects": [
     "Reads or writes ./resources/grass_raycast_<kind>.bin for the ten kinds (bakes on all cores when stale; logs times and the megabytes of the textures)",
     "GPU uploads: ~252 MB of ray textures at construction, one height-map layer per new chunk",
-    "Logs an error when the ray layers exceed maxImageArrayLayers, a warning for an unknown grass_kind or an unwritable file"
+    "Logs an error when the ray layers exceed maxImageArrayLayers, a warning for an unknown grass_kind or an unwritable file",
+    "Records one to three `drawIndirect` per chunk with a height layer into each target's command buffer"
    ],
    "tests": [
     "GRASS.* tests/unit/grass.cpp",
@@ -15080,7 +15279,7 @@
    },
    "expected_behavior": [
     "A model loaded during a frame's systems is drawn from that frame on (its sets are made in update before recording).",
-    "Each ModelC gets exactly one RayMesh with ray tracing (ray_mesh >= 0 afterwards).",
+    "Each ModelC with vertex and index buffers gets exactly one RayMesh with ray tracing (ray_mesh >= 0 afterwards).",
     "An instance whose target entity has no ModelC is silently skipped.",
     "RenderSettings::models false draws nothing."
    ],
@@ -15132,7 +15331,9 @@
    ],
    "side_effects": [
     "Vulkan descriptor set allocation and image views on the main thread",
-    "One white texture upload at construction"
+    "One white texture upload at construction",
+    "Descriptor set writes (one combined image sampler per material)",
+    "Records one indexed draw per model part per instance into each target's command buffer"
    ],
    "tests": [
     "captures tests/capture/*.capture.json (boxes and models in the shots)"
@@ -15280,11 +15481,15 @@
     }
    ],
    "side_effects": [
+    "Reads resources/textures/grass.png and rock.jpg (legacy array, binding 0)",
     "Reads resources/ground/ground.json and its textures (via libraryResourceFile)",
     "Reads or writes ./resources/ground_relief_<mud|stones|sand>.bin (bakes the relief when stale, CPU heavy, logs the time)",
     "Taskflow jobs (texture decode) during construction",
     "GPU uploads of textures through Transfer",
-    "Logs a warning when the ground textures are missing or a relief file cannot be written"
+    "Logs a warning when the ground textures are missing or a relief file cannot be written",
+    "Descriptor writes of the material set (bindings 0-4) at construction",
+    "Tracy zone `Decode ground texture` per decoded image",
+    "Records one `drawIndirect` per ready chunk into each target's command buffer"
    ],
    "tests": [
     "SOIL.* tests/unit/soil.cpp",
@@ -15311,7 +15516,7 @@
    "needs_renderer": true,
    "params": [],
    "summary": "Renders the Dear ImGui draw data on the desktop window, as an overlay after the scene (and after the sun composite with ray tracing).",
-   "functionality": "Listed as `\"ui\"` in `renderer.passes`. Desktop only (`supports(Desktop)`), and an overlay (`overlay() == true`): its pipeline is made for `ClassicRender::getFinalRenderpass()` and it is recorded in the swapchain render pass after the composite (src/renderer/classic_render/classic_render.cpp:172).\n\n**Construction** (src/renderer/passes/ui_pass.cpp:27): creates the ImGui context if none exists (dark style), adds the default font, disables the ini file, uploads the font atlas and its descriptor set, and allocates one host-visible vertex/index buffer pair per frame in flight.\n\n**update()** (line 104, main thread): calls `ImGui::Render()` (closing the frame that the `UI`/`DebugMenu` systems built with `ImGui::NewFrame` during the tick), copies all draw lists into the frame's buffers (growing them as needed). Nothing is drawn when the draw data is empty.\n\n**record()** (line 135): binds the pipeline, font set, buffers, pushes scale/translate, and issues one scissored indexed draw per ImGui command (binding a texture set when a command has a `TextureId`, e.g. ImPlot), then restores the full scissor. The pass touches no component or context variable of the registry.",
+   "functionality": "Listed as `\"ui\"` in `renderer.passes`. Desktop only (`supports(Desktop)`), and an overlay (`overlay() == true`): its pipeline is made for `ClassicRender::getFinalRenderpass()` and it is recorded in the swapchain render pass after the composite (src/renderer/classic_render/classic_render.cpp:172).\n\n**Construction** (src/renderer/passes/ui_pass.cpp:27): creates the ImGui context if none exists (dark style), adds the default font, disables the ini file, uploads the font atlas and its descriptor set, and allocates one host-visible vertex/index buffer pair per frame in flight.\n\n**update()** (line 104, main thread): calls `ImGui::Render()` (closing the frame that the `UI`/`DebugMenu` systems built with `ImGui::NewFrame` during the tick), copies all draw lists into the frame's buffers (growing them as needed). Nothing is drawn when the draw data is empty.\n\n**record()** (line 135): binds the pipeline, font set, buffers, sets the viewport to the ImGui display size, pushes scale/translate, and issues one scissored indexed draw per ImGui command (binding a texture set when a command has a `TextureId`, e.g. ImPlot), then restores the full scissor. The pass touches no component or context variable of the registry.",
    "lifecycle": {
     "construct": "ImGui context, font atlas upload, per-frame buffers (src/renderer/passes/ui_pass.cpp:27).",
     "createPipeline": "Desktop only, in the final render pass: `uirender.vert.glsl` + `uirender.frag.glsl`, alpha blending (line 80).",
@@ -15330,7 +15535,8 @@
    "side_effects": [
     "Global ImGui state (creates the context, ImGui::Render each frame)",
     "Font atlas GPU upload",
-    "Writes per-frame host-visible buffers"
+    "Writes per-frame host-visible buffers",
+    "Records scissored indexed draws into the desktop command buffer (final render pass)"
    ],
    "tests": [],
    "docs": [],
@@ -15350,7 +15556,7 @@
    "needs_renderer": true,
    "params": [],
    "summary": "Draws every Transform + Plant entity with the SpeedTree geometry of its species (loaded on first use on taskflow), one level of detail per plant and target, and with ray tracing far plants from their baked volume.",
-   "functionality": "Listed as `\"vegetation\"` in `renderer.passes`.\n\n**Construction** (src/renderer/passes/vegetation_pass.cpp:59): makes sure the `Plant` and `Transform` storages exist, emplaces `VegetationStats`, loads the library through `vegetationLibrary(reg)` (emplaces `VegetationLibrary` and reads resources/vegetation when absent) and sizes the species table. With ray tracing (`RayMeshes` present, i.e. `RayScene` exists) it emplaces `RayPlantMeshes` with one `-1` mesh per species. Samplers (anisotropy `RenderSettings::textures.vegetation_anisotropy`, default 8; an atlas sampler whose lod stops at 1/32), default textures, material layout (4 maps), and with ray tracing a second layout for the volume boxes.\n\n**Loading** (`request`, line 145): the first time a plant (or `VegetationPreload`) needs species `i`, a `Job` is queued with `tf::Executor::silent_async` (at most 6 at a time) that reads a copy of the `VegetationLibrary`: `loadSpecies`, `loadGeometry`, and decodes every texture not loaded yet with mips. `finishJob` (line 210, main thread, from `update`) uploads textures, vertex/index buffers, builds the material descriptor sets, and with ray tracing hands the most detailed non-billboard level to the rays: a `RayMesh` (kind Plant, parts per draw with mean colour, alpha-tested leaf texture registered with `RayMeshes::texture`, transmission) added to `RayMeshes`, its index stored in `RayPlantMeshes::mesh[species]` with the species bounds in `min`/`max`. Failures log an error; the species is marked Failed.\n\n**update()** (line 334, main thread): finishes done jobs, resets `VegetationStats` and counts loaded/loading species (requests preloads). Returns when `RenderSettings::vegetation` is false. Builds an eye per target: desktop from `Camera` (position, fov, forward, a cone over a 21:9 window for culling when `vegetation_params.cull`), headset from `VRRig` and `VRInput::head` when the session runs (no culling). For each `Transform` + `Plant` it requests unknown species, skips unready ones, culls against the cone, picks the level of detail by projected height times `vegetation_params.lod_bias` (or `force_lod`, or `Plant::lod`; `Plant::volume` always the volume), and where the chosen level is a billboard and `far_plants_on_screen` is on and the species' volume is baked (`PlantVolumeSet::species[s].index >= 0`) it lists a volume box instead. Instances are sorted by species and level; desktop instances count into `stats.drawn` and `stats.triangles`.\n\n**record()** (line 481): binds per species vertex/index buffers, per material the one- or two-sided pipeline and material set, pushes model matrix, tint and flags (alpha cutoff, billboard, normal map / subsurface by `vegetation_params`), draws indexed. Then the volume boxes: 36 vertices each with `vegetation_volume.vert/.rt.frag`, reading `PlantVolumeSet` for the volume index, bounds and voxel size.",
+   "functionality": "Listed as `\"vegetation\"` in `renderer.passes`.\n\n**Construction** (src/renderer/passes/vegetation_pass.cpp:59): makes sure the `Plant` and `Transform` storages exist, emplaces `VegetationStats`, loads the library through `vegetationLibrary(reg)` (emplaces `VegetationLibrary` and reads resources/vegetation when absent) and sizes the species table. With ray tracing (`RayMeshes` present, i.e. `RayScene` exists) it emplaces `RayPlantMeshes` with one `-1` mesh per species. Samplers (anisotropy `RenderSettings::textures.vegetation_anisotropy`, default 8; an atlas sampler whose lod stops at 1/32), default textures, material layout (4 maps), and with ray tracing a second layout for the volume boxes.\n\n**Loading** (`request`, line 145): the first time a plant (or `VegetationPreload`) needs species `i`, a `Job` is queued with `tf::Executor::silent_async` (at most 6 at a time) that reads a copy of the `VegetationLibrary`: `loadSpecies`, `loadGeometry`, and decodes every texture not loaded yet with mips. `finishJob` (line 210, main thread, from `update`) uploads textures, vertex/index buffers, builds the material descriptor sets, and with ray tracing hands the most detailed non-billboard level to the rays: a `RayMesh` (kind Plant, parts per draw with mean colour, alpha-tested leaf texture registered with `RayMeshes::texture`, transmission) added to `RayMeshes`, its index stored in `RayPlantMeshes::mesh[species]` with the species bounds in `min`/`max`. Failures log an error; the species is marked Failed.\n\n**update()** (line 334, main thread): finishes done jobs, resets `VegetationStats` and counts loaded/loading species (requests preloads). Returns when `RenderSettings::vegetation` is false. Builds an eye per target: desktop from `Camera` (position, fov, forward, a cone over a 21:9 window for culling when `vegetation_params.cull`), headset from `VRRig` and `VRInput::head` when the session runs (no culling). For each `Transform` + `Plant` it requests unknown species, skips unready ones, culls against the cone, picks the level of detail by projected height times `vegetation_params.lod_bias` (or `force_lod`, or `Plant::lod`; `Plant::volume` always the volume; a plant smaller on screen than the last level's threshold is not drawn), and where the chosen level is a billboard and `far_plants_on_screen` is on and the species' volume is baked (`PlantVolumeSet::species[s].index >= 0`) it lists a volume box instead. Instances are sorted by species and level; desktop instances count into `stats.drawn` and `stats.triangles`.\n\n**record()** (line 481): binds per species vertex/index buffers, per material the one- or two-sided pipeline and material set, pushes model matrix, tint and flags (alpha cutoff, billboard, normal map / subsurface by `vegetation_params`), draws indexed. Then the volume boxes: 36 vertices each with `vegetation_volume.vert/.rt.frag`, reading `PlantVolumeSet` for the volume index, bounds and voxel size.",
    "lifecycle": {
     "construct": "Storages Plant/Transform, emplaces VegetationStats (and RayPlantMeshes with ray tracing), loads VegetationLibrary, creates samplers/layouts (src/renderer/passes/vegetation_pass.cpp:59).",
     "createPipeline": "Per target: one-sided and two-sided `vegetation.vert` + `sceneFragmentShader(\"vegetation\")`; with ray tracing the volume box pipeline (`vegetation_volume.vert.glsl`, `vegetation_volume.rt.frag.glsl`) (line 108).",
@@ -15481,7 +15687,8 @@
    "side_effects": [
     "Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)",
     "GPU uploads of geometry and textures on the main thread",
-    "Logs each loaded species, errors for species/textures that cannot load"
+    "Logs each loaded species, errors for species/textures that cannot load",
+    "Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer"
    ],
    "tests": [
     "VEG.* tests/unit/vegetation.cpp",
@@ -15560,7 +15767,9 @@
    "side_effects": [
     "Acquires and presents swapchain images",
     "GPU timestamp queries and logs of pass times (gpu_times)",
-    "Host readback buffer for captures"
+    "Host readback buffer for captures",
+    "Records the desktop command buffer every frame (scene passes, sun rays and composite with ray tracing, overlays); GPU zone `Desktop`",
+    "Logs a warning when gpu_times is asked and the graphics queue has no timestamps"
    ],
    "tests": [
     "captures tests/capture/*.capture.json"
@@ -15825,7 +16034,9 @@
    "side_effects": [
     "Compute dispatches and blits in the frame's compute command buffer",
     "GPU image allocations per species",
-    "Logs each baked volume"
+    "Logs each baked volume",
+    "Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)",
+    "Descriptor set allocation and storage image writes per volume"
    ],
    "tests": [
     "LIGHT.* tests/unit/lighting.cpp",
@@ -15850,7 +16061,7 @@
    "needs_renderer": true,
    "params": [],
    "summary": "With ray tracing only: a brick of 65³ irradiance probes per lit chunk (pages of 8 bricks, 8 pages), traced in the compute commands within a ray budget a frame; the ambient light of every scene shader.",
-   "functionality": "**Construction**: an empty 16³ R16 brick index (binding 7), samplers, page/work descriptor layouts, the `probe_update.rt.comp.glsl` pipeline, and per frame in flight a view set (its own `ViewUBO`) and a work list buffer (2^18 probes). Publishes `ctx.probe_index_view`, `probe_light`, `probe_direct` for `writeViewSet` (bindings 8, 9).\n\n**syncBricks(viewer)** (src/renderer/lighting/probe_volume.cpp:226): releases bricks whose chunk is no longer valid, `ChunkLit` + `ChunkVolume`, or is `ChunkDestroying`. Of the chunks with `ChunkC`, `ChunkVolume`, `ChunkLit` (not destroying) without a brick, the nearest to the viewer gets one (evicting the furthest brick when full and clearly further); its probes are classified (`classifyProbes` of logic/lighting/probes.h from `ChunkVolume::values` and the bounds of the `Transform` + `Plant` entities taller than 1.5 m around the chunk, species sizes from `VegetationLibrary`) and the class texture uploaded; the index is re-uploaded on change. Writes `LightingStats::bricks` and `probes_pending`.\n\n**update(time)** (line 325, after `RayScene::update`): the viewer is the `Camera` or the running headset (`VRInput`, `VRRig`). Writes its view UBO (identity matrices, viewer position, `treeShadeView`). Budget = `RenderSettings::probe_rays_per_frame` (default 250000, clamped 0..4M) / `rays_per_probe` (8..256, default 64). `LightingStats::probes_active` and pending. Dispatches into the frame's compute buffer (GPU zone `Probes`): First mode for new bricks; probes within a `Transform` + `PointLight` radius are traced every frame (and 30 frames after); never-swept bricks nearest first; the others by a schedule that favours near bricks (a quarter of their probes a turn); one brick's open air a frame. Trace + Gather blend rays into the stored L1 light (keep 0.85, 0.7 near torches); Fill averages ground probes next to the air.",
+   "functionality": "**Construction**: an empty 16³ R16 brick index (binding 7), samplers, page/work descriptor layouts, the `probe_update.rt.comp.glsl` pipeline, and per frame in flight a view set (its own `ViewUBO`) and a work list buffer (2^18 probes). Publishes `ctx.probe_index_view`, `probe_light`, `probe_direct` for `writeViewSet` (bindings 8, 9).\n\n**syncBricks(viewer)** (src/renderer/lighting/probe_volume.cpp:226): releases bricks whose chunk is no longer valid, `ChunkLit` + `ChunkVolume`, or is `ChunkDestroying`. Of the chunks with `ChunkC`, `ChunkVolume`, `ChunkLit` (not destroying) without a brick, the nearest to the viewer gets one (evicting the furthest brick when full and clearly further); its probes are classified (`classifyProbes` of logic/lighting/probes.h from `ChunkVolume::values` and the bounds of the `Transform` + `Plant` entities taller than 1.5 m around the chunk, species sizes from `VegetationLibrary`) and the class texture uploaded; the index is re-uploaded on change. Writes `LightingStats::bricks` and `probes_pending`.\n\n**update(time)** (line 325, after `RayScene::update`): the viewer is the `Camera`, replaced by the head when the headset session runs (`VRInput`, `VRRig`). Writes its view UBO (identity matrices, viewer position, `treeShadeView`). Budget = `RenderSettings::probe_rays_per_frame` (default 250000, clamped 0..4M) / `rays_per_probe` (8..256, default 64). `LightingStats::probes_active` and pending. Dispatches into the frame's compute buffer (GPU zone `Probes`): First mode for new bricks; probes within a `Transform` + `PointLight` radius are traced every frame (and 30 frames after); never-swept bricks nearest first; the others by a schedule that favours near bricks (a quarter of their probes a turn); one brick's open air a frame. Trace + Gather blend rays into the stored L1 light (keep 0.85, 0.7 near torches); Fill averages ground probes next to the air.",
    "lifecycle": {
     "construct": "Index image, pipeline, per-frame view and work sets; publishes the probe bindings in Context.",
     "update": "Main thread, after RayScene::update: syncBricks, then compute dispatches within the ray budget (src/renderer/lighting/probe_volume.cpp:325).",
@@ -15979,7 +16190,8 @@
    "side_effects": [
     "Compute dispatches with ray queries every frame",
     "GPU uploads of brick classes and the index",
-    "GPU memory for up to 8 pages of probe textures"
+    "GPU memory for up to 8 pages of probe textures",
+    "Logs the number of probe pages (and MB) each time a page is created"
    ],
    "tests": [
     "LIGHT.* tests/unit/lighting.cpp",
@@ -16146,7 +16358,7 @@
       "emplace",
       "get"
      ],
-     "notes": "chunks_lit, chunks_pending, structures_pending, plants_near, plants_far, instances"
+     "notes": "chunks_lit, chunks_pending, structures_pending, structure_bytes (added per queued build), plants_near, plants_far, instances"
     },
     {
      "name": "RayMeshes",
@@ -16228,7 +16440,8 @@
    "side_effects": [
     "GPU acceleration structure builds and refits recorded in the compute command buffer each frame",
     "GPU memory allocations (scratch, structures, geometry table, instance buffers)",
-    "Entt signal on ChunkTriangles destruction"
+    "Entt signal on ChunkTriangles destruction",
+    "Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`"
    ],
    "tests": [
     "LIGHT.* tests/unit/lighting.cpp",
@@ -16268,7 +16481,7 @@
     }
    ],
    "summary": "Owns the Vulkan context, both render targets, the lighting helpers and the scene passes; prepare() waits and acquires, render() updates every helper and pass on the main thread, submits transfer -> compute -> graphics and records both targets in parallel.",
-   "functionality": "Created by `Game` (src/view/game.cpp:135) before any system, so systems find its context variables (`Context*`, `RenderSettings`, `ModelManager`, `SoilLayers`, `RayMeshes`, ...) in their constructors and init.\n\n**Construction** (src/renderer/renderer.cpp:33). `Context ctx(reg)` builds in order `VRContext` (reads `Settings::vr_mode`; OpenXR picks the Vulkan extensions and GPU), `Windu` (SDL window from `Settings::window_width/height/fullscreen`, hidden with `RunArgs::window_hidden`), `Instance`, `Device` (ray queries unless `RunArgs::ray_tracing` is false), `GpuProfile`, `Transfer`, `Compute`, `Swapchain` (unthrottled present mode with a headset or `RunArgs::gpu_times`), and emplaces `Context*` (src/renderer/context/context.cpp:7), then creates the view set layout (set 0: bindings 0-3, and 4-12 with ray tracing). The Renderer creates the per-frame fences/semaphores, emplaces `ModelManager` and `RenderSettings` (EnTT's `emplace` keeps an existing one), applies the current `Graphics` preset (`applyGraphicsPreset`) and then the `RunArgs` overrides: `lighting=off|low|medium|high` sets every target's tier, `probe_rays`, `far_plants=volumes|rays|screen|...`. It then makes the helpers in this order: `Lights`, with ray tracing `RayScene`, `ProbeVolume`, `PlantVolumes`, then `TreeShade`, `SoilMaps`, `ClassicRender`, `VRRender` (which emplaces `VRRig` and, through `VRActions`, `VRInput`). Passes: `SkyPass` first, then each name of `desc.passes`. Each pass gets a pipeline per supported target, in the scene render pass (`getRenderpass()`, the SunVisibility pass with ray tracing) or for overlays in the final one.\n\n**init()** flushes the startup uploads and waits for the device (src/renderer/renderer.cpp:113).\n\n**prepare()** (line 122, start of every loop iteration): advances `ctx.frame_index` (NUM_FRAMES = 3), waits the frame's fence, `ClassicRender::prepare` (acquires the swapchain image unless `Input::window_showing` is false), `VRRender::prepare` (OpenXR events, xrWaitFrame/xrBeginFrame, `VRActions::sync` writes `VRInput`).\n\n**render()** (line 142, after the systems ticked): time is wall time since start, or `FrameClock::time` when `RunArgs::deterministic()`. Main thread updates, in this order: `Lights::update` (LightsUBO from `Sky`, `PointLight`s), `TreeShade::update`, `SoilMaps::update`, every pass's `update(frame_index)`, then with ray tracing `PlantVolumes::prepare`, `RayScene::update`, `ProbeVolume::update`, `PlantVolumes::update`. Then it flushes the transfer queue (signals a semaphore if it had work), the compute queue (marching cubes from the `Terrain` system, ray scene builds, probes, skinning, plant bakes; waits on transfer), writes both targets' view UBOs (`updateView`, reads `Camera` / `VRRig`), records the desktop and headset command buffers concurrently on the `tf::Executor`, and submits both in one graphics submission that waits on the compute semaphore and the swapchain acquire; then `VRRender::endFrame` and `ClassicRender::present`.\n\n**Captures**: `requestCapture` before render, `takeCapture` after (waits the fence and reads back the swapchain copy). **finish()** waits idle, clears all `ModelC` and erases `ModelManager` before the device goes; the destructor destroys passes then helpers in reverse order.",
+   "functionality": "Created by `Game` (src/view/game.cpp:135) before any system, so systems find its context variables (`Context*`, `RenderSettings`, `ModelManager`, `SoilLayers`, `RayMeshes`, ...) in their constructors and init.\n\n**Construction** (src/renderer/renderer.cpp:33). `Context ctx(reg)` builds in order `VRContext` (reads `Settings::vr_mode`; OpenXR picks the Vulkan extensions and GPU), `Windu` (SDL window from `Settings::window_width/height/fullscreen`, hidden with `RunArgs::window_hidden`), `Instance`, `Device` (ray queries unless `RunArgs::ray_tracing` is false), `GpuProfile`, `Transfer`, `Compute`, `Swapchain` (unthrottled present mode with a headset or `RunArgs::gpu_times`), and emplaces `Context*` (src/renderer/context/context.cpp:7), then creates the view set layout (set 0: bindings 0-3, and 4-12 with ray tracing). The Renderer creates the per-frame fences/semaphores, emplaces `ModelManager` and `RenderSettings` (EnTT's `emplace` keeps an existing one), applies the current `Graphics` preset (`applyGraphicsPreset`) and then the `RunArgs` overrides: `lighting=off|low|medium|high` sets every target's tier, `probe_rays`, `far_plants=volumes|rays|screen|...`. It then makes the helpers in this order: `Lights`, with ray tracing `RayScene`, `ProbeVolume`, `PlantVolumes`, then `TreeShade`, `SoilMaps`, `ClassicRender`, `VRRender` (which emplaces `VRRig` and, through `VRActions`, `VRInput`). Passes: `SkyPass` first, then each name of `desc.passes`. Each pass gets a pipeline per supported target, in the scene render pass (`getRenderpass()`, the SunVisibility pass with ray tracing) or for overlays in the final one.\n\n**init()** flushes the startup uploads and waits for the device (src/renderer/renderer.cpp:113).\n\n**prepare()** (line 122, start of every loop iteration): advances `ctx.frame_index` (NUM_FRAMES = 3), waits the frame's fence, `ClassicRender::prepare` (acquires the swapchain image unless `Input::window_showing` is false), `VRRender::prepare` (OpenXR events, xrWaitFrame/xrBeginFrame, `VRActions::sync` writes `VRInput`).\n\n**render()** (line 142, after the systems ticked): time is wall time since start, or `FrameClock::time` when `RunArgs::deterministic()`. Main thread updates, in this order: `Lights::update` (LightsUBO from `Sky`, `PointLight`s), `TreeShade::update`, `SoilMaps::update`, every pass's `update(frame_index)`, then with ray tracing `PlantVolumes::prepare`, `RayScene::update`, `ProbeVolume::update`, `PlantVolumes::update`. Then it flushes the transfer queue (signals a semaphore if it had work), the compute queue (marching cubes from the `Terrain` system, ray scene builds, probes, skinning, plant bakes; waits on transfer), writes both targets' view UBOs (`updateView`, reads `Camera` / `VRRig`), records the desktop and headset command buffers concurrently on the `tf::Executor`, and submits both in one graphics submission that waits on the last of the transfer/compute semaphores that had work and on the swapchain acquire (desktop), signalling the present semaphore and the frame fence; then `VRRender::endFrame` and `ClassicRender::present`.\n\n**Captures**: `requestCapture` before render, `takeCapture` after (waits the fence and reads back the swapchain copy). **finish()** waits idle, clears all `ModelC` and erases `ModelManager` before the device goes; the destructor destroys passes then helpers in reverse order.",
    "lifecycle": {
     "construct": "Context (window, Vulkan, OpenXR; emplaces Context*), ModelManager, RenderSettings (+ Graphics preset + RunArgs overrides), helpers, passes and their pipelines (src/renderer/renderer.cpp:33).",
     "preinit": "Empty (src/renderer/renderer.cpp:109).",
@@ -16524,7 +16737,7 @@
    "needs_renderer": true,
    "params": [],
    "summary": "Splats the crown shadows of every Plant taller than 1.5 m as two soft discs on a 2048 m wrapping map seen from above (set 0 binding 1), following Plant signals and the sun direction.",
-   "functionality": "**Construction** (src/renderer/tree_shade.cpp:16): repeat sampler (published in `ctx.tree_shade_sampler`), initial light direction from `skyLight(Sky)` when there is one, then every existing `Plant` goes through `onPlant`, and `on_construct<Plant>` / `on_destroy<Plant>` are connected; the first image is uploaded.\n\n**onPlant** (line 35): needs `VegetationLibrary`, the entity's `Transform` and its `Plant`; tall = species height x scale.y, ignored under 1.5 m; crown radius = min(species radius x scale, 0.6 tall + 1); strength 0.9 x clamp((tall-1.5)/4, 0.15, 1). Two discs are drawn where the light puts the middle (0.5 tall) and the top (0.8 tall) of the crown: centre = root - slope x height, slope = light.xz / max(light.y, 0.2). Each disc adds optical depth `strength x (1 - r^2/R^2)` to a float map of 2048² texels (1 m each, wrapping) and marks 64² tiles dirty. `onPlantDestroyed` subtracts the same discs.\n\n**update()** (line 153, main thread): destroys image views retired more than NUM_FRAMES + 1 frames ago; `followLight` redraws every shadow when the `Sky` light moved more than 1 degree (10 degrees with ray tracing, where the map only seeds new probes); when anything is dirty converts the dirty tiles to R8 (depth x 255/4) and uploads a whole new image (the previous one is retired), setting `ctx.tree_shade_view`.\n\n`treeShadeView(reg)` (line 171) gives `ViewUBO::tree_shade`: `RenderSettings::tree_shade` strength, 1/2048, reach 700 m.",
+   "functionality": "**Construction** (src/renderer/tree_shade.cpp:16): repeat sampler (published in `ctx.tree_shade_sampler`), initial light direction from `skyLight(Sky)` when there is one, then every existing `Plant` goes through `onPlant`, and `on_construct<Plant>` / `on_destroy<Plant>` are connected; the first image is uploaded.\n\n**onPlant** (line 35): needs `VegetationLibrary`, the entity's `Transform` and its `Plant`; tall = species height x scale.y, ignored under 1.5 m; crown radius = min(species radius x scale, 0.6 tall + 1); strength 0.9 x clamp((tall-1.5)/4, 0.15, 1). Two discs are drawn where the light puts the middle (0.5 tall, radius 0.85 crown) and the top (0.8 tall, radius 0.6 crown) of the crown: centre = root - slope x height, slope = light.xz / max(light.y, 0.2). Each disc adds optical depth `strength x (1 - r^2/R^2)` to a float map of 2048² texels (1 m each, wrapping) and marks 64² tiles dirty. `onPlantDestroyed` subtracts the same discs.\n\n**update()** (line 153, main thread): destroys image views retired more than NUM_FRAMES + 1 frames ago; `followLight` redraws every shadow when the `Sky` light moved more than 1 degree (10 degrees with ray tracing, where the map only seeds new probes); when anything is dirty converts the dirty tiles to R8 (depth x 255/4) and uploads a whole new image (the previous one is retired), setting `ctx.tree_shade_view`.\n\n`treeShadeView(reg)` (line 171) gives `ViewUBO::tree_shade`: `RenderSettings::tree_shade` strength, 1/2048, reach 700 m.",
    "lifecycle": {
     "construct": "Sampler, connects on_construct/on_destroy<Plant>, draws existing plants, first upload (src/renderer/tree_shade.cpp:16).",
     "signals": "onPlant / onPlantDestroyed whenever a Plant is created or destroyed anywhere (line 35, 65).",
@@ -16609,7 +16822,7 @@
    "needs_renderer": true,
    "params": [],
    "summary": "OpenXR action set for the controllers (pose, trigger, grip, thumbstick, primary button, stick click) and the head; writes them each frame into the VRInput context variable in stage space.",
-   "functionality": "Owned by `VRRender` (src/renderer/vr_render/vr_render.cpp:28). **Construction** (src/renderer/vr_render/vr_input.cpp:20) emplaces `VRInput` and sets `enabled = ctx.vr.enabled()`; with a runtime it creates the action set and actions, suggests bindings for the Oculus Touch, Valve Index and Khronos simple controller profiles, attaches the action set and creates the hand and view spaces.\n\n**sync(time)** (line 137), called by `VRRender::prepare` after `xrWaitFrame` with the predicted display time: locates the view space (`VRInput::head`). When the session is not focused every hand is reset to defaults and it returns. Otherwise `xrSyncActions`, then per hand: trigger value and its rising edge over 0.8 (`trigger_pressed`), grip, thumbstick, primary button and its rising edge, stick click, and the grip pose with linear and angular velocities (stage space) or `pose.valid = false`.",
+   "functionality": "Owned by `VRRender` (src/renderer/vr_render/vr_render.cpp:28). **Construction** (src/renderer/vr_render/vr_input.cpp:20) emplaces `VRInput` and sets `enabled = ctx.vr.enabled()`; with a runtime it creates the action set and actions, suggests bindings for the Oculus Touch, Valve Index and Khronos simple controller profiles, attaches the action set and creates the hand and view spaces.\n\n**sync(time)** (line 137), called by `VRRender::prepare` after `xrWaitFrame`/`xrBeginFrame` with the predicted display time (returns at once without OpenXR): locates the view space (`VRInput::head`). When the session is not focused every hand is reset to defaults and it returns. Otherwise `xrSyncActions`, then per hand: trigger value and its rising edge over 0.8 (`trigger_pressed`), grip, thumbstick, primary button and its rising edge, stick click, and the grip pose with linear and angular velocities (stage space) or `pose.valid = false`.",
    "lifecycle": {
     "construct": "Emplaces VRInput; OpenXR actions, bindings, spaces (src/renderer/vr_render/vr_input.cpp:20).",
     "sync": "Each headset frame, from Renderer::prepare via VRRender::prepare: writes VRInput (line 137).",
@@ -16702,7 +16915,9 @@
    "side_effects": [
     "OpenXR session begin/end, xrWaitFrame (blocks to the headset's pace), xrEndFrame",
     "Logs session events",
-    "Profiler frame `Headset`"
+    "Profiler frame `Headset`",
+    "Acquires, waits and releases the per-eye OpenXR swapchain images",
+    "Records the headset command buffer (per eye) every rendered frame"
    ],
    "tests": [],
    "docs": [
@@ -16944,14 +17159,15 @@
      "system": "AnimalDrive",
      "access": "read",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "AnimalEpisode",
      "access": "write",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -16959,15 +17175,15 @@
      "system": "AnimalFactory",
      "access": "readwrite",
      "ops": [
-      "emplace",
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "AnimalObservation",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -16975,7 +17191,7 @@
      "system": "AnimalRewards",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -17038,7 +17254,9 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "create_entity",
+      "destroy_entity"
      ]
     },
     {
@@ -17047,7 +17265,9 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "create_entity",
+      "destroy_entity"
      ]
     },
     {
@@ -17066,7 +17286,8 @@
       "get",
       "try_get",
       "emplace",
-      "remove"
+      "remove",
+      "destroy_entity"
      ]
     },
     {
@@ -17081,7 +17302,9 @@
      "access": "readwrite",
      "ops": [
       "get",
-      "try_get"
+      "try_get",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -17320,7 +17543,8 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "destroy_entity"
      ]
     },
     {
@@ -17749,7 +17973,8 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -17765,7 +17990,9 @@
      "access": "readwrite",
      "ops": [
       "view",
-      "get"
+      "get",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -18110,10 +18337,11 @@
     },
     {
      "system": "Herds",
-     "access": "write",
+     "access": "readwrite",
      "ops": [
       "emplace",
-      "all_of"
+      "all_of",
+      "destroy_entity"
      ]
     },
     {
@@ -18204,7 +18432,7 @@
      "system": "AnimalBotSteer",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -18244,7 +18472,7 @@
      "system": "MountSpawn",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -18252,13 +18480,13 @@
      "system": "Mountables",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
     {
      "system": "SteeredWalk",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ]
@@ -18336,7 +18564,8 @@
      "access": "write",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "destroy_entity"
      ]
     },
     {
@@ -19291,7 +19520,7 @@
     },
     {
      "system": "AnimalWalkers",
-     "access": "readwrite",
+     "access": "write",
      "ops": [
       "find"
      ]
@@ -19378,6 +19607,7 @@
      "system": "PlayerViewpoint",
      "access": "write",
      "ops": [
+      "find",
       "emplace",
       "get"
      ]
@@ -19858,7 +20088,8 @@
      "access": "readwrite",
      "ops": [
       "try_get",
-      "emplace_or_replace"
+      "emplace_or_replace",
+      "erase"
      ]
     },
     {
@@ -20037,6 +20268,13 @@
      "ops": [
       "find"
      ]
+    },
+    {
+     "system": "WorldTerrain",
+     "access": "read",
+     "ops": [
+      "find"
+     ]
     }
    ]
   },
@@ -20151,7 +20389,8 @@
      "system": "Terrain",
      "access": "write",
      "ops": [
-      "emplace_or_replace"
+      "emplace_or_replace",
+      "erase"
      ]
     },
     {
@@ -20219,7 +20458,8 @@
      "access": "write",
      "ops": [
       "emplace_or_replace",
-      "remove"
+      "remove",
+      "erase"
      ]
     },
     {
@@ -20754,6 +20994,13 @@
      ]
     },
     {
+     "system": "WorldTerrain",
+     "access": "read",
+     "ops": [
+      "find"
+     ]
+    },
+    {
      "system": "pass:animals",
      "access": "read",
      "ops": [
@@ -20876,7 +21123,7 @@
      "system": "BodyDrives",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -20884,7 +21131,7 @@
      "system": "Grab",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -20892,7 +21139,7 @@
      "system": "Hold",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -20907,7 +21154,7 @@
      "system": "PlayerLegs",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -20915,7 +21162,7 @@
      "system": "RiderSeat",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -20923,7 +21170,7 @@
      "system": "VRHands",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     }
@@ -22368,7 +22615,7 @@
    "touched_by": [
     {
      "system": "AgentFactory",
-     "access": "readwrite",
+     "access": "read",
      "ops": [
       "view"
      ]
@@ -22383,7 +22630,7 @@
     },
     {
      "system": "Rewards",
-     "access": "readwrite",
+     "access": "read",
      "ops": [
       "view"
      ]
@@ -22578,7 +22825,7 @@
      "system": "MountSpawn",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ]
     },
     {
@@ -22899,7 +23146,8 @@
      "ops": [
       "emplace",
       "get",
-      "remove"
+      "remove",
+      "destroy_entity"
      ]
     },
     {
@@ -23037,7 +23285,7 @@
      "system": "Herds",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace_or_replace"
      ]
     }
    ]
@@ -24332,10 +24580,44 @@
    ],
    "touched_by": [
     {
-     "system": "ModelLineup",
-     "access": "read",
+     "system": "BoxRing",
+     "access": "write",
      "ops": [
-      "get"
+      "create_entity",
+      "emplace"
+     ]
+    },
+    {
+     "system": "BoxThrower",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace"
+     ]
+    },
+    {
+     "system": "DebugMenu",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace"
+     ]
+    },
+    {
+     "system": "ModelLineup",
+     "access": "readwrite",
+     "ops": [
+      "get",
+      "create_entity",
+      "emplace"
+     ]
+    },
+    {
+     "system": "VRControl",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace"
      ]
     },
     {
@@ -24442,63 +24724,63 @@
    "touched_by": [
     {
      "system": "AnimalAgentView",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ]
     },
     {
      "system": "BoxRing",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ]
     },
     {
      "system": "BoxThrower",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ]
     },
     {
      "system": "DebugMenu",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ]
     },
     {
      "system": "GaitView",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ]
     },
     {
      "system": "ModelLineup",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ]
     },
     {
      "system": "PlayerModels",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ]
     },
     {
      "system": "SphereView",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "find"
      ]
     },
     {
      "system": "VRControl",
-     "access": "read",
+     "access": "readwrite",
      "ops": [
       "get"
      ]
@@ -24580,7 +24862,18 @@
      "system": "Sandbox",
      "access": "write",
      "ops": [
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
+     ]
+    },
+    {
+     "system": "SandboxObserve",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -24670,7 +24963,9 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ]
     },
     {
@@ -24693,7 +24988,9 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ]
     },
     {
@@ -24707,7 +25004,8 @@
      "system": "WorldView",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -25412,7 +25710,7 @@
      "system": "AnimalFactory",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25420,35 +25718,39 @@
      "system": "AnimalGaitPlayer",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "AnimalRewards",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "AnimalSoftGround",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "AnimalSync",
      "access": "read",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "BodyDrives",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25488,7 +25790,7 @@
      "system": "Grab",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25496,7 +25798,7 @@
      "system": "Hold",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25504,7 +25806,7 @@
      "system": "Mounting",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25520,14 +25822,15 @@
      "system": "PhysicsStep",
      "access": "readwrite",
      "ops": [
-      "find"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "PlayerLegs",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25543,7 +25846,7 @@
      "system": "RiderSeat",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25567,21 +25870,24 @@
      "system": "Sandbox",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "SandboxLife",
      "access": "read",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
      "system": "SandboxObserve",
      "access": "readwrite",
      "ops": [
-      "get"
+      "find",
+      "emplace"
      ]
     },
     {
@@ -25632,7 +25938,7 @@
      "system": "VRBody",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25640,7 +25946,7 @@
      "system": "VRHands",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25648,7 +25954,8 @@
      "system": "WorldTerrain",
      "access": "readwrite",
      "ops": [
-      "find"
+      "find",
+      "emplace"
      ]
     }
    ]
@@ -25909,7 +26216,7 @@
      "system": "Grab",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25917,7 +26224,7 @@
      "system": "Hold",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25925,7 +26232,7 @@
      "system": "Mounting",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25933,7 +26240,7 @@
      "system": "PlayerLegs",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     },
@@ -25941,7 +26248,7 @@
      "system": "VRHands",
      "access": "readwrite",
      "ops": [
-      "get",
+      "find",
       "emplace"
      ]
     }
@@ -28450,7 +28757,10 @@
      "access": "readwrite",
      "ops": [
       "view",
-      "get"
+      "get",
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -28499,6 +28809,7 @@
      "access": "readwrite",
      "ops": [
       "view",
+      "create_entity",
       "emplace",
       "destroy_entity"
      ]
@@ -28514,7 +28825,10 @@
      "system": "SandboxObserve",
      "access": "readwrite",
      "ops": [
-      "get"
+      "get",
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     }
    ]
@@ -28542,6 +28856,7 @@
      "access": "readwrite",
      "ops": [
       "view",
+      "create_entity",
       "emplace",
       "destroy_entity"
      ]
@@ -28558,6 +28873,7 @@
      "access": "readwrite",
      "ops": [
       "view",
+      "create_entity",
       "emplace",
       "destroy_entity"
      ]
@@ -29373,7 +29689,8 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "erase"
      ]
     },
     {
@@ -29652,7 +29969,7 @@
      "system": "MountSpawn",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ]
     },
     {
@@ -29666,7 +29983,7 @@
      "system": "PlayerSpawn",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ]
     },
     {
@@ -29701,7 +30018,8 @@
      "system": "WorldTerrain",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace",
+      "find"
      ]
     }
    ]
@@ -29734,7 +30052,7 @@
      "system": "PlayerLegs",
      "access": "readwrite",
      "ops": [
-      "try_get",
+      "find",
       "emplace"
      ]
     },
@@ -29955,7 +30273,8 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity"
      ]
     },
     {
@@ -29963,7 +30282,8 @@
      "access": "write",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "destroy_entity"
      ]
     },
     {
@@ -29985,6 +30305,7 @@
      "system": "AnimalLineup",
      "access": "write",
      "ops": [
+      "create_entity",
       "emplace"
      ]
     },
@@ -29999,6 +30320,7 @@
      "system": "AnimalWalkers",
      "access": "readwrite",
      "ops": [
+      "create_entity",
       "emplace",
       "view",
       "get"
@@ -30070,7 +30392,9 @@
      "access": "readwrite",
      "ops": [
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ]
     },
     {
@@ -30084,9 +30408,11 @@
      "system": "Herds",
      "access": "readwrite",
      "ops": [
+      "create_entity",
       "emplace",
       "get",
-      "view"
+      "view",
+      "destroy_entity"
      ]
     },
     {
@@ -30117,7 +30443,9 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -30186,7 +30514,9 @@
      "system": "Sandbox",
      "access": "write",
      "ops": [
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -30194,6 +30524,15 @@
      "access": "write",
      "ops": [
       "view"
+     ]
+    },
+    {
+     "system": "SandboxObserve",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -30226,7 +30565,9 @@
      "ops": [
       "view",
       "get",
-      "emplace"
+      "emplace",
+      "create_entity",
+      "destroy_entity"
      ]
     },
     {
@@ -30300,7 +30641,9 @@
      "ops": [
       "view",
       "emplace",
-      "get"
+      "get",
+      "create_entity",
+      "destroy_entity"
      ]
     },
     {
@@ -30384,7 +30727,8 @@
      "system": "Mountables",
      "access": "write",
      "ops": [
-      "emplace"
+      "emplace",
+      "destroy_entity"
      ]
     }
    ]
@@ -30611,7 +30955,7 @@
      "system": "VRPlayerInput",
      "access": "read",
      "ops": [
-      "try_get"
+      "find"
      ]
     },
     {
@@ -30863,7 +31207,7 @@
      "system": "PlayerViewpoint",
      "access": "write",
      "ops": [
-      "try_get"
+      "find"
      ]
     },
     {
@@ -31816,7 +32160,9 @@
      "system": "Sandbox",
      "access": "write",
      "ops": [
-      "emplace"
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -31824,6 +32170,15 @@
      "access": "read",
      "ops": [
       "view"
+     ]
+    },
+    {
+     "system": "SandboxObserve",
+     "access": "write",
+     "ops": [
+      "create_entity",
+      "emplace",
+      "destroy_entity"
      ]
     },
     {
@@ -31944,7 +32299,8 @@
      "access": "write",
      "ops": [
       "emplace",
-      "destroy_entity"
+      "destroy_entity",
+      "create_entity"
      ]
     }
    ]

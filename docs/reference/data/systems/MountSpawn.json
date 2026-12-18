@@ -4,7 +4,9 @@
   "class": "MountSpawnSys",
   "sources": [
     "src/logic/player/mount.h:152",
-    "src/logic/player/mount.cpp:482"
+    "src/logic/player/mount.cpp:482",
+    "src/logic/player/mount.cpp:492",
+    "src/logic/player/mount.cpp:499"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -83,7 +85,7 @@
       "name": "AnimalLibrary",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`animalLibrary(reg)` (loads it from disk if missing): find, species (min, max, idle, walk)"
@@ -92,7 +94,7 @@
       "name": "GroundField",
       "access": "read",
       "ops": [
-        "try_get"
+        "find"
       ],
       "notes": "`find<std::shared_ptr<GroundField>>()`: top(x, z)"
     },
@@ -100,7 +102,7 @@
       "name": "TerrainGenerator",
       "access": "read",
       "ops": [
-        "try_get"
+        "find"
       ],
       "notes": "`find<std::shared_ptr<TerrainGenerator>>()`: builds a TerrainField when there is no GroundField"
     }
@@ -108,7 +110,8 @@
   "side_effects": [
     "Creates `count` animal entities",
     "May load the animal library from disk",
-    "Logs a warning when the species is missing"
+    "Logs a warning when the species is missing",
+    "Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)"
   ],
   "tests": [],
   "docs": [

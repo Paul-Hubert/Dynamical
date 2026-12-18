@@ -6,7 +6,9 @@ class: "RigPoseApplySys"
 scope: "World"
 ---
 # RigPoseApply
+
 Forward kinematics of every RigPose onto the kinematic HumanBot's Jolt bodies (MoveKinematic, or a teleport the first time).
+
 | | |
 |---|---|
 | Kind | system |
@@ -71,5 +73,5 @@ After `Fabrik`, before `PhysicsStep`. Templates `ik_world`, `ik_demo_world`: ik_
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

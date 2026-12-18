@@ -6,7 +6,9 @@ class: "RigidBodySys"
 scope: "Both"
 ---
 # RigidBody
+
 Creates the Jolt bodies of new RigidBody, Ground and HeightField components and removes them when the components or entities go away.
+
 | | |
 |---|---|
 | Kind | system |
@@ -151,7 +153,7 @@ Must run before the step that simulates the bodies: in host scenes it comes afte
 
 ## See also
 
-- [docs/physical-agents/physics.md](../../../docs/physical-agents/physics.md)
-- [docs/physical-agents/simulation.md](../../../docs/physical-agents/simulation.md)
-- [CLAUDE.md (Physics)](../../../CLAUDE.md (Physics))
+- [docs/physical-agents/physics.md](../../physical-agents/physics.md)
+- [docs/physical-agents/simulation.md](../../physical-agents/simulation.md)
+- [CLAUDE.md (Physics)](../../../CLAUDE.md)
 

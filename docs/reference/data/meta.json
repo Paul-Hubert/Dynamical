@@ -1,5 +1,5 @@
 {
-  "commit": "148f5df",
-  "date": "2026-11-12",
+  "commit": "0cb5356",
+  "date": "2026-12-18",
   "note": "Last source commit (src/, resources/scenes/) the data was checked against. To update: git diff <commit>..HEAD -- src resources/scenes, revise the JSON of the systems, components and folders touched, set this commit, run tools/gen_reference.py"
 }

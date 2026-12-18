@@ -6,7 +6,9 @@ class: "SunVisibility"
 scope: ""
 ---
 # renderer:SunVisibility
+
 With ray tracing, one per target: the images the scene passes draw in (colour, sun, depth), the per-pixel sun rays filtered over time, and the composite into the image the target shows. Does not touch the registry.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -64,6 +66,6 @@ _None._
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/lighting/built.md](../../../docs/lighting/built.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/lighting/built.md](../../lighting/built.md)
 

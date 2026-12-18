@@ -6,7 +6,9 @@ class: "AnimalTaskSys"
 scope: "World"
 ---
 # AnimalTask
+
 Advances the walk command (`WalkCommand`: speed, turn, heading drawn from `GaitRanges`) of a dynamic animal each tick, steering toward route headings on terrain and redrawing the order (mode, head offsets) when the animal has orders.
+
 | | |
 |---|---|
 | Kind | system |
@@ -77,7 +79,7 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
+- [docs/action-agents.md](../../action-agents.md)
 

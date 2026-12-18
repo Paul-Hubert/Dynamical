@@ -6,7 +6,9 @@ class: "TimeSys"
 scope: "Host"
 ---
 # Time
+
 Keeps an in-game calendar clock (`Time` context variable) advanced by a speed factor, with a pause key and a speed panel, and shows the frame time window.
+
 | | |
 |---|---|
 | Kind | system |

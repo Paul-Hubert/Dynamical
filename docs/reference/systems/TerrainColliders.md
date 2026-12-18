@@ -6,7 +6,9 @@ class: "TerrainCollidersSys"
 scope: "Host"
 ---
 # TerrainColliders
+
 Builds static Jolt mesh colliders of the marching cubes terrain, on the CPU, only in the cells the host's moving bodies will reach this frame, and prefetches those on their path.
+
 | | |
 |---|---|
 | Kind | system |
@@ -27,7 +29,7 @@ Each tick, using the `FixedStepClock` (the same accumulator `Physics` uses):
    - required cells are sorted (x, y, z) and de-duplicated; new ones get a job whose samples are copied from the loaded chunk's `ChunkVolume` when the chunk is in `ChunkMap` (or marked empty when it has `ChunkEmpty`), else they are generated straight from the `TerrainGenerator` (`sample`), so collision works headless or before the chunk streamed in. New required jobs are run in parallel on the `tf::Executor` and waited for (inline without an executor); each meshes 17^3 samples with the CPU `MarchingCubes` (shared vertices, so Jolt can detect internal edges) into a `MeshShape`;
    - every required cell is then activated in sorted order (a prefetched job still running is waited for): a static body on `static_layer`, friction 0.8, at the cell origin, or the cell is marked empty;
    - prefetch cells not known yet get a background `silent_async` job; their bodies are only added once required;
-   - cells not used for 5 s of simulation time (`eviction_delay`, compared with `FixedStepClock::sim_time`) are evicted and their bodies removed in one batch.
+   - cells not used for 5 s of simulation time (`eviction_delay`, compared with `FixedStepClock::sim_time`) are evicted and their bodies removed in one batch (a cell whose job is still building is kept until it is done).
 5. It writes `PhysicsStats::colliders_ms` (0 in deterministic runs), `terrain_cells` (active cells) and `terrain_triangles`.
 
 In finish it waits for every job and removes every collider body. The generator used is the `std::shared_ptr<TerrainGenerator>` context variable found at construction (preinit), else a private default one (seed 1337).
@@ -109,7 +111,7 @@ Host pre tick, after `RigidBody` (bodies must be created to be seen) and after t
 
 ## See also
 
-- [CLAUDE.md (Physics, Terrain colliders)](../../../CLAUDE.md (Physics, Terrain colliders))
-- [docs/physical-agents/physics.md](../../../docs/physical-agents/physics.md)
-- [docs/players.md](../../../docs/players.md)
+- [CLAUDE.md (Physics, Terrain colliders)](../../../CLAUDE.md)
+- [docs/physical-agents/physics.md](../../physical-agents/physics.md)
+- [docs/players.md](../../players.md)
 

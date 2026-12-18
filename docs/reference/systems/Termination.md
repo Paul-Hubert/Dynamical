@@ -6,7 +6,9 @@ class: "TerminationSys"
 scope: "World"
 ---
 # Termination
+
 Decides a fall (kill, which parks the world until the window ends) and the time or route-lost truncation of the episode.
+
 | | |
 |---|---|
 | Kind | system |
@@ -75,6 +77,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
-- [docs/physical-agents/simulation.md](../../../docs/physical-agents/simulation.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
+- [docs/physical-agents/simulation.md](../../physical-agents/simulation.md)
 

@@ -6,7 +6,9 @@ class: "AnimalAnimationSys"
 scope: "Host"
 ---
 # AnimalAnimation
+
 Advances the clip of every `Animal` by the frame time and writes its `AnimalPose` (local joints, model-space joint matrices, skinning matrices), in parallel on the taskflow executor.
+
 | | |
 |---|---|
 | Kind | system |
@@ -87,5 +89,5 @@ In the host `pre` list after every system that picks clips or rates (`AnimalLine
 
 ## See also
 
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/animals.md](../../animals.md)
 

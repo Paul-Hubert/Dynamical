@@ -6,7 +6,9 @@ class: "ChunkManagerSys"
 scope: "Host"
 ---
 # ChunkManager
+
 Streams marching cubes chunk entities in and out around the desktop camera and the VR rig.
+
 | | |
 |---|---|
 | Kind | system |
@@ -17,7 +19,7 @@ Streams marching cubes chunk entities in and out around the desktop camera and t
 
 ## Functionality
 
-The chunk streamer of the marching cubes world. A chunk is a cube of `chunk::length` = 256 world units (64 marching cubes of 4 units, `src/logic/terrain/chunk.h:16`) identified by its integer chunk coordinates; each loaded chunk is one entity holding a `ChunkC` and registered in the `ChunkMap` context variable (coordinates to entity).
+The chunk streamer of the marching cubes world. A chunk is a cube of `chunk::length` = 256 world units (64 marching cubes of 4 units, `src/logic/terrain/chunk.h:19`) identified by its integer chunk coordinates; each loaded chunk is one entity holding a `ChunkC` and registered in the `ChunkMap` context variable (coordinates to entity).
 
 Every tick it gathers the *load centres* (`loadCenters`, `src/logic/systems/chunk_systems.cpp:22`): the position of the desktop `Camera` context variable when there is one, and the position of the `VRRig` when a `VRInput` says the OpenXR session is running. With no centre (no camera yet, headless) it does nothing. The view distance is `Settings::view_distance` when the `Settings` context variable exists (only in `dynamical`; set from the graphics level or `view_distance=`), else `Settings::default_view_distance` (768).
 
@@ -104,6 +106,6 @@ Host pre tick. In the scenes it comes right after `Sky` and before `ChunkGenerat
 
 ## See also
 
-- [CLAUDE.md (Terrain)](../../../CLAUDE.md (Terrain))
-- [docs/ground.md](../../../docs/ground.md)
+- [CLAUDE.md (Terrain)](../../../CLAUDE.md)
+- [docs/ground.md](../../ground.md)
 

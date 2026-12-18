@@ -6,7 +6,9 @@ class: "AnimalGaitPlayerSys"
 scope: "World"
 ---
 # AnimalGaitPlayer
+
 Demonstrations: plays the procedural walk (`GaitWalk`) of the animal's clip on its kinematic ragdoll, following a `WalkCommand` drawn by the same process as the physical animal's task, for GAIL recordings.
+
 | | |
 |---|---|
 | Kind | system |
@@ -54,7 +56,7 @@ _None._
 | [`AnimalWalkState`](../components/AnimalWalkState.md) | **RW** (readwrite) | emplace, get | the walk, the run, blended pose, bind, plane, ready/problem |
 | [`WorldRng`](../components/WorldRng.md) | **RW** (readwrite) | get | run or walk, style, yaw, phase, warm-up, command draws |
 | [`WorldClock`](../components/WorldClock.md) | **R** (read) | get | `decision_period`, `tick` |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get | kinematic bodies moved / teleported |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | kinematic bodies moved / teleported |
 
 ## Side effects
 
@@ -77,6 +79,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

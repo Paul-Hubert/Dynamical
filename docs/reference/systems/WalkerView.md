@@ -6,7 +6,9 @@ class: "WalkerViewSys"
 scope: "Host"
 ---
 # WalkerView
+
 Follows a world's physical human walker (`HumanBot`) with the desktop camera (terrain-aware on a ground field) and shows a `Walker` panel.
+
 | | |
 |---|---|
 | Kind | system |
@@ -83,5 +85,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/terrain-walker.md](../../../docs/physical-agents/reports/terrain-walker.md)
+- [docs/physical-agents/reports/terrain-walker.md](../../physical-agents/reports/terrain-walker.md)
 

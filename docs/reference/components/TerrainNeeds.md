@@ -36,7 +36,7 @@ Emplaced by the player body code on first use; emptied by TerrainColliders every
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | try_get, emplace | boxes under each player's legs pushed every frame |
+| [PlayerLegs](../systems/PlayerLegs.md) | system | Host | **RW** | find, emplace | boxes under each player's legs pushed every frame |
 | [TerrainColliders](../systems/TerrainColliders.md) | system | Host | **RW** | find | boxes taken and cleared |
 
 ## Side effects of those systems

@@ -6,7 +6,9 @@ class: "RewardsSys"
 scope: "World"
 ---
 # Rewards
+
 Observe phase: performs a pending or requested episode reset, else computes the window's reward (root speed, life/dying, win/death, energy) and the trainer's stats.
+
 | | |
 |---|---|
 | Kind | system |
@@ -45,7 +47,7 @@ Observe phase, before `Observation@observe` (which overwrites the snapshot the r
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`Ground`](../components/Ground.md) | **RW** (readwrite) | view | through `resetHumanBot` -> `applySlope`: the flat ground box is rotated for the episode's slope |
+| [`Ground`](../components/Ground.md) | **R** (read) | view | through `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): `created()`, `body`, `top_y`, `size` of every flat ground box; the box's Jolt body (not the component) is tilted and lowered for the episode's slope |
 
 ## Context variables (read / write)
 
@@ -87,7 +89,7 @@ Observe phase, before `Observation@observe` (which overwrites the snapshot the r
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
-- [docs/physical-agents/energy-formulas.md](../../../docs/physical-agents/energy-formulas.md)
-- [docs/physical-agents/reports/terrain-walker.md](../../../docs/physical-agents/reports/terrain-walker.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
+- [docs/physical-agents/energy-formulas.md](../../physical-agents/energy-formulas.md)
+- [docs/physical-agents/reports/terrain-walker.md](../../physical-agents/reports/terrain-walker.md)
 

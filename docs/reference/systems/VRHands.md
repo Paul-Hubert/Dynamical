@@ -6,14 +6,16 @@ class: "VRHandsSys"
 scope: "Host"
 ---
 # VRHands
+
 At the physics rate, turns each VR hand's last trusted controller state into its `BodyDrive` target, teleports a hand too far from its target, and passes the legs' forces on to the hands.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `VRHandsSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:103`](../../../src/logic/player/player_systems.h#L103), [`src/logic/player/vr_player.cpp:116`](../../../src/logic/player/vr_player.cpp#L116) |
+| Sources | [`src/logic/player/player_systems.h:103`](../../../src/logic/player/player_systems.h#L103), [`src/logic/player/vr_player.cpp:116`](../../../src/logic/player/vr_player.cpp#L116), [`src/logic/player/vr_player.cpp:121`](../../../src/logic/player/vr_player.cpp#L121), [`src/logic/player/vr_player.cpp:189`](../../../src/logic/player/vr_player.cpp#L189) |
 
 ## Functionality
 
@@ -66,9 +68,9 @@ Step order: after `PlayerLegs` (applied_force of this step) and before `Grab` an
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions, velocities, masses, collision groups, teleports and forces through its body interface |
+| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
 
 ## Side effects
 
@@ -88,5 +90,5 @@ Step order: after `PlayerLegs` (applied_force of this step) and before `Grab` an
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

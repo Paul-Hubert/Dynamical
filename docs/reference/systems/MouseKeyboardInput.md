@@ -6,7 +6,9 @@ class: "MouseKeyboardInputSys"
 scope: "Host"
 ---
 # MouseKeyboardInput
+
 Copies the keyboard and mouse state of `Input` into the `MouseKeyboardInput` component of the `DesktopView` player, and captures the mouse (left Alt toggles).
+
 | | |
 |---|---|
 | Kind | system |
@@ -77,5 +79,5 @@ After `Input` and `UI`, before the player systems that read the input (`PlayerVi
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

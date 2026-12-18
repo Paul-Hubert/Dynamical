@@ -86,7 +86,7 @@
     }
   ],
   "summary": "Puts a row of library animals on the ground, each walking its own path (circle, figure of eight, weave, straight), to look at the procedural walk; optionally orbits the camera round one.",
-  "functionality": "The test bench of the procedural walk (scene `animals_gait`, docs/animals.md).\n\n**init** (src/logic/animals/gait_scene.cpp:115). Each id is looked up in the `AnimalLibrary` (missing or walkless ones are skipped with a warning); its clip is the species' run, trot or walk role clip per `gait`, the walk when the asked one is missing. Each animal gets a circle of `radius x max(length, 0.3)` metres. Without an `origin` the row is centred on `levelGround()` (src/logic/animals/animal_lineup.cpp:35: the most level 41x41 candidate on a 20 m grid within 400 m of the world origin, by the heightfield part of the terrain). With `camera` the `Camera` is placed behind the row (3.5 m over the ground, pitch -0.3). Then one entity per animal: `Transform` at the right side of its circle (or at the centre for a straight path), `Animal` (species, clip), `AnimalWalker` (path, radius, speed = `speed x clip.speed`), and either an `AnimalGait` with the `style` or, without `procedural`, `animal.rate = speed`. Each is logged.\n\n**tick** (src/logic/animals/gait_scene.cpp:190). For every `Transform` + `Animal` + `AnimalWalker`, `stepWalker` (src/logic/animals/gait_scene.cpp:52) moves it: the yaw turns by `walkerCurvature` (1/r on a circle, +/-1/r alternating every loop on an eight, `sin(travelled / 1.5r)/r` on a weave, `turn` for `Free`) times the distance walked, the position advances along the heading, the height is the mean of the ground under the animal and 0.3 lengths ahead and behind, the pitch follows the slope between them (eased at 8/s, at most 0.6 rad), and the `Transform` is set (lifted by the species' sole when its feet are near y = 0). dt is clamped to 0.1 s. With `follow >= 0` the camera orbits that walker at `orbit` degrees per second, 1.9 sizes + 0.8 m away, looking at 45 % of its height.\n\nThe ground is the context's `GroundField`, else a `TerrainField` over the `TerrainGenerator`, else a level plane. `stepWalker` and `AnimalWalker` are reused by `SteeredWalk` (Free path), `GaitWalk` and the demonstrations.",
+  "functionality": "The test bench of the procedural walk (scene `animals_gait`, docs/animals.md).\n\n**init** (src/logic/animals/gait_scene.cpp:115). Each id is looked up in the `AnimalLibrary` (missing or walkless ones are skipped with a warning); its clip is the species' run, trot or walk role clip per `gait`, the walk when the asked one is missing. Each animal gets a circle of `radius x max(length, 0.3)` metres. Without an `origin` the row is centred on `levelGround()` (src/logic/animals/animal_lineup.cpp:35: the most level 41x41 candidate on a 20 m grid within 400 m of the world origin, by the heightfield part of the terrain). With `camera` the `Camera` is placed `widest radius + 9` m from the origin toward +Z (the walkers start heading away from it), 3.5 m over the ground, yaw 0, pitch -0.3. Then one entity per animal: `Transform` at the right side of its circle (or at the centre for a straight path), `Animal` (species, clip), `AnimalWalker` (path, radius, speed = `speed x clip.speed`), and either an `AnimalGait` with the `style` or, without `procedural`, `animal.rate = speed`. Each is logged.\n\n**tick** (src/logic/animals/gait_scene.cpp:190). For every `Transform` + `Animal` + `AnimalWalker`, `stepWalker` (src/logic/animals/gait_scene.cpp:52) moves it: the yaw turns by `walkerCurvature` (1/r on a circle, +/-1/r alternating every loop on an eight, `sin(travelled / 1.5r)/r` on a weave, `turn` for `Free`) times the distance walked, the position advances along the heading, the height is the mean of the ground under the animal and 0.3 lengths ahead and behind, the pitch follows the slope between them (eased at 8/s, at most 0.6 rad), and the `Transform` is set (lifted by the species' sole when its feet are near y = 0). dt is clamped to 0.1 s. With `follow >= 0` the camera orbits that walker at `orbit` degrees per second, 1.9 sizes + 0.8 m away, looking at 45 % of its height.\n\nThe ground is the context's `GroundField`, else a `TerrainField` over the `TerrainGenerator`, else a level plane. `stepWalker` and `AnimalWalker` are reused by `SteeredWalk` (Free path), `GaitWalk` and the demonstrations.",
   "lifecycle": {
     "preinit": "Creates the `Animal`, `AnimalPose`, `AnimalGait`, `AnimalWalker`, `Transform` storages (src/logic/animals/gait_scene.cpp:107).",
     "init": "Resolves the species and clips, picks the ground and the origin, moves the camera, creates the walker entities (src/logic/animals/gait_scene.cpp:115).",
@@ -103,6 +103,7 @@
       "name": "Transform",
       "access": "readwrite",
       "ops": [
+        "create_entity",
         "emplace",
         "view",
         "get"
@@ -155,7 +156,7 @@
     },
     {
       "name": "Camera",
-      "access": "readwrite",
+      "access": "write",
       "ops": [
         "find"
       ],

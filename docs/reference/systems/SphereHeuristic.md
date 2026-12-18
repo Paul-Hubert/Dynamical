@@ -6,7 +6,9 @@ class: "SphereHeuristicSys"
 scope: "World"
 ---
 # SphereHeuristic
+
 Act phase: replaces the sphere roller's action with the proportional controller `sphereHeuristic` on the last observation.
+
 | | |
 |---|---|
 | Kind | system |
@@ -55,5 +57,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
 

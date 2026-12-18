@@ -32,13 +32,14 @@ Emplaced by `ChunkManager` preinit, maintained by it.
 
 | | Systems |
 |---|---|
-| **R** read | [TerrainColliders](../systems/TerrainColliders.md) |
+| **R** read | [TerrainColliders](../systems/TerrainColliders.md), [WorldTerrain](../systems/WorldTerrain.md) |
 | **RW** readwrite | [ChunkManager](../systems/ChunkManager.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [ChunkManager](../systems/ChunkManager.md) | system | Host | **RW** | emplace, get | emplaced in preinit; chunks added on creation, erased when tagged for destruction |
 | [TerrainColliders](../systems/TerrainColliders.md) | system | Host | **R** | find | finds the chunk of a cell |
+| [WorldTerrain](../systems/WorldTerrain.md) | system | World | **R** | find | looked up by `TerrainColliders::makeJob`; worlds have none, so cells are generated |
 
 ## Side effects of those systems
 
@@ -54,6 +55,12 @@ Emplaced by `ChunkManager` preinit, maintained by it.
 - Reads `./resources/mclookup.bin` (MarchingCubes table) at construction
 - Logs a warning when a mesh shape fails
 - Tracy zone `Build collider cell`
+
+### [WorldTerrain](../systems/WorldTerrain.md)
+
+- Adds and removes static Jolt `MeshShape` bodies in the world
+- Reads `./resources/mclookup.bin`
+- CPU marching cubes and FastNoise2 sampling inline on the world's thread
 
 ## Other code that touches it
 

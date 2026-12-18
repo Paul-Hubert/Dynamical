@@ -6,7 +6,9 @@ class: "VegetationLineupSys"
 scope: "Host"
 ---
 # VegetationLineup
+
 Places one plant of each selected species in a row on the terrain at init, to compare species (and their levels of detail) side by side.
+
 | | |
 |---|---|
 | Kind | system |
@@ -81,5 +83,5 @@ Host; its init needs `ChunkGenerator`'s preinit (the generator). Scene: `vegetat
 
 ## See also
 
-- [docs/vegetation.md](../../../docs/vegetation.md)
+- [docs/vegetation.md](../../vegetation.md)
 

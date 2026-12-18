@@ -6,14 +6,16 @@ class: "MountingSys"
 scope: "Host"
 ---
 # Mounting
+
 On a press of jump, a Rider gets on the free Mountable its body touches (legs limp, AnimalSteer on the animal) or off the one it rides; also gets off when the animal is gone or the seat is lost.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `MountingSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/mount.h:107`](../../../src/logic/player/mount.h#L107), [`src/logic/player/mount.cpp:252`](../../../src/logic/player/mount.cpp#L252) |
+| Sources | [`src/logic/player/mount.h:107`](../../../src/logic/player/mount.h#L107), [`src/logic/player/mount.cpp:252`](../../../src/logic/player/mount.cpp#L252), [`src/logic/player/mount.cpp:259`](../../../src/logic/player/mount.cpp#L259), [`src/logic/player/mount.cpp:290`](../../../src/logic/player/mount.cpp#L290), [`src/logic/player/mount.cpp:313`](../../../src/logic/player/mount.cpp#L313), [`src/logic/player/mount.cpp:342`](../../../src/logic/player/mount.cpp#L342), [`src/logic/player/mount.cpp:49`](../../../src/logic/player/mount.cpp#L49) |
 
 ## Functionality
 
@@ -71,8 +73,8 @@ After the input systems and `LookTurn`, before `MountSteering` (needs Rider::mou
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; narrow phase shape queries, collision groups and the hop velocity through it |
+| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
 
 ## Side effects
 
@@ -93,5 +95,5 @@ After the input systems and `LookTurn`, before `MountSteering` (needs Rider::mou
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

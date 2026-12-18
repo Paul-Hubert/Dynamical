@@ -35,14 +35,15 @@ Emplaced by scene entities, BoxDrop, humanbot/animal agents, sandbox; removed wi
 | | Systems |
 |---|---|
 | **R** read | [WorldView](../systems/WorldView.md) |
-| **W** write | [AgentFactory](../systems/AgentFactory.md), [AnimalFactory](../systems/AnimalFactory.md), [BoxDrop](../systems/BoxDrop.md), [Sandbox](../systems/Sandbox.md) |
+| **W** write | [AgentFactory](../systems/AgentFactory.md), [AnimalFactory](../systems/AnimalFactory.md), [BoxDrop](../systems/BoxDrop.md), [Sandbox](../systems/Sandbox.md), [SandboxObserve](../systems/SandboxObserve.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [AgentFactory](../systems/AgentFactory.md) | system | World | **W** | emplace | colour of the drawn shape (path empty) |
 | [AnimalFactory](../systems/AnimalFactory.md) | system | World | **W** | emplace | only with `draw`: empty model, a colour per segment |
 | [BoxDrop](../systems/BoxDrop.md) | system | World | **W** | emplace | primitive model and colour for the viewer (`WorldView`) |
-| [Sandbox](../systems/Sandbox.md) | system | World | **W** | emplace | draw: colour of shapes and tiles |
+| [Sandbox](../systems/Sandbox.md) | system | World | **W** | create_entity, emplace, destroy_entity | draw: colour of shapes and tiles |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **W** | create_entity, emplace, destroy_entity | draw: the shapes of the animals, through `populate` on a RESET |
 | [WorldView](../systems/WorldView.md) | system | Host | **R** | try_get | World: `color`. |
 
 ## Side effects of those systems
@@ -75,6 +76,11 @@ Emplaced by scene entities, BoxDrop, humanbot/animal agents, sandbox; removed wi
 - Adds and removes Jolt bodies and constraints (ragdolls, four static walls); installs a ContactListener on the PhysicsSystem
 - Randomness from WorldRng
 - Logs a debug line per species at init
+
+### [SandboxObserve](../systems/SandboxObserve.md)
+
+- On a RESET destroys and recreates every animal, ragdoll and agent
+- Pushes trainer stats
 
 ### [WorldView](../systems/WorldView.md)
 

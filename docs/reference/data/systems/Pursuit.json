@@ -141,7 +141,9 @@
       "ops": [
         "view",
         "get",
-        "emplace"
+        "emplace",
+        "create_entity",
+        "destroy_entity"
       ],
       "notes": "component agent of each dot: reads `action` and `discrete`; on a chaser restart clears `done`, `truncated`, `reward`, `action`, `discrete`; configured on spawn (behaviour, branch, `Others` buffer)"
     }

@@ -6,7 +6,9 @@ class: "HerdWatchSys"
 scope: "Host"
 ---
 # HerdWatch
+
 Moves the desktop camera round a herd at standing height, for videos of the herds (`tools/herd_video.py`, scene `forest_herds_watch`).
+
 | | |
 |---|---|
 | Kind | system |
@@ -86,5 +88,5 @@ After `Herds` (reads its `HerdStats` of the frame) and after `PlayerControl`, wh
 
 ## See also
 
-- [docs/animals.md#herds](../../../docs/animals.md#herds)
+- [docs/animals.md#herds](../../animals.md#herds)
 

@@ -22,7 +22,7 @@
   },
   "expected_behavior": [
     "A model loaded during a frame's systems is drawn from that frame on (its sets are made in update before recording).",
-    "Each ModelC gets exactly one RayMesh with ray tracing (ray_mesh >= 0 afterwards).",
+    "Each ModelC with vertex and index buffers gets exactly one RayMesh with ray tracing (ray_mesh >= 0 afterwards).",
     "An instance whose target entity has no ModelC is silently skipped.",
     "RenderSettings::models false draws nothing."
   ],
@@ -74,7 +74,9 @@
   ],
   "side_effects": [
     "Vulkan descriptor set allocation and image views on the main thread",
-    "One white texture upload at construction"
+    "One white texture upload at construction",
+    "Descriptor set writes (one combined image sampler per material)",
+    "Records one indexed draw per model part per instance into each target's command buffer"
   ],
   "tests": [
     "captures tests/capture/*.capture.json (boxes and models in the shots)"

@@ -84,8 +84,8 @@
       "name": "AgentIO",
       "access": "readwrite",
       "ops": [
-        "emplace",
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "emplaced in preinit; `configure`, `sensor_name`, `sensors` (`nogail_order`), action/reward/done/stats cleared by the reset"
     },
@@ -125,7 +125,7 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`physicsWorld(reg)`: bodies and constraints added, teleported to the standing pose"

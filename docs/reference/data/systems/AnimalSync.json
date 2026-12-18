@@ -61,7 +61,8 @@
       "name": "PhysicsWorld",
       "access": "read",
       "ops": [
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "body positions, rotations and velocities"
     }

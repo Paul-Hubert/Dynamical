@@ -6,7 +6,9 @@ class: "BoxRingSys"
 scope: "Host"
 ---
 # BoxRing
+
 At init, drops a ring of 12 coloured dynamic boxes on the terrain around the spawn.
+
 | | |
 |---|---|
 | Kind | system |
@@ -44,17 +46,19 @@ After `ChunkGenerator` (which creates the `TerrainGenerator` in preinit) and bef
 | [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, get | Created by `spawnBox`, rotation then set. |
 | [`ModelRenderable`](../components/ModelRenderable.md) | **W** (write) | emplace | Through `spawnBox`. |
 | [`RigidBody`](../components/RigidBody.md) | **W** (write) | emplace | Dynamic box bodies through `spawnBox`. |
+| [`ModelC`](../components/ModelC.md) | **W** (write) | create_entity, emplace | Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded). |
 
 ## Context variables (read / write)
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | get | `std::shared_ptr<TerrainGenerator>`: `surfaceHeight` under each box. |
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | get | Loads the box model (through `spawnBox`). |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | get | Loads the box model (through `spawnBox`); `load` adds the model to its cache on first use. |
 
 ## Side effects
 
 - Creates 12 entities with dynamic Jolt bodies.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ## Scenes
 

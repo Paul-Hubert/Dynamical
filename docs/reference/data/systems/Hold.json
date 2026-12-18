@@ -4,7 +4,12 @@
   "class": "HoldSys",
   "sources": [
     "src/logic/player/player_systems.h:151",
-    "src/logic/player/grab.cpp:245"
+    "src/logic/player/grab.cpp:245",
+    "src/logic/player/grab.cpp:250",
+    "src/logic/player/grab.cpp:278",
+    "src/logic/player/grab.cpp:310",
+    "src/logic/player/grab.cpp:325",
+    "src/logic/player/grab.cpp:353"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -133,16 +138,16 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
-      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions and velocities, the narrow phase ray cast"
     },
     {
       "name": "FixedSteps",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -151,7 +156,7 @@
       "name": "PlayerCollision",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"

@@ -6,7 +6,9 @@ class: "PhysicsStepSys"
 scope: "World"
 ---
 # PhysicsStep
+
 One fixed tick of a world's Jolt simulation: kinematic bodies follow their Transforms, PhysicsConfig::substeps Jolt updates, then dynamic bodies' poses written back.
+
 | | |
 |---|---|
 | Kind | system |
@@ -29,7 +31,7 @@ There is no accumulator, no kill height and no `FixedSteps` hooks here: what act
 
 ### `preinit`
 
-Gets the world's `PhysicsWorld` (created from the template by `World`).
+Gets the world's `PhysicsWorld` (created from the template by `World`; `physicsWorld(reg)` emplaces a default one when missing).
 
 ### `tick`
 
@@ -57,7 +59,7 @@ World fixed lane, after the systems that create bodies (`RigidBody`), build grou
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find | `config().substeps`, `step()`, `MoveKinematic`, pose reads |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `config().substeps`, `step()`, `MoveKinematic`, pose reads (`physicsWorld(reg)` creates a default one if the template made none) |
 
 ## Side effects
 
@@ -124,6 +126,6 @@ World fixed lane, after the systems that create bodies (`RigidBody`), build grou
 
 ## See also
 
-- [docs/physical-agents/simulation.md](../../../docs/physical-agents/simulation.md)
-- [docs/physical-agents/physics.md](../../../docs/physical-agents/physics.md)
+- [docs/physical-agents/simulation.md](../../physical-agents/simulation.md)
+- [docs/physical-agents/physics.md](../../physical-agents/physics.md)
 

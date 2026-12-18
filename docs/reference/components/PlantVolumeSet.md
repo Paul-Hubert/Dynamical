@@ -43,10 +43,13 @@ Emplaced by PlantVolumes' constructor, an entry written when a species' bake fin
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:PlantVolumes](../systems/renderer_PlantVolumes.md)
 
 - Compute dispatches and blits in the frame's compute command buffer
 - GPU image allocations per species
 - Logs each baked volume
+- Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)
+- Descriptor set allocation and storage image writes per volume
 

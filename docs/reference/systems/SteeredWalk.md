@@ -6,14 +6,16 @@ class: "SteeredWalkSys"
 scope: "Host"
 ---
 # SteeredWalk
+
 Walks kinematic animals that carry an `AnimalSteer` (a rider's heading and speed) over the ground, easing speed and turn, and plays their idle / walk / run clip.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `SteeredWalkSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/animals/steer.h:45`](../../../src/logic/animals/steer.h#L45), [`src/logic/animals/steer.cpp:144`](../../../src/logic/animals/steer.cpp#L144), [`src/logic/animals/steer.cpp:165`](../../../src/logic/animals/steer.cpp#L165), [`src/logic/animals/gait_scene.cpp:52`](../../../src/logic/animals/gait_scene.cpp#L52) |
+| Sources | [`src/logic/animals/steer.h:45`](../../../src/logic/animals/steer.h#L45), [`src/logic/animals/steer.cpp:41`](../../../src/logic/animals/steer.cpp#L41), [`src/logic/animals/steer.cpp:56`](../../../src/logic/animals/steer.cpp#L56), [`src/logic/animals/steer.cpp:62`](../../../src/logic/animals/steer.cpp#L62), [`src/logic/animals/gait_scene.cpp:52`](../../../src/logic/animals/gait_scene.cpp#L52) |
 
 ## Parameters
 
@@ -26,9 +28,9 @@ Read from the scene's `params` of the system.
 
 ## Functionality
 
-`preinit` creates the storages it and its neighbours use. `init` (src/logic/animals/steer.cpp:159) picks the ground: the world's `std::shared_ptr<GroundField>`, else a `TerrainField` over the `TerrainGenerator` context variable (CPU marching cubes), else a `PlaneField`.
+`preinit` creates the storages it and its neighbours use. `init` (src/logic/animals/steer.cpp:56) picks the ground: the world's `std::shared_ptr<GroundField>`, else a `TerrainField` over the `TerrainGenerator` context variable (CPU marching cubes), else a `PlaneField`.
 
-`tick` (src/logic/animals/steer.cpp:165, dt capped at 0.1 s): every entity with `AnimalSteer` + `Transform` and neither `SteeredWalk` nor `AnimalBotProxy` gets a `SteeredWalk` whose free `AnimalWalker` starts as the animal is (heading of the transform, height, the speed its `HerdAnimal` had).
+`tick` (src/logic/animals/steer.cpp:62, dt capped at 0.1 s): every entity with `AnimalSteer` + `Transform` and neither `SteeredWalk` nor `AnimalBotProxy` gets a `SteeredWalk` whose free `AnimalWalker` starts as the animal is (heading of the transform, height, the speed its `HerdAnimal` had).
 
 For every `SteeredWalk` + `Transform`: the length (library entry length x scale) and sole of its species when it has an `Animal` and the `AnimalLibrary` context variable exists. The speed follows the asked one (`AnimalSteer::speed`, 0 when the steer is gone) as a critically damped spring of rate `response`, so its acceleration has no jump either (the rider is not thrown). The yaw rate goes toward `2.5 x` the heading error, limited by `turn / length` (0.6 to 4 rad/s), only while a speed is asked, eased at 6/s; `walker.turn = yaw_rate / speed` (no turn on the spot). `stepWalker` (gait_scene.cpp:52) moves the transform along its heading, on the ground, pitched with it.
 
@@ -76,7 +78,7 @@ After `MountSteering` (writes `AnimalSteer`), before `AnimalAnimation` and `Anim
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`AnimalLibrary`](../components/AnimalLibrary.md) | **R** (read) | find | entries (length) and species (loaded lazily on first use) |
+| [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | find | entries (length) and `species(index)`, which loads and caches a species on first use (only when the library already exists: `find`, never emplaced) |
 | [`GroundField`](../components/GroundField.md) | **R** (read) | find | `std::shared_ptr<GroundField>`, the ground walked on |
 | [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | find | `std::shared_ptr<TerrainGenerator>`: a TerrainField when there is no ground field |
 
@@ -97,6 +99,6 @@ After `MountSteering` (writes `AnimalSteer`), before `AnimalAnimation` and `Anim
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/players.md](../../players.md)
+- [docs/animals.md](../../animals.md)
 

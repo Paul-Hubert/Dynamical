@@ -6,7 +6,9 @@ class: "AnimalEpisodeSys"
 scope: "World"
 ---
 # AnimalEpisode
+
 Observe phase: publishes `done` / `truncated` to the trainer, closes the episode record and schedules the reset.
+
 | | |
 |---|---|
 | Kind | system |
@@ -45,7 +47,7 @@ _None._
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | get | reads killed/truncated/recorded; writes `fresh`, `truncated`, `episode`, `episodes`, `pending_reset` |
-| [`AgentIO`](../components/AgentIO.md) | **W** (write) | get, emplace | `done`, `truncated` |
+| [`AgentIO`](../components/AgentIO.md) | **W** (write) | find, emplace | `done`, `truncated` |
 | [`Parked`](../components/Parked.md) | **W** (write) | find | parks the world at the end of an episode |
 
 ## Side effects
@@ -76,6 +78,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

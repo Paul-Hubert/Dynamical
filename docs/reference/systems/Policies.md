@@ -6,7 +6,9 @@ class: "AgentPoliciesSys"
 scope: "World"
 ---
 # Policies
+
 Act phase for worlds whose agents are AgentIO components: every agent that asked for a decision gets its behaviour's ONNX policy's action, as the training host would give it the trainer's.
+
 | | |
 |---|---|
 | Kind | system |
@@ -72,5 +74,5 @@ _None._
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

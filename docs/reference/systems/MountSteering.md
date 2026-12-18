@@ -6,7 +6,9 @@ class: "MountSteeringSys"
 scope: "Host"
 ---
 # MountSteering
+
 For a riding player, turns its walk axis along the view's yaw into the heading and speed of the animal's `AnimalSteer`.
+
 | | |
 |---|---|
 | Kind | system |
@@ -70,5 +72,5 @@ _None._
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

@@ -6,7 +6,9 @@ class: "VRActions"
 scope: ""
 ---
 # renderer:VRActions
+
 OpenXR action set for the controllers (pose, trigger, grip, thumbstick, primary button, stick click) and the head; writes them each frame into the VRInput context variable in stage space.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -18,7 +20,7 @@ OpenXR action set for the controllers (pose, trigger, grip, thumbstick, primary 
 
 Owned by `VRRender` (src/renderer/vr_render/vr_render.cpp:28). **Construction** (src/renderer/vr_render/vr_input.cpp:20) emplaces `VRInput` and sets `enabled = ctx.vr.enabled()`; with a runtime it creates the action set and actions, suggests bindings for the Oculus Touch, Valve Index and Khronos simple controller profiles, attaches the action set and creates the hand and view spaces.
 
-**sync(time)** (line 137), called by `VRRender::prepare` after `xrWaitFrame` with the predicted display time: locates the view space (`VRInput::head`). When the session is not focused every hand is reset to defaults and it returns. Otherwise `xrSyncActions`, then per hand: trigger value and its rising edge over 0.8 (`trigger_pressed`), grip, thumbstick, primary button and its rising edge, stick click, and the grip pose with linear and angular velocities (stage space) or `pose.valid = false`.
+**sync(time)** (line 137), called by `VRRender::prepare` after `xrWaitFrame`/`xrBeginFrame` with the predicted display time (returns at once without OpenXR): locates the view space (`VRInput::head`). When the session is not focused every hand is reset to defaults and it returns. Otherwise `xrSyncActions`, then per hand: trigger value and its rising edge over 0.8 (`trigger_pressed`), grip, thumbstick, primary button and its rising edge, stick click, and the grip pose with linear and angular velocities (stage space) or `pose.valid = false`.
 
 ## Lifecycle
 
@@ -60,5 +62,5 @@ _None._
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

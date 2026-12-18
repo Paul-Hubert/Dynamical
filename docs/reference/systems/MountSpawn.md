@@ -6,14 +6,16 @@ class: "MountSpawnSys"
 scope: "Host"
 ---
 # MountSpawn
+
 Places a row of kinematic animals of one species on the ground at the start, to be ridden.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `MountSpawnSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/mount.h:152`](../../../src/logic/player/mount.h#L152), [`src/logic/player/mount.cpp:482`](../../../src/logic/player/mount.cpp#L482) |
+| Sources | [`src/logic/player/mount.h:152`](../../../src/logic/player/mount.h#L152), [`src/logic/player/mount.cpp:482`](../../../src/logic/player/mount.cpp#L482), [`src/logic/player/mount.cpp:492`](../../../src/logic/player/mount.cpp#L492), [`src/logic/player/mount.cpp:499`](../../../src/logic/player/mount.cpp#L499) |
 
 ## Parameters
 
@@ -65,15 +67,16 @@ Needs `AnimalAnimation` after it (poses) and `AnimalGait` for the procedural wal
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | get, emplace | `animalLibrary(reg)` (loads it from disk if missing): find, species (min, max, idle, walk) |
-| [`GroundField`](../components/GroundField.md) | **R** (read) | try_get | `find<std::shared_ptr<GroundField>>()`: top(x, z) |
-| [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | try_get | `find<std::shared_ptr<TerrainGenerator>>()`: builds a TerrainField when there is no GroundField |
+| [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | find, emplace | `animalLibrary(reg)` (loads it from disk if missing): find, species (min, max, idle, walk) |
+| [`GroundField`](../components/GroundField.md) | **R** (read) | find | `find<std::shared_ptr<GroundField>>()`: top(x, z) |
+| [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | find | `find<std::shared_ptr<TerrainGenerator>>()`: builds a TerrainField when there is no GroundField |
 
 ## Side effects
 
 - Creates `count` animal entities
 - May load the animal library from disk
 - Logs a warning when the species is missing
+- Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)
 
 ## Scenes
 
@@ -83,6 +86,6 @@ Needs `AnimalAnimation` after it (poses) and `AnimalGait` for the procedural wal
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/players.md](../../players.md)
+- [docs/animals.md](../../animals.md)
 

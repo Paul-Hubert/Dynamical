@@ -95,7 +95,8 @@
       "ops": [
         "view",
         "get",
-        "emplace"
+        "emplace",
+        "destroy_entity"
       ],
       "notes": "ragdoll build / destroy / stand, command, mode, head, drives, limp"
     },
@@ -107,7 +108,8 @@
         "get",
         "try_get",
         "emplace",
-        "remove"
+        "remove",
+        "destroy_entity"
       ],
       "notes": "walker agent on the animal (emplaced, removed at death, action read for drives, done/action cleared on re-stand); mind agent on the mind entity (configured, action read for orders, answered by the heuristic)"
     },
@@ -116,6 +118,7 @@
       "access": "readwrite",
       "ops": [
         "view",
+        "create_entity",
         "emplace",
         "destroy_entity"
       ],
@@ -126,6 +129,7 @@
       "access": "readwrite",
       "ops": [
         "view",
+        "create_entity",
         "emplace",
         "destroy_entity"
       ],
@@ -135,15 +139,19 @@
       "name": "Transform",
       "access": "write",
       "ops": [
-        "emplace"
+        "create_entity",
+        "emplace",
+        "destroy_entity"
       ],
-      "notes": "draw: shape and grass tile entities"
+      "notes": "draw: shape and grass tile entities (shapes destroyed with their animal or replaced when it grows)"
     },
     {
       "name": "WorldShape",
       "access": "write",
       "ops": [
-        "emplace"
+        "create_entity",
+        "emplace",
+        "destroy_entity"
       ],
       "notes": "draw: shape and grass tile entities"
     },
@@ -151,7 +159,9 @@
       "name": "ModelRef",
       "access": "write",
       "ops": [
-        "emplace"
+        "create_entity",
+        "emplace",
+        "destroy_entity"
       ],
       "notes": "draw: colour of shapes and tiles"
     }
@@ -213,7 +223,8 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "contact listener, walls, ragdoll bodies and constraints"
     },

@@ -6,7 +6,9 @@ class: "EnergySys"
 scope: "World"
 ---
 # Energy
+
 After BodySync: the energy books of the physics tick just done (whole-body energy, exact motor work per joint, contact impulses), accumulated over the decision window for the energy reward.
+
 | | |
 |---|---|
 | Kind | system |
@@ -70,7 +72,7 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/physics.md](../../../docs/physical-agents/physics.md)
-- [docs/physical-agents/energy-formulas.md](../../../docs/physical-agents/energy-formulas.md)
-- [docs/physical-agents/jolt-readouts.md](../../../docs/physical-agents/jolt-readouts.md)
+- [docs/physical-agents/physics.md](../../physical-agents/physics.md)
+- [docs/physical-agents/energy-formulas.md](../../physical-agents/energy-formulas.md)
+- [docs/physical-agents/jolt-readouts.md](../../physical-agents/jolt-readouts.md)
 

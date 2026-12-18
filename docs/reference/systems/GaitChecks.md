@@ -6,7 +6,9 @@ class: "GaitChecksSys"
 scope: "World"
 ---
 # GaitChecks
+
 After BodySync: measures the kinematic bodies against the ground, the footprints, the joint limits and the IK residuals, keeping this tick's values and the worst since `settle` seconds in GaitReport.
+
 | | |
 |---|---|
 | Kind | system |
@@ -19,7 +21,7 @@ After BodySync: measures the kinematic bodies against the ground, the footprints
 
 Runs once the feet are ready and the HumanBot is built; get-or-emplaces `GaitReport`. From the bodies' poses (`bot.state`, i.e. what Jolt has): per sole corner, the distance to the ground (penetration; contact error for corners that should be planted given the FootContact), slip of planted corners since they were planted (re-planted at each landing), sole angle against a flat print, and steps (landings). Per joint, the excess outside the IK limits and the body file's limits (worst joint). Per leg chain: IK position/rotation residuals (stance and swing apart), limit excess, the most heel relief asked; capture error from BalanceState. With hands: palm corner contact error, penetration, slip, arm IK residuals, ticks planted and holds taken, arm limit excess.
 
-`ticks` counts every call; once `state.time >= settle` (2 s) the maxima are updated, `yielded` counts ticks where a leg's limits gave way, the settle CoM/time are recorded and `mean_speed` is the CoM's horizontal displacement since then over the elapsed time. Planted marks are cleared when the ground version changed.
+The largest unevenness (`gap`) of a standing foot's print is kept as `max_gap`. `ticks` counts every call; once `state.time >= settle` (2 s) the maxima are updated, `yielded` counts ticks where a leg's limits gave way, the settle CoM/time are recorded and `mean_speed` is the CoM's horizontal displacement since then over the elapsed time. Planted marks are cleared when the ground version changed.
 
 ## Lifecycle
 
@@ -79,5 +81,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

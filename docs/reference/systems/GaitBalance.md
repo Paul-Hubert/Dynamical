@@ -6,7 +6,9 @@ class: "GaitBalanceSys"
 scope: "World"
 ---
 # GaitBalance
+
 Places the pelvis: as high as the legs reach (minus a crouch held through the stride) and where the solved pose's centre of mass sits on its target; leans the trunk for the planted hands; computes the support polygon and capture metrics.
+
 | | |
 |---|---|
 | Kind | system |
@@ -83,5 +85,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

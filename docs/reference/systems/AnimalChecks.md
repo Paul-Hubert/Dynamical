@@ -6,7 +6,9 @@ class: "AnimalChecksSys"
 scope: "World"
 ---
 # AnimalChecks
+
 Measures the quality of a recorded demonstration (joint-limit excess, lowest point, would-be falls, stretch, foot slide, observation jumps, heading flips, speed error, command kinds) into the `AnimalDemoChecks` context variable.
+
 | | |
 |---|---|
 | Kind | system |
@@ -74,6 +76,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

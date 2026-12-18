@@ -37,15 +37,15 @@ Created from scene entities; its body is removed with the component (on_destroy)
 
 | | Systems |
 |---|---|
-| **R** read | [WorldView](../systems/WorldView.md) |
+| **R** read | [AgentFactory](../systems/AgentFactory.md), [Rewards](../systems/Rewards.md), [WorldView](../systems/WorldView.md) |
 | **W** write | [PlayerSpawn](../systems/PlayerSpawn.md) |
-| **RW** readwrite | [AgentFactory](../systems/AgentFactory.md), [Rewards](../systems/Rewards.md), [RigidBody](../systems/RigidBody.md) |
+| **RW** readwrite | [RigidBody](../systems/RigidBody.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [AgentFactory](../systems/AgentFactory.md) | system | World | **RW** | view | via `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): every created flat ground box is tilted for the episode's slope (Jolt body moved) |
+| [AgentFactory](../systems/AgentFactory.md) | system | World | **R** | view | through `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): `created()`, `body`, `top_y`, `size` of every flat ground box; the box's Jolt body (not the component) is tilted and lowered for the episode's slope |
 | [PlayerSpawn](../systems/PlayerSpawn.md) | system | Host | **W** | create_entity, emplace | preinit, with `ground: true`: size 1200 x 10 x 1200 |
-| [Rewards](../systems/Rewards.md) | system | World | **RW** | view | through `resetHumanBot` -> `applySlope`: the flat ground box is rotated for the episode's slope |
+| [Rewards](../systems/Rewards.md) | system | World | **R** | view | through `resetHumanBot` -> `applySlope` (humanbot_energy.cpp:178): `created()`, `body`, `top_y`, `size` of every flat ground box; the box's Jolt body (not the component) is tilted and lowered for the episode's slope |
 | [RigidBody](../systems/RigidBody.md) | system | Both | **RW** | view, get, on_destroy | static box bodies; `body` written |
 | [WorldView](../systems/WorldView.md) | system | Host | **R** | view | World: `created()`, `top_y`, `size`. |
 

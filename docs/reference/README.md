@@ -7,11 +7,12 @@ generated: tools/gen_reference.py
 
 Generated documentation of every system, render pass, component, context variable and source folder of the engine: what each does, and for every system the components and context variables it reads and writes, and its side effects. Each component page lists every system that touches it.
 
-Checked against commit `148f5df` (2026-11-12).
+Checked against commit `0cb5356` (2026-12-18).
 
 - Pages: `systems/`, `components/`, `folders/` (Markdown with YAML front matter: MkDocs, Docusaurus, pandoc or a wiki import take them as they are)
 - [`index.json`](index.json): all of it as one JSON document; [`access.csv`](access.csv): the read / write table (system, type, access, operations)
 - Source of truth: `data/` (format in [SCHEMA.md](SCHEMA.md)). Regenerate with `python3 tools/gen_reference.py`, check coverage with `--check`
+- Export: `mkdocs build --strict` (site of all of `docs/` in `build/site`, `mkdocs.yml`; links out of `docs/` go to GitHub), `python3 tools/export_reference_docs.py` (this reference as one document: `build/docs/dynamical-reference.{md,html,docx}`, Pandoc)
 
 **Access**: **R** read, **W** write (creates, assigns, removes, destroys), **RW** both.
 
@@ -23,8 +24,8 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 
 | Name | Scope | Reads | Writes | Summary |
 |---|---|---|---|---|
-| [AgentFactory](systems/AgentFactory.md) | World | 10 | 10 | Creates the world's HumanBot walker (context variable) from the scene's HumanBotSpawn entity: loads the body and params files, builds the Jolt ragdoll, configures the AgentIO, and starts the first episode. |
-| [AnimalAgentView](systems/AnimalAgentView.md) | Host | 8 | 8 | Draws the library's skinned mesh over each world's physical animal ragdoll, optionally replaces the walk command draws by scripted orders, lays a chequer on the ground, logs a CSV, follows one animal with the camera and shows an `Animal` panel. |
+| [AgentFactory](systems/AgentFactory.md) | World | 10 | 9 | Creates the world's HumanBot walker (context variable) from the scene's HumanBotSpawn entity: loads the body and params files, builds the Jolt ragdoll, configures the AgentIO, and starts the first episode. |
+| [AnimalAgentView](systems/AnimalAgentView.md) | Host | 8 | 9 | Draws the library's skinned mesh over each world's physical animal ragdoll, optionally replaces the walk command draws by scripted orders, lays a chequer on the ground, logs a CSV, follows one animal with the camera and shows an `Animal` panel. |
 | [AnimalAnimation](systems/AnimalAnimation.md) | Host | 3 | 3 | Advances the clip of every `Animal` by the frame time and writes its `AnimalPose` (local joints, model-space joint matrices, skinning matrices), in parallel on the taskflow executor. |
 | [AnimalBotSteer](systems/AnimalBotSteer.md) | Host | 4 | 5 | Host side of a physical animal: makes one `AnimalBotProxy` entity per world with an `AnimalBot` (Transform + AnimalPose of the ragdoll), and turns the proxy's `AnimalSteer` into the bot's `WalkCommand` within its trained ranges. |
 | [AnimalChecks](systems/AnimalChecks.md) | World | 4 | 1 | Measures the quality of a recorded demonstration (joint-limit excess, lowest point, would-be falls, stretch, foot slide, observation jumps, heading flips, speed error, command kinds) into the `AnimalDemoChecks` context variable. |
@@ -40,17 +41,17 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [AnimalSync](systems/AnimalSync.md) | World | 4 | 3 | After `PhysicsStep`: reads every segment's position, rotation and velocities from Jolt into the `AnimalBot`, computes finite-difference origin velocities, and moves the drawn shape entities. |
 | [AnimalTask](systems/AnimalTask.md) | World | 2 | 2 | Advances the walk command (`WalkCommand`: speed, turn, heading drawn from `GaitRanges`) of a dynamic animal each tick, steering toward route headings on terrain and redrawing the order (mode, head offsets) when the animal has orders. |
 | [AnimalTermination](systems/AnimalTermination.md) | World | 2 | 2 | Ends the dynamic animal's episode by a fall (trunk too low, or a body other than a foot / lower leg on the ground) or truncates it by time or lost route. |
-| [AnimalWalkers](systems/AnimalWalkers.md) | Host | 8 | 6 | Puts a row of library animals on the ground, each walking its own path (circle, figure of eight, weave, straight), to look at the procedural walk; optionally orbits the camera round one. |
+| [AnimalWalkers](systems/AnimalWalkers.md) | Host | 7 | 6 | Puts a row of library animals on the ground, each walking its own path (circle, figure of eight, weave, straight), to look at the procedural walk; optionally orbits the camera round one. |
 | [BodyDrives](systems/BodyDrives.md) | Host | 4 | 3 | Owns one Jolt SixDOFConstraint with force-limited velocity motors per `BodyDrive`, and each physics step sets its target velocities to bring the body to its pose relative to the anchor. |
 | [BodySync](systems/BodySync.md) | World | 4 | 3 | After the physics step: reads every segment's pose and velocities into `HumanBot::state`, finite-differences joint anchor velocities, counts the tick, and moves the drawn shapes. |
 | [BoxDrop](systems/BoxDrop.md) | World | 1 | 4 | World init system of the test scenes: drops a grid of random boxes (and optionally capsules) above the ground with the world RNG. |
-| [BoxRing](systems/BoxRing.md) | Host | 3 | 3 | At init, drops a ring of 12 coloured dynamic boxes on the terrain around the spawn. |
-| [BoxThrower](systems/BoxThrower.md) | Host | 3 | 3 | Left click (not over ImGui) throws a 1 m box from the desktop camera at 25 m/s. |
+| [BoxRing](systems/BoxRing.md) | Host | 3 | 5 | At init, drops a ring of 12 coloured dynamic boxes on the terrain around the spawn. |
+| [BoxThrower](systems/BoxThrower.md) | Host | 3 | 5 | Left click (not over ImGui) throws a 1 m box from the desktop camera at 25 m/s. |
 | [CameraWalk](systems/CameraWalk.md) | Host | 19 | 3 | Walks the desktop camera at eye height along a chosen line through forests (and past soil patches and herds), routed around trunks and low branches, once the land, plants, animals and lighting are loaded; publishes progress in `CameraWalk`. |
 | [ChunkGenerator](systems/ChunkGenerator.md) | Host | 7 | 6 | Fills new chunks with marching cubes densities from the TerrainGenerator on the taskflow executor, nearest chunks first. |
 | [ChunkManager](systems/ChunkManager.md) | Host | 6 | 3 | Streams marching cubes chunk entities in and out around the desktop camera and the VR rig. |
 | [ControllersInput](systems/ControllersInput.md) | Host | 3 | 1 | Reads the first SDL gamepad into the `ControllersInput` component of the `DesktopView` player (sticks, triggers, A, X, left shoulder, d-pad edges). |
-| [DebugMenu](systems/DebugMenu.md) | Host | 18 | 10 | The `Dynamical` ImGui window: frame time, camera, graphics level, terrain/soil/sky/lighting/physics/grass/vegetation/animal statistics and live settings, VR state. |
+| [DebugMenu](systems/DebugMenu.md) | Host | 18 | 12 | The `Dynamical` ImGui window: frame time, camera, graphics level, terrain/soil/sky/lighting/physics/grass/vegetation/animal statistics and live settings, VR state. |
 | [DesktopRoller](systems/DesktopRoller.md) | Host | 8 | 2 | The desktop player rides a world's trained sphere: WASD relative to the camera steers it, and the desktop camera sits `eye_height` above the sphere's top. |
 | [DeVitaStepStat](systems/DeVitaStepStat.md) | World | 1 | 1 | DeVita's protocol: per stance of each foot, sagittal positive and negative work of its hip, knee and ankle; counts steps and sums accepted stances for the episode's negative/positive work ratio. |
 | [Disturbances](systems/Disturbances.md) | World | 3 | 2 | Random pushes: with probability `push_chance` per tick, an impulse and an angular impulse on one random segment of the ragdoll. |
@@ -67,16 +68,16 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [GaitFootIK](systems/GaitFootIK.md) | World | 10 | 5 | Plants the feet on the ground field: footsteps where the balance rule wants them, heel strike / flat / toe-off on prints fixed in the world, swing arcs that clear the ground; owns the legs' IKChain and IKTarget entities. |
 | [GaitHandIK](systems/GaitHandIK.md) | World | 10 | 5 | Scrambling (`GaitParams::scramble`): a hand within reach of the ground takes a hold, palm flat, keeps it while the arm reaches, then moves on; owns the arms' IKChain and IKTarget entities. |
 | [GaitRoutes](systems/GaitRoutes.md) | World | 11 | 13 | The recording episodes of the kinematic walk (GAIL demonstrations): each episode walks a fresh route drawn in the WalkRoutes slope band, unrecorded during a warm-up, then `decisions` decisions are marked recordable and the last one done. |
-| [GaitView](systems/GaitView.md) | Host | 11 | 6 | Viewer and control panel of the kinematic IK walk: a camera that keeps the feet in view, markers (test plane grid, foot and palm prints, IK targets, centre of mass, support outline) as host model entities, and a `Gait` panel that edits the command, the plane tilt and the gait parameters. |
+| [GaitView](systems/GaitView.md) | Host | 11 | 7 | Viewer and control panel of the kinematic IK walk: a camera that keeps the feet in view, markers (test plane grid, foot and palm prints, IK targets, centre of mass, support outline) as host model entities, and a `Gait` panel that edits the command, the plane tilt and the gait parameters. |
 | [Grab](systems/Grab.md) | Host | 11 | 5 | Unity's Grabber and Thrower: while a hand's grip is held, locks it with a Jolt FixedConstraint to what it touches (a body or the world), and on release throws a body with the player's and controller's velocity. |
 | [GroundPlane](systems/GroundPlane.md) | World | 0 | 1 | Makes a tilted plane through the origin the world's ground field (`std::shared_ptr<GroundField>` context variable) in preinit. |
 | [GroundTerrain](systems/GroundTerrain.md) | World | 1 | 2 | Makes the marching cubes terrain the world's ground field: a TerrainField over the world's TerrainGenerator (created with `seed` if missing). |
-| [Herds](systems/Herds.md) | Host | 13 | 7 | World-anchored herds of library animals that spawn around the viewer, graze, travel to new places within range of their home, keep apart and round tree trunks, stand on the ground and lean with it. |
+| [Herds](systems/Herds.md) | Host | 14 | 7 | World-anchored herds of library animals that spawn around the viewer, graze, travel to new places within range of their home, keep apart and round tree trunks, stand on the ground and lean with it. |
 | [HerdWatch](systems/HerdWatch.md) | Host | 8 | 1 | Moves the desktop camera round a herd at standing height, for videos of the herds (`tools/herd_video.py`, scene `forest_herds_watch`). |
 | [Hold](systems/Hold.md) | Host | 15 | 6 | The FPS hold: interact picks up the dynamic body looked at (a BodyDrive anchored on the player brings it in front of the eyes), interact again drops it, primary throws it, the control axis changes the distance. |
 | [Input](systems/Input.md) | Host | 2 | 1 | Pumps the SDL event queue once a frame into the `Input` context variable (keys as action bits, mouse buttons, motion, wheel, text, window state). |
 | [LookTurn](systems/LookTurn.md) | Host | 6 | 1 | Turns the `PlayerView` of players with a `LookTurn` by the view axis of their input (mouse motion, or a stick at a rate). |
-| [ModelLineup](systems/ModelLineup.md) | Host | 3 | 3 | At init, lines up every glTF file of `resources/models/` (except `box.gltf`) behind the spawn, scaled to 4 m tall, each with a box collider. |
+| [ModelLineup](systems/ModelLineup.md) | Host | 3 | 5 | At init, lines up every glTF file of `resources/models/` (except `box.gltf`) behind the spawn, scaled to 4 m tall, each with a box collider. |
 | [ModelWatcher](systems/ModelWatcher.md) | Host | 4 | 2 | Viewer host system: loads ONNX policies for the worlds (a file, or the newest checkpoint of a training run, watched for new ones) and injects them as each world's `PolicyHandle`. |
 | [Mountables](systems/Mountables.md) | Host | 8 | 6 | Gives the animals of the listed species a `Mountable` measured once per species on its skin (saddle, carrying joint, trunk box, speeds), and a kinematic collider body while a rider is around. |
 | [Mounting](systems/Mounting.md) | Host | 13 | 6 | On a press of jump, a Rider gets on the free Mountable its body touches (legs limp, AnimalSteer on the animal) or off the one it rides; also gets off when the animal is gone or the seat is lost. |
@@ -88,29 +89,29 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [PhysicsStep](systems/PhysicsStep.md) | World | 4 | 3 | One fixed tick of a world's Jolt simulation: kinematic bodies follow their Transforms, PhysicsConfig::substeps Jolt updates, then dynamic bodies' poses written back. |
 | [PlayerControl](systems/PlayerControl.md) | Host | 4 | 3 | Owns the desktop `Camera` context variable: places it at the spawn and flies it with WASD/Space/Ctrl and right-mouse look; R moves the VR play area under it. |
 | [PlayerLegs](systems/PlayerLegs.md) | Host | 12 | 5 | Unity's GenericPlayer legs: at the physics rate, stands the body over the ground with a capped upward force, walks it along the view's yaw and jumps, all as forces on its dynamic body; asks for terrain colliders under the legs. |
-| [PlayerModels](systems/PlayerModels.md) | Host | 3 | 1 | Gives a box `ModelRenderable` to every player `Hand` and `Prop` the simulation created without one. |
+| [PlayerModels](systems/PlayerModels.md) | Host | 3 | 2 | Gives a box `ModelRenderable` to every player `Hand` and `Prop` the simulation created without one. |
 | [PlayerSpawn](systems/PlayerSpawn.md) | Host | 1 | 19 | Creates one physical player (FPS or VR) on the ground and a few boxes (props) in front of it, optionally a flat ground. |
 | [PlayerViewpoint](systems/PlayerViewpoint.md) | Host | 6 | 2 | After Physics, puts the desktop `Camera` at the eyes of the `DesktopView` player (or behind it with `ThirdPerson`) and the `VRRig` so that the tracked head sits on the `VRBody`. |
 | [Policies](systems/Policies.md) | World | 1 | 1 | Act phase for worlds whose agents are AgentIO components: every agent that asked for a decision gets its behaviour's ONNX policy's action, as the training host would give it the trainer's. |
 | [Policy](systems/Policy.md) | World | 2 | 2 | Act phase: runs the world's `PolicyHandle` on its single `AgentIO` observation to write the window's action. |
 | [Pursuit](systems/Pursuit.md) | World | 5 | 5 | The pursuit fixture: chasers and runners as points on a square field, agents of two behaviours (`Chaser`, `Runner`) that are AgentIO components, born, caught and replaced. |
 | [PursuitObserve](systems/PursuitObserve.md) | World | 5 | 5 | Observe phase of the pursuit: pays every due dot its reward, decides its end of episode, writes its observation and asks for a decision. |
-| [Rewards](systems/Rewards.md) | World | 7 | 6 | Observe phase: performs a pending or requested episode reset, else computes the window's reward (root speed, life/dying, win/death, energy) and the trainer's stats. |
+| [Rewards](systems/Rewards.md) | World | 7 | 5 | Observe phase: performs a pending or requested episode reset, else computes the window's reward (root speed, life/dying, win/death, energy) and the trainer's stats. |
 | [RiderSeat](systems/RiderSeat.md) | Host | 7 | 3 | Holds a rider's body over the saddle with a force that cancels gravity and pulls toward the saddle like a critically damped spring, eased in over `settle` and capped at `max_acceleration`. |
 | [RigidBody](systems/RigidBody.md) | Both | 6 | 7 | Creates the Jolt bodies of new RigidBody, Ground and HeightField components and removes them when the components or entities go away. |
 | [RigPoseApply](systems/RigPoseApply.md) | World | 4 | 2 | Forward kinematics of every RigPose onto the kinematic HumanBot's Jolt bodies (MoveKinematic, or a teleport the first time). |
 | [Sandbox](systems/Sandbox.md) | World | 12 | 12 | The sandbox's world-start and window-start rules: loads the species, builds the arena walls, spawns animals (ragdoll + walker agent + mind agent), and each window removes carcasses, stands the fallen up, gives births and immigrants, and turns the minds' decisions into walk commands and the walkers' into joint drives. |
 | [SandboxHeuristic](systems/SandboxHeuristic.md) | World | 4 | 1 | Act phase: the scripted mind `sandboxHeuristic` answers every mind agent that asked for a decision. |
 | [SandboxLife](systems/SandboxLife.md) | World | 8 | 5 | The sandbox's rules of life, every tick after PhysicsStep: reads the ragdolls, detects falls, spends and gains energy, feeds, wounds from the recorded contacts, mates, kills, and regrows the grass. |
-| [SandboxObserve](systems/SandboxObserve.md) | World | 12 | 9 | Observe phase of the sandbox: the minds that are due (or whose animal died) get their reward from the objective and the reward file's terms, their end and observation; every walker gets its reward, end and stacked observation. |
+| [SandboxObserve](systems/SandboxObserve.md) | World | 12 | 12 | Observe phase of the sandbox: the minds that are due (or whose animal died) get their reward from the objective and the reward file's terms, their end and observation; every walker gets its reward, end and stacked observation. |
 | [SandboxWatch](systems/SandboxWatch.md) | Host | 4 | 1 | Orbits the desktop camera round a living animal of the sandbox in world 0 (until it dies), or tours from animal to animal of alternating species. |
 | [Sky](systems/Sky.md) | Host | 2 | 1 | Sets the scene's Sky context variable (time of day, day length, latitude, season) and advances the time of day. |
 | [SphereControl](systems/SphereControl.md) | World | 9 | 8 | Sphere roller, before PhysicsStep: at the start of a window applies a pending episode reset and turns the agent's action into a world torque; every tick adds that torque to the sphere's Jolt body. |
 | [SphereHeuristic](systems/SphereHeuristic.md) | World | 1 | 1 | Act phase: replaces the sphere roller's action with the proportional controller `sphereHeuristic` on the last observation. |
 | [SphereObserve](systems/SphereObserve.md) | World | 9 | 8 | Sphere roller, Observe phase: the window's mean reward and end of episode, then the 16-float observation in the goal frame of the live target, which becomes the decision target of the next window. |
 | [SphereTask](systems/SphereTask.md) | World | 5 | 3 | Sphere roller, after PhysicsStep: accumulates the per-tick reward against the observed target, drifts the live target toward its goal, and ends the episode off the field or after a fall. |
-| [SphereView](systems/SphereView.md) | Host | 12 | 3 | Follows one world's rolling sphere agent with the desktop camera, draws target/velocity bars and rotation dots as host model entities, and shows a `Sphere roller` panel. |
-| [SteeredWalk](systems/SteeredWalk.md) | Host | 10 | 3 | Walks kinematic animals that carry an `AnimalSteer` (a rider's heading and speed) over the ground, easing speed and turn, and plays their idle / walk / run clip. |
+| [SphereView](systems/SphereView.md) | Host | 12 | 4 | Follows one world's rolling sphere agent with the desktop camera, draws target/velocity bars and rotation dots as host model entities, and shows a `Sphere roller` panel. |
+| [SteeredWalk](systems/SteeredWalk.md) | Host | 10 | 4 | Walks kinematic animals that carry an `AnimalSteer` (a rider's heading and speed) over the ground, easing speed and turn, and plays their idle / walk / run clip. |
 | [Task](systems/Task.md) | World | 3 | 2 | Unity's ArcUpdate: every `arc_frames_60hz` (scaled to the world rate) ticks, a new target is placed and (outside continuous speed mode) a new target speed is drawn. |
 | [Termination](systems/Termination.md) | World | 2 | 2 | Decides a fall (kill, which parks the world until the window ends) and the time or route-lost truncation of the episode. |
 | [Terrain](systems/Terrain.md) | Host | 10 | 12 | Meshes chunk densities on the GPU with the marching cubes compute shader, owns the per-chunk vertex buffers and indirect draws, and destroys unloaded chunk entities. |
@@ -123,13 +124,13 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [VegetationLineup](systems/VegetationLineup.md) | Host | 2 | 3 | Places one plant of each selected species in a row on the terrain at init, to compare species (and their levels of detail) side by side. |
 | [VegetationScatter](systems/VegetationScatter.md) | Host | 5 | 4 | Test scattering: a few random plants of selected vegetation-library species on every chunk crossing the surface, deterministic per seed and chunk. |
 | [VRBody](systems/VRBody.md) | Host | 10 | 6 | Unity's VRPlayer: moves the player's body with the head's motion in the room, turns the play area with the view axis, sets the legs' height from the head and the view from the head's gaze, and holds poses while the session is not focused. |
-| [VRControl](systems/VRControl.md) | Host | 6 | 5 | VR locomotion of the play area (left stick move, right stick turn), right-trigger box throwing, and kinematic box hands that follow the controllers. |
+| [VRControl](systems/VRControl.md) | Host | 6 | 7 | VR locomotion of the play area (left stick move, right stick turn), right-trigger box throwing, and kinematic box hands that follow the controllers. |
 | [VRHands](systems/VRHands.md) | Host | 9 | 6 | At the physics rate, turns each VR hand's last trusted controller state into its `BodyDrive` target, teleports a hand too far from its target, and passes the legs' forces on to the hands. |
 | [VRPlayerInput](systems/VRPlayerInput.md) | Host | 2 | 2 | Copies the headset state of the `VRInput` context variable into the `VRTracking` and `VRPlayerInput` components of every VR player. |
 | [VRRoller](systems/VRRoller.md) | Host | 8 | 2 | The VR player rides a world's trained sphere: left stick or head lean (after pressing A) steers it, and the VR play area is placed on the sphere's top. |
 | [WalkerView](systems/WalkerView.md) | Host | 4 | 1 | Follows a world's physical human walker (`HumanBot`) with the desktop camera (terrain-aware on a ground field) and shows a `Walker` panel. |
 | [WorldStepper](systems/WorldStepper.md) | Host | 3 | 2 | Steps the scene's simulation worlds (`Worlds`) in real time from the frame clock, at most 8 fixed ticks a frame, with pause and single-step from a `Worlds` panel; publishes the interpolation factor in `WorldStepperState`. |
-| [WorldTerrain](systems/WorldTerrain.md) | World | 4 | 3 | Marching cubes ground of a world: TerrainColliders on the world's PhysicsWorld, built synchronously each tick around every dynamic body and ragdoll. |
+| [WorldTerrain](systems/WorldTerrain.md) | World | 6 | 3 | Marching cubes ground of a world: TerrainColliders on the world's PhysicsWorld, built synchronously each tick around every dynamic body and ragdoll. |
 | [WorldView](systems/WorldView.md) | Host | 9 | 4 | Mirrors the bodies and shapes of the scene's worlds into host entities (`Transform` + `ModelRenderable` + `WorldViewLink`) laid out on a grid, interpolated between ticks, so the renderer only reads the host registry. |
 
 ## Render passes
@@ -167,7 +168,7 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 |---|---|---|
 | [`Animal`](components/Animal.md) | 2 / 2 / 6 | An animal of the library, next to a `Transform`: which species, which clip it plays and where in it, with a cross fade from the previous clip. |
 | [`AnimalBotProxy`](components/AnimalBotProxy.md) | 2 / 1 / 0 | Host-side stand-in for the physical animal of a world: its Transform is the animal's model space at the trunk, with an AnimalPose of its joints. |
-| [`AnimalGait`](components/AnimalGait.md) | 1 / 3 / 1 | On an animal that walks procedurally whenever it plays a walk, trot or run clip: the style of its walk and the state of its feet. |
+| [`AnimalGait`](components/AnimalGait.md) | 1 / 2 / 2 | On an animal that walks procedurally whenever it plays a walk, trot or run clip: the style of its walk and the state of its feet. |
 | [`AnimalPose`](components/AnimalPose.md) | 7 / 2 / 2 | The pose of an animal this frame: its joints relative to their parents, in model space, and the skinning matrices. |
 | [`AnimalShow`](components/AnimalShow.md) | 0 / 0 / 1 | On an animal of the lineup (scene `animals_test`): the clips it plays one after the other. |
 | [`AnimalSpawn`](components/AnimalSpawn.md) | 1 / 0 / 0 | Scene entity asking the world for its physical animal: which body, params and ranges, and how it moves. |
@@ -190,7 +191,7 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [`GaitState`](components/GaitState.md) | 2 / 0 / 5 | The kinematic walk's running state: clock, phase, followed speed and heading, reference point, this tick's gait laws, slope, both feet (FootState) and hands (HandState), scrambling. |
 | [`Grabbed`](components/Grabbed.md) | 1 / 0 / 1 | On a dynamic body held by one or two VR hands: which hands. |
 | [`Grabber`](components/Grabber.md) | 0 / 1 / 1 | Unity's Grabber and Thrower on a hand: locks onto what it touches while the grip is held, throws on release. |
-| [`Ground`](components/Ground.md) | 1 / 1 / 3 | A flat static ground: a Jolt box whose top face is at top_y, on the STATIC layer. |
+| [`Ground`](components/Ground.md) | 3 / 1 / 1 | A flat static ground: a Jolt box whose top face is at top_y, on the STATIC layer. |
 | [`Hand`](components/Hand.md) | 2 / 1 / 1 | Unity's Hand: a rigid body following a controller through a BodyDrive anchored on its player; teleported when more than `failsafe` away. |
 | [`HeightField`](components/HeightField.md) | 0 / 0 / 1 | Rolling hills: a static Jolt height field centred on the origin, sampled from a sum of plane waves. |
 | [`Held`](components/Held.md) | 1 / 0 / 1 | On the body a Holder holds: by whom. |
@@ -200,8 +201,8 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [`IKChain`](components/IKChain.md) | 2 / 1 / 3 | A chain of a rig's joints from root to tip, solved by Fabrik whenever it has enabled IKTargets; also carries the last solve's results. |
 | [`IKTarget`](components/IKTarget.md) | 3 / 3 / 0 | What a system wants from an IKChain: a tip position, rotation and pole, with weight and priority. |
 | [`LookTurn`](components/LookTurn.md) | 1 / 1 / 0 | Marks a player whose view axis turns its PlayerView (Unity's LookTurn). |
-| [`ModelC`](components/ModelC.md) | 2 / 2 / 1 | GPU mesh of a loaded glTF file (or code mesh), on its own entity; instances point at that entity with ModelRenderable. |
-| [`ModelRef`](components/ModelRef.md) | 1 / 4 / 0 | A glTF model (path under resources/) and colour to draw at the entity's Transform, in a form headless code can carry. |
+| [`ModelC`](components/ModelC.md) | 1 / 6 / 2 | GPU mesh of a loaded glTF file (or code mesh), on its own entity; instances point at that entity with ModelRenderable. |
+| [`ModelRef`](components/ModelRef.md) | 1 / 5 / 0 | A glTF model (path under resources/) and colour to draw at the entity's Transform, in a form headless code can carry. |
 | [`ModelRenderable`](components/ModelRenderable.md) | 2 / 8 / 2 | Draws the glTF model held by another entity (a `ModelManager` model entity with `ModelC`) at this entity's `Transform`, with a tint. |
 | [`Mountable`](components/Mountable.md) | 2 / 0 / 2 | On an animal that can be ridden: its saddle, the joint carrying it, its trunk box, the speeds a rider asks, its rider and collider. |
 | [`MountCollider`](components/MountCollider.md) | 1 / 1 / 0 | On the entity holding the kinematic box body of a Mountable. |
@@ -226,12 +227,12 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [`SphereAgent`](components/SphereAgent.md) | 1 / 0 / 5 | The sphere roller agent next to the sphere's Transform and RigidBody: the task settings (scene JSON) and the episode state. |
 | [`SteeredWalk`](components/SteeredWalk.md) | 1 / 0 / 1 | The walk over the ground of a steered kinematic animal. |
 | [`ThirdPerson`](components/ThirdPerson.md) | 1 / 1 / 0 | Puts the desktop camera behind and above a DesktopView player's eyes. |
-| [`Transform`](components/Transform.md) | 20 / 17 / 16 | Position, rotation and scale of an entity in the world. |
+| [`Transform`](components/Transform.md) | 20 / 18 / 16 | Position, rotation and scale of an entity in the world. |
 | [`VRBody`](components/VRBody.md) | 4 / 1 / 1 | Unity's VRPlayer: the body under the head, the play-area yaw, and the pose-hold state. |
 | [`VRPlayerInput`](components/VRPlayerInput.md) | 6 / 2 / 0 | Unity's VRPlayerInput: the headset controllers' sticks, buttons and triggers; a GenericPlayerInput. |
 | [`VRTracking`](components/VRTracking.md) | 3 / 2 / 0 | Head and hands of a headset in stage space, for one VR player. |
 | [`WalkRoutes`](components/WalkRoutes.md) | 3 / 0 / 0 | Where a walker's episodes go on uneven ground: spawn points and target directions are drawn until the ground along the path stays in a slope band. |
-| [`WorldShape`](components/WorldShape.md) | 4 / 3 / 0 | One collision shape of a world's ragdoll segment, drawn by WorldView; its Transform and PhysicsPose follow the segment. |
+| [`WorldShape`](components/WorldShape.md) | 4 / 4 / 0 | One collision shape of a world's ragdoll segment, drawn by WorldView; its Transform and PhysicsPose follow the segment. |
 | [`WorldViewLink`](components/WorldViewLink.md) | 0 / 1 / 0 | On a host entity drawn by WorldView: which world and which entity of that world it mirrors. |
 
 ## Tags
@@ -258,15 +259,15 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [`AgentsReset`](components/AgentsReset.md) | 0 / 2 / 2 | World flag of worlds whose agents are components: the host asks every agent for a fresh start at the next Observe phase. |
 | [`AnimalBot`](components/AnimalBot.md) | 3 / 1 / 13 | The physical animal of a world: its body, params, ranges, ragdoll parts, per-segment state, command, order, episode bookkeeping and recording state. |
 | [`AnimalDemoChecks`](components/AnimalDemoChecks.md) | 0 / 0 / 1 | Quality measures of a recorded demonstration, accumulated by `AnimalChecks`. |
-| [`AnimalLibrary`](components/AnimalLibrary.md) | 1 / 0 / 10 | Context variable: the index of the generated animal library (`resources/animals/library.json`) and a cache of the species loaded from it. |
+| [`AnimalLibrary`](components/AnimalLibrary.md) | 0 / 0 / 11 | Context variable: the index of the generated animal library (`resources/animals/library.json`) and a cache of the species loaded from it. |
 | [`AnimalStats`](components/AnimalStats.md) | 2 / 1 / 0 | Context variable written by `AnimalPass` each frame: how many animals there are, drawn, their triangles and joints, species loaded and loading. |
 | [`AnimalWalkState`](components/AnimalWalkState.md) | 1 / 0 / 1 | The procedural walk (and run) played on a kinematic animal for the demonstrations. |
-| [`Camera`](components/Camera.md) | 13 / 7 / 6 | The free flying camera of the desktop window. |
+| [`Camera`](components/Camera.md) | 13 / 8 / 5 | The free flying camera of the desktop window. |
 | [`CameraWalk`](components/CameraWalk.md) | 0 / 0 / 1 | Where the CameraWalk system's walk is: its line, progress and whether it has started or finished. |
-| [`ChunkMap`](components/ChunkMap.md) | 1 / 0 / 1 | Chunk coordinates to chunk entity, for the chunks currently loaded. |
+| [`ChunkMap`](components/ChunkMap.md) | 2 / 0 / 1 | Chunk coordinates to chunk entity, for the chunks currently loaded. |
 | [`ContactRecorderHandle`](components/ContactRecorderHandle.md) | 0 / 0 / 1 | Owns the Jolt ContactImpulseListener that records the solved contacts of each step for EnergyFormulas. |
 | [`Context`](components/Context.md) | 3 / 1 / 0 | The renderer's Vulkan/OpenXR/SDL context, stored in the registry context as a raw pointer `Context*`. |
-| [`Executor`](components/Executor.md) | 7 / 0 / 0 | The Taskflow `tf::Executor` of the host registry: the worker pool for chunk generation, collider meshing, asset loading and parallel command recording. |
+| [`Executor`](components/Executor.md) | 8 / 0 / 0 | The Taskflow `tf::Executor` of the host registry: the worker pool for chunk generation, collider meshing, asset loading and parallel command recording. |
 | [`FixedStepClock`](components/FixedStepClock.md) | 0 / 0 / 2 | The host's fixed 60 Hz step accumulator, shared by TerrainColliders (look-ahead) and Physics (steps). |
 | [`FixedSteps`](components/FixedSteps.md) | 1 / 0 / 6 | Hooks the host's systems run at the physics rate, before and after each Jolt step of Physics. |
 | [`ForestField`](components/ForestField.md) | 2 / 1 / 0 | Where the forests are: cover 0..1 and kind of forest (stand) over the world, from patch noise and the land's slope. |
@@ -280,7 +281,7 @@ A scene (`resources/scenes/<name>.scene.json`) lists the systems by registry nam
 | [`HumanBot`](components/HumanBot.md) | 10 / 1 / 11 | The HumanBot walker of a world: body and params, the Jolt ragdoll, its state, command, episode counters and the energy / DeVita / formula books. |
 | [`Input`](components/Input.md) | 3 / 2 / 5 | The desktop window's keyboard, mouse and window state for the frame, written by the `Input` system from SDL events. |
 | [`LightingStats`](components/LightingStats.md) | 2 / 2 / 1 | What the ray traced lighting is doing, for the debug menu and for captures, which wait for settled(). |
-| [`ModelManager`](components/ModelManager.md) | 9 / 1 / 1 | Context variable caching loaded glTF files (and code meshes) by path/key, mapping each to the entity that holds its ModelC. |
+| [`ModelManager`](components/ModelManager.md) | 0 / 1 / 10 | Context variable caching loaded glTF files (and code meshes) by path/key, mapping each to the entity that holds its ModelC. |
 | [`Parked`](components/Parked.md) | 0 / 11 / 0 | World flag: a killed agent waits for the end of its decision window; only Observe systems run. |
 | [`PhysicsStats`](components/PhysicsStats.md) | 1 / 3 / 0 | Counters and timings of the host physics for the debug menu. |
 | [`PhysicsWorld`](components/PhysicsWorld.md) | 6 / 0 / 27 | A Jolt physics system with its job system and temporary allocator. |

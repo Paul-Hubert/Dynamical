@@ -6,7 +6,9 @@ class: "DisturbancesSys"
 scope: "World"
 ---
 # Disturbances
+
 Random pushes: with probability `push_chance` per tick, an impulse and an angular impulse on one random segment of the ragdoll.
+
 | | |
 |---|---|
 | Kind | system |
@@ -68,5 +70,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
 

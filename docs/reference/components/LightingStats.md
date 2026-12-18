@@ -51,7 +51,7 @@ Emplaced by RayScene when ray tracing is enabled; lives with the registry.
 | [DebugMenu](../systems/DebugMenu.md) | system | Host | **R** | find | Ray tracing statistics. |
 | [renderer:PlantVolumes](../systems/renderer_PlantVolumes.md) | renderer |  | **RW** | get | structures_pending += species still to bake |
 | [renderer:ProbeVolume](../systems/renderer_ProbeVolume.md) | renderer |  | **W** | get | bricks, probes_pending, probes_active |
-| [renderer:RayScene](../systems/renderer_RayScene.md) | renderer |  | **W** | emplace, get | chunks_lit, chunks_pending, structures_pending, plants_near, plants_far, instances |
+| [renderer:RayScene](../systems/renderer_RayScene.md) | renderer |  | **W** | emplace, get | chunks_lit, chunks_pending, structures_pending, structure_bytes (added per queued build), plants_near, plants_far, instances |
 
 ## Side effects of those systems
 
@@ -66,24 +66,29 @@ Emplaced by RayScene when ray tracing is enabled; lives with the registry.
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [renderer:PlantVolumes](../systems/renderer_PlantVolumes.md)
 
 - Compute dispatches and blits in the frame's compute command buffer
 - GPU image allocations per species
 - Logs each baked volume
+- Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)
+- Descriptor set allocation and storage image writes per volume
 
 ### [renderer:ProbeVolume](../systems/renderer_ProbeVolume.md)
 
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ## Other code that touches it
 

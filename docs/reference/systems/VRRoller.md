@@ -6,7 +6,9 @@ class: "RollerPlayerSys"
 scope: "Host"
 ---
 # VRRoller
+
 The VR player rides a world's trained sphere: left stick or head lean (after pressing A) steers it, and the VR play area is placed on the sphere's top.
+
 | | |
 |---|---|
 | Kind | system |
@@ -95,5 +97,5 @@ After `WorldStepper` (this frame's poses) and before `VRControl`, which places t
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
 

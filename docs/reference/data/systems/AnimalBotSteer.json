@@ -4,9 +4,9 @@
   "class": "AnimalBotSteerSys",
   "sources": [
     "src/logic/animals/steer.h:74",
-    "src/logic/animals/steer.cpp:252",
-    "src/logic/animals/steer.cpp:262",
-    "src/logic/animals/steer.cpp:341"
+    "src/logic/animals/steer.cpp:149",
+    "src/logic/animals/steer.cpp:159",
+    "src/logic/animals/steer.cpp:238"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -19,7 +19,7 @@
     }
   ],
   "summary": "Host side of a physical animal: makes one `AnimalBotProxy` entity per world with an `AnimalBot` (Transform + AnimalPose of the ragdoll), and turns the proxy's `AnimalSteer` into the bot's `WalkCommand` within its trained ranges.",
-  "functionality": "`tick` (src/logic/animals/steer.cpp:262) does nothing without the `Worlds` context variable. For every world whose registry has a built, dynamic `AnimalBot`: the slowest trained speed (`ranges.speed[0] x walk_speed`) and fastest (`run_speed[1] x run_speed` when the ranges and the body run, else `speed[1] x walk_speed`).\n\nThe first time (or when the entity was destroyed) it creates a host entity with `Transform` and `AnimalBotProxy` (world index, species index in the library via `animalLibrary(reg)` which loads the library on first use, walk and top speed), and, when the library has the species, its skeleton (`animalBodyBind`) and an `AnimalPose`.\n\nEvery tick the proxy's `Transform` is the animal's model space where its trunk stands: upright, rotated about Y by the trunk's heading (relative to its spawn rotation), positioned so that the trunk's spawn position lands on the trunk. With a skeleton, `skeletonFromSegments` gives the joints from the segment poses, expressed in that model space into `AnimalPose::world` (for whatever rides on a joint: the saddle of `Mountables`).\n\nThe command: if the proxy has an `AnimalSteer`, or `free` is `stand`, the speed is the steer's (0 without one) clamped to the fastest, raised to the slowest when over 0.05 m/s (no order between standing and the slowest walk was trained), else 0; with a steer and a speed the turn is `1.5 x heading error / speed`, clamped to the tightest trained turn (`radius[0]` or `run_radius[0]` lengths when the speed is a run, at least 0.5); it writes `wanted_speed`, `wanted_turn` and `until = +inf` (the task's draws stop; `AnimalTask` keeps easing speed and turn and integrating the heading). With `wander` and no steer, a command held at `until = inf` is released (`until = time`) so the task draws again.\n\n`finish` destroys the proxies.\n\nScene: `player_deer` (after `WorldStepper`, with `AnimalAgentView` drawing the skin and `Mountables` / `Mounting` / `MountSteering` making the rider).",
+  "functionality": "`tick` (src/logic/animals/steer.cpp:159) does nothing without the `Worlds` context variable. For every world whose registry has a built, dynamic `AnimalBot`: the slowest trained speed (`ranges.speed[0] x walk_speed`) and fastest (`run_speed[1] x run_speed` when the ranges and the body run, else `speed[1] x walk_speed`).\n\nThe first time (or when the entity was destroyed) it creates a host entity with `Transform` and `AnimalBotProxy` (world index, species index in the library via `animalLibrary(reg)` which loads the library on first use, walk and top speed), and, when the library has the species, its skeleton (`animalBodyBind`) and an `AnimalPose`.\n\nEvery tick the proxy's `Transform` is the animal's model space where its trunk stands: upright, rotated about Y by the trunk's heading (relative to its spawn rotation), positioned so that the trunk's spawn position lands on the trunk. With a skeleton, `skeletonFromSegments` gives the joints from the segment poses, expressed in that model space into `AnimalPose::world` (for whatever rides on a joint: the saddle of `Mountables`).\n\nThe command: if the proxy has an `AnimalSteer`, or `free` is `stand`, the speed is the steer's (0 without one) clamped to the fastest, raised to the slowest when over 0.05 m/s (no order between standing and the slowest walk was trained), else 0; with a steer and a speed the turn is `1.5 x heading error / speed`, clamped to the tightest trained turn (`radius[0]` or `run_radius[0]` lengths when the speed is a run, at least 0.5); it writes `wanted_speed`, `wanted_turn` and `until = +inf` (the task's draws stop; `AnimalTask` keeps easing speed and turn and integrating the heading). With `wander` and no steer, a command held at `until = inf` is released (`until = time`) so the task draws again.\n\n`finish` (src/logic/animals/steer.cpp:238) destroys the proxies (with their `Transform`, `AnimalPose` and any `AnimalSteer` a rider left on them).\n\nScene: `player_deer` (after `WorldStepper`, with `AnimalAgentView` drawing the skin and `Mountables` / `Mounting` / `MountSteering` making the rider).",
   "lifecycle": {
     "preinit": "Creates the storages of AnimalSteer, AnimalBotProxy, Transform.",
     "tick": "Proxy per world, its transform and pose, command from its steer.",
@@ -46,7 +46,8 @@
       "access": "write",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "destroy_entity"
       ],
       "notes": "the animal's model space"
     },
@@ -55,7 +56,8 @@
       "access": "write",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "destroy_entity"
       ],
       "notes": "`world`: the joints from the ragdoll's segments"
     },
@@ -89,10 +91,10 @@
       "name": "AnimalLibrary",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
-      "notes": "`animalLibrary(reg)`: loaded on first use; species index and species"
+      "notes": "`animalLibrary(reg)` (find, else emplace and load): `find(species id)` for the index, `species(index)` loads and caches the species"
     }
   ],
   "side_effects": [

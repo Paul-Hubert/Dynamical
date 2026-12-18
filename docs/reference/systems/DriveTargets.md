@@ -6,7 +6,9 @@ class: "DriveTargetsSys"
 scope: "World"
 ---
 # DriveTargets
+
 Act phase: turns the window's 120 continuous actions into the swing-twist motors' gains, target orientations and target angular velocities.
+
 | | |
 |---|---|
 | Kind | system |
@@ -77,6 +79,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
-- [docs/physical-agents/physics.md](../../../docs/physical-agents/physics.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
+- [docs/physical-agents/physics.md](../../physical-agents/physics.md)
 

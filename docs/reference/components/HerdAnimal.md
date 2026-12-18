@@ -40,7 +40,7 @@ Emplaced by `Herds` when a herd spawns; destroyed with the entity when the herd 
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [Herds](../systems/Herds.md) | system | Host | **RW** | emplace, get, remove | emplaced at spawn (herd kind, cell); `moving`, `speed` written each tick; removed from a steered member when its herd despawns |
+| [Herds](../systems/Herds.md) | system | Host | **RW** | emplace, get, remove, destroy_entity | emplaced at spawn (herd kind, cell); `moving`, `speed` written each tick; removed from a steered member when its herd despawns |
 | [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **R** | try_get | the starting speed |
 
 ## Side effects of those systems

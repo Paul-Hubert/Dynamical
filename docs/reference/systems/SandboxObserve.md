@@ -6,7 +6,9 @@ class: "SandboxObserveSys"
 scope: "World"
 ---
 # SandboxObserve
+
 Observe phase of the sandbox: the minds that are due (or whose animal died) get their reward from the objective and the reward file's terms, their end and observation; every walker gets its reward, end and stacked observation.
+
 | | |
 |---|---|
 | Kind | system |
@@ -50,11 +52,14 @@ Observe phase, after `SandboxLife`. The host reads the AgentIOs after it; `Sandb
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`SandboxAnimal`](../components/SandboxAnimal.md) | **RW** (readwrite) | view, get | window counters, objective, share, nearest distances, walker episode flags, reported, restand |
-| [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | view, get | rating, observation, order sensor, snapshots, previous frame, killed |
-| [`SandboxMind`](../components/SandboxMind.md) | **RW** (readwrite) | get | fresh, phase |
-| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | get, try_get | mind and walker: reward, done, truncated, stats, observation, sensors, requested |
-| [`SandboxShape`](../components/SandboxShape.md) | **RW** (readwrite) | view, emplace, destroy_entity | through populate on a RESET (draw) |
+| [`SandboxAnimal`](../components/SandboxAnimal.md) | **RW** (readwrite) | view, get, create_entity, emplace, destroy_entity | window counters, objective, share, nearest distances, walker episode flags, reported, restand; every animal destroyed and spawned again by `populate` on a RESET |
+| [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | view, get, emplace, destroy_entity | rating, observation, order sensor, snapshots, previous frame, killed; ragdolls destroyed and rebuilt on a RESET |
+| [`SandboxMind`](../components/SandboxMind.md) | **RW** (readwrite) | get, create_entity, emplace, destroy_entity | fresh, phase; mind entities replaced on a RESET |
+| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | get, try_get, emplace, destroy_entity | mind and walker: reward, done, truncated, stats, observation, sensors, requested |
+| [`SandboxShape`](../components/SandboxShape.md) | **RW** (readwrite) | view, create_entity, emplace, destroy_entity | through populate on a RESET (draw) |
+| [`Transform`](../components/Transform.md) | **W** (write) | create_entity, emplace, destroy_entity | draw: the shapes of the animals, through `populate` on a RESET |
+| [`WorldShape`](../components/WorldShape.md) | **W** (write) | create_entity, emplace, destroy_entity | draw: the shapes of the animals, through `populate` on a RESET |
+| [`ModelRef`](../components/ModelRef.md) | **W** (write) | create_entity, emplace, destroy_entity | draw: the shapes of the animals, through `populate` on a RESET |
 
 ## Context variables (read / write)
 
@@ -66,7 +71,7 @@ Observe phase, after `SandboxLife`. The host reads the AgentIOs after it; `Sandb
 | [`WorldInfo`](../components/WorldInfo.md) | **R** (read) | find, get | grass seed on RESET |
 | [`WorldRng`](../components/WorldRng.md) | **RW** (readwrite) | get | through populate on RESET |
 | [`AgentEnvParams`](../components/AgentEnvParams.md) | **R** (read) | find | through spawn on RESET |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get | ragdolls rebuilt on RESET |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | ragdolls rebuilt on RESET |
 
 ## Side effects
 
@@ -91,5 +96,5 @@ Observe phase, after `SandboxLife`. The host reads the AgentIOs after it; `Sandb
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

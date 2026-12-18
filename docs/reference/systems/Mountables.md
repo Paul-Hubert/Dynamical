@@ -6,14 +6,16 @@ class: "MountablesSys"
 scope: "Host"
 ---
 # Mountables
+
 Gives the animals of the listed species a `Mountable` measured once per species on its skin (saddle, carrying joint, trunk box, speeds), and a kinematic collider body while a rider is around.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `MountablesSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/mount.h:82`](../../../src/logic/player/mount.h#L82), [`src/logic/player/mount.cpp:65`](../../../src/logic/player/mount.cpp#L65) |
+| Sources | [`src/logic/player/mount.h:82`](../../../src/logic/player/mount.h#L82), [`src/logic/player/mount.cpp:65`](../../../src/logic/player/mount.cpp#L65), [`src/logic/player/mount.cpp:78`](../../../src/logic/player/mount.cpp#L78), [`src/logic/player/mount.cpp:90`](../../../src/logic/player/mount.cpp#L90), [`src/logic/player/mount.cpp:95`](../../../src/logic/player/mount.cpp#L95), [`src/logic/player/mount.cpp:171`](../../../src/logic/player/mount.cpp#L171), [`src/logic/player/mount.cpp:244`](../../../src/logic/player/mount.cpp#L244) |
 
 ## Parameters
 
@@ -73,16 +75,16 @@ After `AnimalAnimation` and `AnimalGait` (pose of the frame) and the spawners / 
 | [`AnimalPose`](../components/AnimalPose.md) | **R** (read) | all_of | whether a proxy has a skeleton |
 | [`Mountable`](../components/Mountable.md) | **RW** (readwrite) | view, emplace, get, on_destroy | emplaced; rider read; collider written |
 | [`Rider`](../components/Rider.md) | **R** (read) | view | positions of the riders |
-| [`Transform`](../components/Transform.md) | **RW** (readwrite) | view, get, emplace | animal transforms read; collider transforms emplaced and written |
+| [`Transform`](../components/Transform.md) | **RW** (readwrite) | view, get, create_entity, emplace, destroy_entity | animal and rider transforms read; collider transforms emplaced and written every frame; collider entities destroyed when no rider is near |
 | [`MountCollider`](../components/MountCollider.md) | **W** (write) | create_entity, emplace, destroy_entity | collider entities |
-| [`Ungrabbable`](../components/Ungrabbable.md) | **W** (write) | emplace | on collider entities |
+| [`Ungrabbable`](../components/Ungrabbable.md) | **W** (write) | emplace, destroy_entity | on collider entities |
 | [`RigidBody`](../components/RigidBody.md) | **W** (write) | emplace, destroy_entity | kinematic box of the collider |
 
 ## Context variables (read / write)
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | get, emplace | `animalLibrary(reg)`: emplaced and loaded from disk if missing; entries, species, directory |
+| [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | find, emplace | `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from disk if missing; entries, `species()` (loaded on first use), directory |
 
 ## Side effects
 
@@ -104,6 +106,6 @@ After `AnimalAnimation` and `AnimalGait` (pose of the frame) and the spawners / 
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/players.md](../../players.md)
+- [docs/animals.md](../../animals.md)
 

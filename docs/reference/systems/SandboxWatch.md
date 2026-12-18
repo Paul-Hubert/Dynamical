@@ -6,7 +6,9 @@ class: "SandboxWatchSys"
 scope: "Host"
 ---
 # SandboxWatch
+
 Orbits the desktop camera round a living animal of the sandbox in world 0 (until it dies), or tours from animal to animal of alternating species.
+
 | | |
 |---|---|
 | Kind | system |
@@ -81,5 +83,5 @@ _None._
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

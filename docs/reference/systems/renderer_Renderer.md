@@ -6,7 +6,9 @@ class: "Renderer"
 scope: ""
 ---
 # renderer:Renderer
+
 Owns the Vulkan context, both render targets, the lighting helpers and the scene passes; prepare() waits and acquires, render() updates every helper and pass on the main thread, submits transfer -> compute -> graphics and records both targets in parallel.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -33,7 +35,7 @@ Created by `Game` (src/view/game.cpp:135) before any system, so systems find its
 
 **prepare()** (line 122, start of every loop iteration): advances `ctx.frame_index` (NUM_FRAMES = 3), waits the frame's fence, `ClassicRender::prepare` (acquires the swapchain image unless `Input::window_showing` is false), `VRRender::prepare` (OpenXR events, xrWaitFrame/xrBeginFrame, `VRActions::sync` writes `VRInput`).
 
-**render()** (line 142, after the systems ticked): time is wall time since start, or `FrameClock::time` when `RunArgs::deterministic()`. Main thread updates, in this order: `Lights::update` (LightsUBO from `Sky`, `PointLight`s), `TreeShade::update`, `SoilMaps::update`, every pass's `update(frame_index)`, then with ray tracing `PlantVolumes::prepare`, `RayScene::update`, `ProbeVolume::update`, `PlantVolumes::update`. Then it flushes the transfer queue (signals a semaphore if it had work), the compute queue (marching cubes from the `Terrain` system, ray scene builds, probes, skinning, plant bakes; waits on transfer), writes both targets' view UBOs (`updateView`, reads `Camera` / `VRRig`), records the desktop and headset command buffers concurrently on the `tf::Executor`, and submits both in one graphics submission that waits on the compute semaphore and the swapchain acquire; then `VRRender::endFrame` and `ClassicRender::present`.
+**render()** (line 142, after the systems ticked): time is wall time since start, or `FrameClock::time` when `RunArgs::deterministic()`. Main thread updates, in this order: `Lights::update` (LightsUBO from `Sky`, `PointLight`s), `TreeShade::update`, `SoilMaps::update`, every pass's `update(frame_index)`, then with ray tracing `PlantVolumes::prepare`, `RayScene::update`, `ProbeVolume::update`, `PlantVolumes::update`. Then it flushes the transfer queue (signals a semaphore if it had work), the compute queue (marching cubes from the `Terrain` system, ray scene builds, probes, skinning, plant bakes; waits on transfer), writes both targets' view UBOs (`updateView`, reads `Camera` / `VRRig`), records the desktop and headset command buffers concurrently on the `tf::Executor`, and submits both in one graphics submission that waits on the last of the transfer/compute semaphores that had work and on the swapchain acquire (desktop), signalling the present semaphore and the frame fence; then `VRRender::endFrame` and `ClassicRender::present`.
 
 **Captures**: `requestCapture` before render, `takeCapture` after (waits the fence and reads back the swapchain copy). **finish()** waits idle, clears all `ModelC` and erases `ModelManager` before the device goes; the destructor destroys passes then helpers in reverse order.
 
@@ -110,7 +112,7 @@ Game loop: `prepare()` -> systems pre_tick/post_tick -> `render()` (src/view/gam
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/graphics.md](../../../docs/graphics.md)
-- [docs/profiling.md](../../../docs/profiling.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/graphics.md](../../graphics.md)
+- [docs/profiling.md](../../profiling.md)
 

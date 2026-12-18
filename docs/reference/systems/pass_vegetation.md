@@ -6,7 +6,9 @@ class: "VegetationPass"
 scope: ""
 ---
 # pass:vegetation
+
 Draws every Transform + Plant entity with the SpeedTree geometry of its species (loaded on first use on taskflow), one level of detail per plant and target, and with ray tracing far plants from their baked volume.
+
 | | |
 |---|---|
 | Kind | pass |
@@ -22,7 +24,7 @@ Listed as `"vegetation"` in `renderer.passes`.
 
 **Loading** (`request`, line 145): the first time a plant (or `VegetationPreload`) needs species `i`, a `Job` is queued with `tf::Executor::silent_async` (at most 6 at a time) that reads a copy of the `VegetationLibrary`: `loadSpecies`, `loadGeometry`, and decodes every texture not loaded yet with mips. `finishJob` (line 210, main thread, from `update`) uploads textures, vertex/index buffers, builds the material descriptor sets, and with ray tracing hands the most detailed non-billboard level to the rays: a `RayMesh` (kind Plant, parts per draw with mean colour, alpha-tested leaf texture registered with `RayMeshes::texture`, transmission) added to `RayMeshes`, its index stored in `RayPlantMeshes::mesh[species]` with the species bounds in `min`/`max`. Failures log an error; the species is marked Failed.
 
-**update()** (line 334, main thread): finishes done jobs, resets `VegetationStats` and counts loaded/loading species (requests preloads). Returns when `RenderSettings::vegetation` is false. Builds an eye per target: desktop from `Camera` (position, fov, forward, a cone over a 21:9 window for culling when `vegetation_params.cull`), headset from `VRRig` and `VRInput::head` when the session runs (no culling). For each `Transform` + `Plant` it requests unknown species, skips unready ones, culls against the cone, picks the level of detail by projected height times `vegetation_params.lod_bias` (or `force_lod`, or `Plant::lod`; `Plant::volume` always the volume), and where the chosen level is a billboard and `far_plants_on_screen` is on and the species' volume is baked (`PlantVolumeSet::species[s].index >= 0`) it lists a volume box instead. Instances are sorted by species and level; desktop instances count into `stats.drawn` and `stats.triangles`.
+**update()** (line 334, main thread): finishes done jobs, resets `VegetationStats` and counts loaded/loading species (requests preloads). Returns when `RenderSettings::vegetation` is false. Builds an eye per target: desktop from `Camera` (position, fov, forward, a cone over a 21:9 window for culling when `vegetation_params.cull`), headset from `VRRig` and `VRInput::head` when the session runs (no culling). For each `Transform` + `Plant` it requests unknown species, skips unready ones, culls against the cone, picks the level of detail by projected height times `vegetation_params.lod_bias` (or `force_lod`, or `Plant::lod`; `Plant::volume` always the volume; a plant smaller on screen than the last level's threshold is not drawn), and where the chosen level is a billboard and `far_plants_on_screen` is on and the species' volume is baked (`PlantVolumeSet::species[s].index >= 0`) it lists a volume box instead. Instances are sorted by species and level; desktop instances count into `stats.drawn` and `stats.triangles`.
 
 **record()** (line 481): binds per species vertex/index buffers, per material the one- or two-sided pipeline and material set, pushes model matrix, tint and flags (alpha cutoff, billboard, normal map / subsurface by `vegetation_params`), draws indexed. Then the volume boxes: 36 vertices each with `vegetation_volume.vert/.rt.frag`, reading `PlantVolumeSet` for the volume index, bounds and voxel size.
 
@@ -88,6 +90,7 @@ Drawn after terrain and grass in the scene lists. `update()` runs before `RaySce
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ## Tests
 
@@ -96,7 +99,7 @@ Drawn after terrain and grass in the scene lists. `update()` runs before `RaySce
 
 ## See also
 
-- [docs/vegetation.md](../../../docs/vegetation.md)
-- [docs/forest.md](../../../docs/forest.md)
-- [docs/lighting.md](../../../docs/lighting.md)
+- [docs/vegetation.md](../../vegetation.md)
+- [docs/forest.md](../../forest.md)
+- [docs/lighting.md](../../lighting.md)
 

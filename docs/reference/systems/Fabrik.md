@@ -6,7 +6,9 @@ class: "FabrikSys"
 scope: "World"
 ---
 # Fabrik
+
 Solves every IKChain that has enabled IKTargets in one batch (FABRIK with pole, joint limits, optional yielding) and writes the joint angles into the rig's RigPose.
+
 | | |
 |---|---|
 | Kind | system |
@@ -77,5 +79,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

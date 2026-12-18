@@ -105,9 +105,9 @@ Emplaced by `AnimalFactory::init` (world context); its ragdoll destroyed in `Ani
 | [AnimalSync](../systems/AnimalSync.md) | system | World | **RW** | get | position, rotation, linear, angular, origin_previous, origin_velocity, history_valid, tick, window_ticks |
 | [AnimalTask](../systems/AnimalTask.md) | system | World | **RW** | get | `command` (time, until, speed, turn, yaw, wanted_*, target), `route_lost`, `mode`, `head`, `order_until`; reads routes, ground, ranges, body |
 | [AnimalTermination](../systems/AnimalTermination.md) | system | World | **RW** | get | reads state, params, body, ground; writes `killed`, `fall_cause`, `fall_segment`, `truncated` |
-| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, get, emplace | ragdoll build / destroy / stand, command, mode, head, drives, limp |
+| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, get, emplace, destroy_entity | ragdoll build / destroy / stand, command, mode, head, drives, limp |
 | [SandboxLife](../systems/SandboxLife.md) | system | World | **RW** | view, get | `syncAnimalBot` (segment states, velocities, tick counters); `killed`, `fall_cause`, `fall_segment`; reads mode and body |
-| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | view, get | rating, observation, order sensor, snapshots, previous frame, killed |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | view, get, emplace, destroy_entity | rating, observation, order sensor, snapshots, previous frame, killed; ragdolls destroyed and rebuilt on a RESET |
 | [SandboxWatch](../systems/SandboxWatch.md) | system | Host | **R** | view, get | World 0 (component on each animal): `position[0]` (trunk), `body->length`, `body->height`, `body->stand_height`. |
 
 ## Side effects of those systems

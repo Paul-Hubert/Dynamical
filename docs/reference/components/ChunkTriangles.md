@@ -38,7 +38,7 @@ Set by `Terrain` `NUM_FRAMES` frames after meshing, removed on re-mesh.
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [Terrain](../systems/Terrain.md) | system | Host | **W** | emplace_or_replace, remove | triangle count read back (ray tracing); removed on re-mesh |
+| [Terrain](../systems/Terrain.md) | system | Host | **W** | emplace_or_replace, remove, erase | triangle count read back (ray tracing); removed on re-mesh; storage cleared (`reg.clear`) in the destructor |
 | [renderer:RayScene](../systems/renderer_RayScene.md) | renderer |  | **R** | view, get, all_of, on_destroy | triangle count and slot of the counted mesh; its destruction retires the chunk's structure |
 
 ## Side effects of those systems
@@ -57,6 +57,7 @@ Set by `Terrain` `NUM_FRAMES` frames after meshing, removed on re-mesh.
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ## Other code that touches it
 

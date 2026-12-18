@@ -48,11 +48,11 @@
   "context": [
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "find"
       ],
-      "notes": "Loads the box model."
+      "notes": "Loads the box model; `load` adds the model to its cache (and creates its model entity) on first use."
     }
   ],
   "side_effects": [],

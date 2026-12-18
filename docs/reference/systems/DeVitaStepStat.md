@@ -6,7 +6,9 @@ class: "DeVitaStepStatSys"
 scope: "World"
 ---
 # DeVitaStepStat
+
 DeVita's protocol: per stance of each foot, sagittal positive and negative work of its hip, knee and ankle; counts steps and sums accepted stances for the episode's negative/positive work ratio.
+
 | | |
 |---|---|
 | Kind | system |
@@ -65,5 +67,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/energy-formulas.md](../../../docs/physical-agents/energy-formulas.md)
+- [docs/physical-agents/energy-formulas.md](../../physical-agents/energy-formulas.md)
 

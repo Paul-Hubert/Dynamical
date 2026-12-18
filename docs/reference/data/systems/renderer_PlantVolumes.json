@@ -92,7 +92,9 @@
   "side_effects": [
     "Compute dispatches and blits in the frame's compute command buffer",
     "GPU image allocations per species",
-    "Logs each baked volume"
+    "Logs each baked volume",
+    "Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)",
+    "Descriptor set allocation and storage image writes per volume"
   ],
   "tests": [
     "LIGHT.* tests/unit/lighting.cpp",

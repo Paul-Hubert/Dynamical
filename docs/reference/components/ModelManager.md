@@ -33,21 +33,20 @@ Emplaced by the Renderer constructor, erased in Renderer::finish. Absent in head
 
 | | Systems |
 |---|---|
-| **R** read | [AnimalAgentView](../systems/AnimalAgentView.md), [BoxRing](../systems/BoxRing.md), [BoxThrower](../systems/BoxThrower.md), [DebugMenu](../systems/DebugMenu.md), [GaitView](../systems/GaitView.md), [ModelLineup](../systems/ModelLineup.md), [PlayerModels](../systems/PlayerModels.md), [SphereView](../systems/SphereView.md), [VRControl](../systems/VRControl.md) |
 | **W** write | [renderer:Renderer](../systems/renderer_Renderer.md) |
-| **RW** readwrite | [WorldView](../systems/WorldView.md) |
+| **RW** readwrite | [AnimalAgentView](../systems/AnimalAgentView.md), [BoxRing](../systems/BoxRing.md), [BoxThrower](../systems/BoxThrower.md), [DebugMenu](../systems/DebugMenu.md), [GaitView](../systems/GaitView.md), [ModelLineup](../systems/ModelLineup.md), [PlayerModels](../systems/PlayerModels.md), [SphereView](../systems/SphereView.md), [VRControl](../systems/VRControl.md), [WorldView](../systems/WorldView.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **R** | get | Box primitive for the chequer. |
-| [BoxRing](../systems/BoxRing.md) | system | Host | **R** | get | Loads the box model (through `spawnBox`). |
-| [BoxThrower](../systems/BoxThrower.md) | system | Host | **R** | get | Box model, through `spawnBox`. |
-| [DebugMenu](../systems/DebugMenu.md) | system | Host | **R** | get | Through `spawnBox` (box model). |
-| [GaitView](../systems/GaitView.md) | system | Host | **R** | find | Box and sphere primitives. |
-| [ModelLineup](../systems/ModelLineup.md) | system | Host | **R** | get | Loads each glTF (creates model entities, uploads GPU buffers). |
-| [PlayerModels](../systems/PlayerModels.md) | system | Host | **R** | find | Loads the box model. |
-| [SphereView](../systems/SphereView.md) | system | Host | **R** | find | Loads the box primitive. |
-| [VRControl](../systems/VRControl.md) | system | Host | **R** | get | Loads `resources/models/box.gltf` (creates the model entity on first load). |
+| [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **RW** | get | Box primitive for the chequer; `load` adds the model to its cache (and creates its model entity) on first use. |
+| [BoxRing](../systems/BoxRing.md) | system | Host | **RW** | get | Loads the box model (through `spawnBox`); `load` adds the model to its cache on first use. |
+| [BoxThrower](../systems/BoxThrower.md) | system | Host | **RW** | get | Box model, through `spawnBox`; `load` adds the model to its cache on first use. |
+| [DebugMenu](../systems/DebugMenu.md) | system | Host | **RW** | get | Through `spawnBox` (box model); `load` adds the model to its cache on first use. |
+| [GaitView](../systems/GaitView.md) | system | Host | **RW** | find | Box and sphere primitives; `load` adds the model to its cache (and creates its model entity) on first use. |
+| [ModelLineup](../systems/ModelLineup.md) | system | Host | **RW** | get | Loads each glTF (creates model entities, uploads GPU buffers). |
+| [PlayerModels](../systems/PlayerModels.md) | system | Host | **RW** | find | Loads the box model; `load` adds the model to its cache (and creates its model entity) on first use. |
+| [SphereView](../systems/SphereView.md) | system | Host | **RW** | find | Loads the box primitive; `load` adds the model to its cache (and creates its model entity) on first use. |
+| [VRControl](../systems/VRControl.md) | system | Host | **RW** | get | Loads `resources/models/box.gltf` (creates the model entity on first load); `load` adds the model to its cache on first use. |
 | [WorldView](../systems/WorldView.md) | system | Host | **RW** | find | `load` primitives, `add` generated capsule meshes (new model entities, GPU uploads). |
 | [renderer:Renderer](../systems/renderer_Renderer.md) | renderer |  | **W** | emplace, erase | emplaced in the constructor, erased in finish() |
 
@@ -63,15 +62,18 @@ Emplaced by the Renderer constructor, erased in Renderer::finish. Absent in head
 ### [BoxRing](../systems/BoxRing.md)
 
 - Creates 12 entities with dynamic Jolt bodies.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [BoxThrower](../systems/BoxThrower.md)
 
 - Creates a dynamic box entity with a Jolt body per click.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [DebugMenu](../systems/DebugMenu.md)
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [GaitView](../systems/GaitView.md)
 
@@ -83,6 +85,7 @@ Emplaced by the Renderer constructor, erased in Renderer::finish. Absent in head
 - Reads the `resources/models` directory and glTF files.
 - Creates entities with dynamic Jolt bodies.
 - GPU uploads of the models (ModelManager).
+- Logs an error (ModelManager) for each glTF that fails to load.
 
 ### [PlayerModels](../systems/PlayerModels.md)
 

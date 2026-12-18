@@ -76,7 +76,7 @@ Created by `spawnSandboxAnimal` (populate, births, immigrants); turned into a ca
 | [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, get, emplace, destroy_entity, create_entity | life state; created by spawn, destroyed with a carcass |
 | [SandboxHeuristic](../systems/SandboxHeuristic.md) | system | World | **R** | try_get | species of the mind's animal |
 | [SandboxLife](../systems/SandboxLife.md) | system | World | **RW** | view, get | every life field; death, meat, rot, mating, window counters |
-| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | view, get | window counters, objective, share, nearest distances, walker episode flags, reported, restand |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | view, get, create_entity, emplace, destroy_entity | window counters, objective, share, nearest distances, walker episode flags, reported, restand; every animal destroyed and spawned again by `populate` on a RESET |
 | [SandboxWatch](../systems/SandboxWatch.md) | system | Host | **R** | view, get, try_get | World 0: `dead`, `species` index. |
 
 ## Side effects of those systems

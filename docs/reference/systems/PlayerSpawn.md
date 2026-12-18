@@ -6,14 +6,16 @@ class: "PlayerSpawnSys"
 scope: "Host"
 ---
 # PlayerSpawn
+
 Creates one physical player (FPS or VR) on the ground and a few boxes (props) in front of it, optionally a flat ground.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `PlayerSpawnSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:39`](../../../src/logic/player/player_systems.h#L39), [`src/logic/player/player_body.cpp:122`](../../../src/logic/player/player_body.cpp#L122), [`src/logic/player/player_body.cpp:45`](../../../src/logic/player/player_body.cpp#L45), [`src/logic/player/player_body.cpp:72`](../../../src/logic/player/player_body.cpp#L72) |
+| Sources | [`src/logic/player/player_systems.h:39`](../../../src/logic/player/player_systems.h#L39), [`src/logic/player/player_body.cpp:122`](../../../src/logic/player/player_body.cpp#L122), [`src/logic/player/player_body.cpp:133`](../../../src/logic/player/player_body.cpp#L133), [`src/logic/player/player_body.cpp:138`](../../../src/logic/player/player_body.cpp#L138), [`src/logic/player/player_body.cpp:45`](../../../src/logic/player/player_body.cpp#L45), [`src/logic/player/player_body.cpp:72`](../../../src/logic/player/player_body.cpp#L72) |
 
 ## Parameters
 
@@ -94,7 +96,7 @@ First of the player systems in `pre`; `preinit` must come before `RigidBody`'s i
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | try_get | `find<std::shared_ptr<TerrainGenerator>>()` in init: `surfaceHeight(x, z)` for the player and the props; 0 when absent |
+| [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | find | `find<std::shared_ptr<TerrainGenerator>>()` in init: `surfaceHeight(x, z)` for the player and the props; 0 when absent |
 
 ## Side effects
 
@@ -116,5 +118,5 @@ First of the player systems in `pre`; `preinit` must come before `RigidBody`'s i
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

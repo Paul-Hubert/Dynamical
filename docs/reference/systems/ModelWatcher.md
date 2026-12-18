@@ -6,7 +6,9 @@ class: "ModelWatcherSys"
 scope: "Host"
 ---
 # ModelWatcher
+
 Viewer host system: loads ONNX policies for the worlds (a file, or the newest checkpoint of a training run, watched for new ones) and injects them as each world's `PolicyHandle`.
+
 | | |
 |---|---|
 | Kind | system |
@@ -97,5 +99,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/inference-and-replay.md](../../../docs/physical-agents/inference-and-replay.md)
+- [docs/physical-agents/inference-and-replay.md](../../physical-agents/inference-and-replay.md)
 

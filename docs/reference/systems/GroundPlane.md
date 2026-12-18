@@ -6,7 +6,9 @@ class: "GroundPlaneSys"
 scope: "World"
 ---
 # GroundPlane
+
 Makes a tilted plane through the origin the world's ground field (`std::shared_ptr<GroundField>` context variable) in preinit.
+
 | | |
 |---|---|
 | Kind | system |
@@ -83,5 +85,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

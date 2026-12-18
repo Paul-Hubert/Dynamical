@@ -79,6 +79,7 @@
       "name": "Transform",
       "access": "write",
       "ops": [
+        "create_entity",
         "emplace"
       ],
       "notes": "position on the ground and yaw at init"

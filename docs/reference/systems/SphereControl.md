@@ -6,7 +6,9 @@ class: "SphereControlSys"
 scope: "World"
 ---
 # SphereControl
+
 Sphere roller, before PhysicsStep: at the start of a window applies a pending episode reset and turns the agent's action into a world torque; every tick adds that torque to the sphere's Jolt body.
+
 | | |
 |---|---|
 | Kind | system |
@@ -98,5 +100,5 @@ Template order: `RigidBody`, `WorldTerrain`, `TrainerActions@act` (or `Policy@ac
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
 

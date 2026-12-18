@@ -56,11 +56,11 @@ Context form: created in preinit by the agent's factory (`AgentFactory`, `Sphere
 |---|---|---|---|---|---|
 | [AgentFactory](../systems/AgentFactory.md) | system | World | **RW** | find, emplace | created in preinit; `configure(behavior, 276, 120)`, sensor name; cleared by the reset; `agentIO(reg)`: action zeroed, reward/done/truncated cleared, stats cleared then the previous episode's DeVita/* stats published |
 | [AnimalAgentView](../systems/AnimalAgentView.md) | system | Host | **R** | get | World context of the viewed world: `reward`. |
-| [AnimalDrive](../systems/AnimalDrive.md) | system | World | **R** | get | `action` |
-| [AnimalEpisode](../systems/AnimalEpisode.md) | system | World | **W** | get, emplace | `done`, `truncated` |
-| [AnimalFactory](../systems/AnimalFactory.md) | system | World | **RW** | emplace, get | emplaced in preinit; `configure`, `sensor_name`, `sensors` (`nogail_order`), action/reward/done/stats cleared by the reset |
-| [AnimalObservation](../systems/AnimalObservation.md) | system | World | **RW** | get, emplace | writes `observation`, `sensors[0].data`, `recordable`; reads `sensors` |
-| [AnimalRewards](../systems/AnimalRewards.md) | system | World | **RW** | get, emplace | `reset_requested` read and cleared; `reward`, `stats` written; reset clears action/done/truncated |
+| [AnimalDrive](../systems/AnimalDrive.md) | system | World | **R** | find, emplace | `action` |
+| [AnimalEpisode](../systems/AnimalEpisode.md) | system | World | **W** | find, emplace | `done`, `truncated` |
+| [AnimalFactory](../systems/AnimalFactory.md) | system | World | **RW** | find, emplace | emplaced in preinit; `configure`, `sensor_name`, `sensors` (`nogail_order`), action/reward/done/stats cleared by the reset |
+| [AnimalObservation](../systems/AnimalObservation.md) | system | World | **RW** | find, emplace | writes `observation`, `sensors[0].data`, `recordable`; reads `sensors` |
+| [AnimalRewards](../systems/AnimalRewards.md) | system | World | **RW** | find, emplace | `reset_requested` read and cleared; `reward`, `stats` written; reset clears action/done/truncated |
 | [DriveTargets](../systems/DriveTargets.md) | system | World | **R** | find, emplace | `action` (120 floats) |
 | [Episode](../systems/Episode.md) | system | World | **RW** | find, emplace | writes `done`, `truncated` |
 | [GaitRoutes](../systems/GaitRoutes.md) | system | World | **RW** | find, emplace | `recordable`, `done`, `truncated` |
@@ -68,12 +68,12 @@ Context form: created in preinit by the agent's factory (`AgentFactory`, `Sphere
 | [Observation](../systems/Observation.md) | system | World | **RW** | find, emplace | writes `observation` |
 | [Policies](../systems/Policies.md) | system | World | **RW** | view | observation and sensors in; action, discrete out; requested and stats cleared |
 | [Policy](../systems/Policy.md) | system | World | **RW** | find | observation and sensors in, action and discrete out |
-| [Pursuit](../systems/Pursuit.md) | system | World | **RW** | view, get, emplace | component agent of each dot: reads `action` and `discrete`; on a chaser restart clears `done`, `truncated`, `reward`, `action`, `discrete`; configured on spawn (behaviour, branch, `Others` buffer) |
-| [PursuitObserve](../systems/PursuitObserve.md) | system | World | **RW** | view, get, emplace | writes observation, `Others` sensor, reward, done, truncated, stats, requested |
+| [Pursuit](../systems/Pursuit.md) | system | World | **RW** | view, get, emplace, create_entity, destroy_entity | component agent of each dot: reads `action` and `discrete`; on a chaser restart clears `done`, `truncated`, `reward`, `action`, `discrete`; configured on spawn (behaviour, branch, `Others` buffer) |
+| [PursuitObserve](../systems/PursuitObserve.md) | system | World | **RW** | view, get, emplace, create_entity, destroy_entity | writes observation, `Others` sensor, reward, done, truncated, stats, requested |
 | [Rewards](../systems/Rewards.md) | system | World | **RW** | find, emplace | `reset_requested` (cleared), `action` (read for stats), `reward`, `stats`; `agentIO(reg)`: action zeroed, reward/done/truncated cleared, stats cleared then the previous episode's DeVita/* stats published |
-| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, get, try_get, emplace, remove | walker agent on the animal (emplaced, removed at death, action read for drives, done/action cleared on re-stand); mind agent on the mind entity (configured, action read for orders, answered by the heuristic) |
+| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, get, try_get, emplace, remove, destroy_entity | walker agent on the animal (emplaced, removed at death, action read for drives, done/action cleared on re-stand); mind agent on the mind entity (configured, action read for orders, answered by the heuristic) |
 | [SandboxHeuristic](../systems/SandboxHeuristic.md) | system | World | **RW** | view | observation in; action, discrete out; requested and stats cleared |
-| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | get, try_get | mind and walker: reward, done, truncated, stats, observation, sensors, requested |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | get, try_get, emplace, destroy_entity | mind and walker: reward, done, truncated, stats, observation, sensors, requested |
 | [SphereControl](../systems/SphereControl.md) | system | World | **RW** | find, emplace | the world's one agent (context variable, `agentIO(reg)`) |
 | [SphereHeuristic](../systems/SphereHeuristic.md) | system | World | **RW** | find | reads observation, writes action |
 | [SphereObserve](../systems/SphereObserve.md) | system | World | **RW** | find, emplace | the world's one agent (context variable, `agentIO(reg)`) |

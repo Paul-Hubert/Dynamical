@@ -6,7 +6,9 @@ class: "GaitBaseSys"
 scope: "World"
 ---
 # GaitBase
+
 The kinematic walk's clock and base animation: follows the GaitCommand at the allowed rates, slows on slopes, advances the stride phase and the reference point, and writes pelvis, trunk, head and arms into the RigPose (legs are left to the IK).
+
 | | |
 |---|---|
 | Kind | system |
@@ -87,5 +89,5 @@ First of the gait lane (after `GaitRoutes` in `ik_demo_world`): GaitBase, GaitFo
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

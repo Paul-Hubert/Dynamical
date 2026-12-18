@@ -122,6 +122,8 @@ Emplaced in `Game::Game` (`src/view/game.cpp:52`).
 - Acquires and presents swapchain images
 - GPU timestamp queries and logs of pass times (gpu_times)
 - Host readback buffer for captures
+- Records the desktop command buffer every frame (scene passes, sun rays and composite with ray tracing, overlays); GPU zone `Desktop`
+- Logs a warning when gpu_times is asked and the graphics queue has no timestamps
 
 ### [renderer:Renderer](../systems/renderer_Renderer.md)
 

@@ -96,6 +96,7 @@ Emplaced by `ChunkGenerator` when a job finishes with a surface; destroyed with 
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ## Other code that touches it
 

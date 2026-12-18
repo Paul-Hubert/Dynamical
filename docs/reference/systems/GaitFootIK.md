@@ -6,7 +6,9 @@ class: "GaitFootIKSys"
 scope: "World"
 ---
 # GaitFootIK
+
 Plants the feet on the ground field: footsteps where the balance rule wants them, heel strike / flat / toe-off on prints fixed in the world, swing arcs that clear the ground; owns the legs' IKChain and IKTarget entities.
+
 | | |
 |---|---|
 | Kind | system |
@@ -85,5 +87,5 @@ After `GaitBase` (phase, centre, laws) and before `GaitHandIK`, `GaitBalance` (r
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

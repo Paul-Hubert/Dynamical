@@ -6,7 +6,9 @@ class: "VegetationScatterSys"
 scope: "Host"
 ---
 # VegetationScatter
+
 Test scattering: a few random plants of selected vegetation-library species on every chunk crossing the surface, deterministic per seed and chunk.
+
 | | |
 |---|---|
 | Kind | system |
@@ -99,5 +101,5 @@ Host pre tick after `ChunkGenerator` (consumes `ChunkVolume`). Scene: `vegetatio
 
 ## See also
 
-- [docs/vegetation.md](../../../docs/vegetation.md)
+- [docs/vegetation.md](../../vegetation.md)
 

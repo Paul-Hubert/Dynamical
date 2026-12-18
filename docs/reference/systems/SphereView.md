@@ -6,7 +6,9 @@ class: "SphereViewSys"
 scope: "Host"
 ---
 # SphereView
+
 Follows one world's rolling sphere agent with the desktop camera, draws target/velocity bars and rotation dots as host model entities, and shows a `Sphere roller` panel.
+
 | | |
 |---|---|
 | Kind | system |
@@ -67,10 +69,10 @@ After `WorldStepper` (poses of this frame's ticks, `alpha`) and `PlayerControl`.
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`SphereAgent`](../components/SphereAgent.md) | **R** (read) | view, get | World registry: `targetVelocity()`, `heading`, `speed`, `decisions`, `max_decisions`, `steered`. |
-| [`Transform`](../components/Transform.md) | **RW** (readwrite) | view, get, emplace | World: sphere pose (read). Host: marker entities created and positioned. |
+| [`Transform`](../components/Transform.md) | **RW** (readwrite) | view, get, emplace, create_entity, destroy_entity | World: sphere pose (read). Host: marker entities created and positioned. |
 | [`RigidBody`](../components/RigidBody.md) | **R** (read) | view, get | World: `half_extent.x` (radius), `created()`, `body` id. |
 | [`PhysicsPose`](../components/PhysicsPose.md) | **R** (read) | try_get | World: previous/current pose for interpolation. |
-| [`ModelRenderable`](../components/ModelRenderable.md) | **RW** (readwrite) | emplace, get | Host marker entities: model and per-frame tint. |
+| [`ModelRenderable`](../components/ModelRenderable.md) | **RW** (readwrite) | emplace, get, create_entity, destroy_entity | Host marker entities: model and per-frame tint. |
 
 ## Context variables (read / write)
 
@@ -82,7 +84,7 @@ After `WorldStepper` (poses of this frame's ticks, `alpha`) and `PlayerControl`.
 | [`Camera`](../components/Camera.md) | **RW** (readwrite) | get, find | Written when following; read to hide the dots from inside. |
 | [`AgentIO`](../components/AgentIO.md) | **R** (read) | find | World context: `reward`. |
 | [`PolicySources`](../components/PolicySources.md) | **R** (read) | find | Host context (ONNX builds): the policy loaded for this world. |
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | find | Loads the box primitive. |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | find | Loads the box primitive; `load` adds the model to its cache (and creates its model entity) on first use. |
 
 ## Side effects
 
@@ -104,5 +106,5 @@ After `WorldStepper` (poses of this frame's ticks, `alpha`) and `PlayerControl`.
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
 

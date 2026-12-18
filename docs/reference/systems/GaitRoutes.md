@@ -6,7 +6,9 @@ class: "GaitRoutesSys"
 scope: "World"
 ---
 # GaitRoutes
+
 The recording episodes of the kinematic walk (GAIL demonstrations): each episode walks a fresh route drawn in the WalkRoutes slope band, unrecorded during a warm-up, then `decisions` decisions are marked recordable and the last one done.
+
 | | |
 |---|---|
 | Kind | system |
@@ -95,6 +97,6 @@ First of the gait lane, before `GaitBase` (it replaces GaitState and the command
 
 ## See also
 
-- [docs/physical-agents/reports/terrain-walker.md](../../../docs/physical-agents/reports/terrain-walker.md)
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/reports/terrain-walker.md](../../physical-agents/reports/terrain-walker.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

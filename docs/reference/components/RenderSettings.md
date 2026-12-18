@@ -87,6 +87,7 @@ Emplaced by the Renderer at construction; edited by the debug menu; lives with t
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [Terrain](../systems/Terrain.md)
 
@@ -102,37 +103,49 @@ Emplaced by the Renderer at construction; edited by the debug menu; lives with t
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ### [pass:grass](../systems/pass_grass.md)
 
 - Reads or writes ./resources/grass_raycast_<kind>.bin for the ten kinds (bakes on all cores when stale; logs times and the megabytes of the textures)
 - GPU uploads: ~252 MB of ray textures at construction, one height-map layer per new chunk
 - Logs an error when the ray layers exceed maxImageArrayLayers, a warning for an unknown grass_kind or an unwritable file
+- Records one to three `drawIndirect` per chunk with a height layer into each target's command buffer
 
 ### [pass:model](../systems/pass_model.md)
 
 - Vulkan descriptor set allocation and image views on the main thread
 - One white texture upload at construction
+- Descriptor set writes (one combined image sampler per material)
+- Records one indexed draw per model part per instance into each target's command buffer
 
 ### [pass:terrain](../systems/pass_terrain.md)
 
+- Reads resources/textures/grass.png and rock.jpg (legacy array, binding 0)
 - Reads resources/ground/ground.json and its textures (via libraryResourceFile)
 - Reads or writes ./resources/ground_relief_<mud|stones|sand>.bin (bakes the relief when stale, CPU heavy, logs the time)
 - Taskflow jobs (texture decode) during construction
 - GPU uploads of textures through Transfer
 - Logs a warning when the ground textures are missing or a relief file cannot be written
+- Descriptor writes of the material set (bindings 0-4) at construction
+- Tracy zone `Decode ground texture` per decoded image
+- Records one `drawIndirect` per ready chunk into each target's command buffer
 
 ### [pass:vegetation](../systems/pass_vegetation.md)
 
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:ClassicRender](../systems/renderer_ClassicRender.md)
 
 - Acquires and presents swapchain images
 - GPU timestamp queries and logs of pass times (gpu_times)
 - Host readback buffer for captures
+- Records the desktop command buffer every frame (scene passes, sun rays and composite with ray tracing, overlays); GPU zone `Desktop`
+- Logs a warning when gpu_times is asked and the graphics queue has no timestamps
 
 ### [renderer:Lights](../systems/renderer_Lights.md)
 
@@ -143,18 +156,22 @@ Emplaced by the Renderer at construction; edited by the debug menu; lives with t
 - Compute dispatches and blits in the frame's compute command buffer
 - GPU image allocations per species
 - Logs each baked volume
+- Records the layout transition of the three 3D images of a new volume into the transfer command buffer (`start`)
+- Descriptor set allocation and storage image writes per volume
 
 ### [renderer:ProbeVolume](../systems/renderer_ProbeVolume.md)
 
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ### [renderer:Renderer](../systems/renderer_Renderer.md)
 
@@ -178,6 +195,8 @@ Emplaced by the Renderer at construction; edited by the debug menu; lives with t
 - OpenXR session begin/end, xrWaitFrame (blocks to the headset's pace), xrEndFrame
 - Logs session events
 - Profiler frame `Headset`
+- Acquires, waits and releases the per-eye OpenXR swapchain images
+- Records the headset command buffer (per eye) every rendered frame
 
 ## Other code that touches it
 

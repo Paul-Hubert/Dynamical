@@ -13,7 +13,7 @@
   "summary": "One fixed tick of a world's Jolt simulation: kinematic bodies follow their Transforms, PhysicsConfig::substeps Jolt updates, then dynamic bodies' poses written back.",
   "functionality": "The step of a world registry (training, tests, viewer worlds). It runs in the world's fixed lane with `h` = `WorldClock::dt` (1 / `physics_hz` of the template's `clock`).\n\n1. Every created *kinematic* `RigidBody` is moved to its `Transform` (`MoveKinematic` over `h`; no zero-scale exception, unlike `Physics`).\n2. `PhysicsConfig::substeps` (template `physics.substeps`, at least 1) Jolt updates of `h / substeps` each.\n3. For every `Transform` + `RigidBody` + `PhysicsPose` with a body, the previous pose is kept in `prev_*`, the new pose read from Jolt and written **directly** to the `Transform` (no interpolation: worlds are not drawn between ticks; `WorldView` interpolates with the `PhysicsPose` itself).\n\nThere is no accumulator, no kill height and no `FixedSteps` hooks here: what acts on bodies at the physics rate in a world is simply an earlier system of the fixed lane.",
   "lifecycle": {
-    "preinit": "Gets the world's `PhysicsWorld` (created from the template by `World`).",
+    "preinit": "Gets the world's `PhysicsWorld` (created from the template by `World`; `physicsWorld(reg)` emplaces a default one when missing).",
     "tick": "Kinematic follow, `substeps` Jolt updates, poses copied into `PhysicsPose` and `Transform`."
   },
   "expected_behavior": [
@@ -53,9 +53,10 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "find"
+        "find",
+        "emplace"
       ],
-      "notes": "`config().substeps`, `step()`, `MoveKinematic`, pose reads"
+      "notes": "`config().substeps`, `step()`, `MoveKinematic`, pose reads (`physicsWorld(reg)` creates a default one if the template made none)"
     }
   ],
   "side_effects": [

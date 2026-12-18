@@ -6,7 +6,9 @@ class: "RayScene"
 scope: ""
 ---
 # renderer:RayScene
+
 With ray tracing only: builds the bottom-level acceleration structures (chunks, pass meshes, animals, the unit box of far plants) and every frame the top-level structure and geometry table the shaders trace.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -76,7 +78,7 @@ After every pass update (their RayMeshes/RayAnimals additions are built the same
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`LightingStats`](../components/LightingStats.md) | **W** (write) | emplace, get | chunks_lit, chunks_pending, structures_pending, plants_near, plants_far, instances |
+| [`LightingStats`](../components/LightingStats.md) | **W** (write) | emplace, get | chunks_lit, chunks_pending, structures_pending, structure_bytes (added per queued build), plants_near, plants_far, instances |
 | [`RayMeshes`](../components/RayMeshes.md) | **RW** (readwrite) | emplace, get, erase | meshes, boxes, textures given by the passes |
 | [`RayBake`](../components/RayBake.md) | **RW** (readwrite) | emplace, find, erase | reads mesh/origin, writes placed |
 | [`RayAnimals`](../components/RayAnimals.md) | **R** (read) | find | animals skinned this frame |
@@ -92,6 +94,7 @@ After every pass update (their RayMeshes/RayAnimals additions are built the same
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ## Tests
 
@@ -100,6 +103,6 @@ After every pass update (their RayMeshes/RayAnimals additions are built the same
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/lighting/built.md](../../../docs/lighting/built.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/lighting/built.md](../../lighting/built.md)
 

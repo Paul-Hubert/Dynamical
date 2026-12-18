@@ -52,6 +52,7 @@ Created by the `Torch` system (destroyed at its finish), by scene entities, or a
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [Torch](../systems/Torch.md)
 
@@ -66,6 +67,7 @@ Created by the `Torch` system (destroyed at its finish), by scene entities, or a
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ## Other code that touches it
 

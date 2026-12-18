@@ -6,14 +6,16 @@ class: "HoldSys"
 scope: "Host"
 ---
 # Hold
+
 The FPS hold: interact picks up the dynamic body looked at (a BodyDrive anchored on the player brings it in front of the eyes), interact again drops it, primary throws it, the control axis changes the distance.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `HoldSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:151`](../../../src/logic/player/player_systems.h#L151), [`src/logic/player/grab.cpp:245`](../../../src/logic/player/grab.cpp#L245) |
+| Sources | [`src/logic/player/player_systems.h:151`](../../../src/logic/player/player_systems.h#L151), [`src/logic/player/grab.cpp:245`](../../../src/logic/player/grab.cpp#L245), [`src/logic/player/grab.cpp:250`](../../../src/logic/player/grab.cpp#L250), [`src/logic/player/grab.cpp:278`](../../../src/logic/player/grab.cpp#L278), [`src/logic/player/grab.cpp:310`](../../../src/logic/player/grab.cpp#L310), [`src/logic/player/grab.cpp:325`](../../../src/logic/player/grab.cpp#L325), [`src/logic/player/grab.cpp:353`](../../../src/logic/player/grab.cpp#L353) |
 
 ## Functionality
 
@@ -74,9 +76,9 @@ After `LookTurn` (view) and the input systems; its step comes before `BodyDrives
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions and velocities, the narrow phase ray cast |
+| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
 
 ## Side effects
 
@@ -98,5 +100,5 @@ After `LookTurn` (view) and the input systems; its step comes before `BodyDrives
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

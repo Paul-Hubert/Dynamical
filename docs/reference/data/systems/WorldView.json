@@ -33,7 +33,7 @@
     }
   ],
   "summary": "Mirrors the bodies and shapes of the scene's worlds into host entities (`Transform` + `ModelRenderable` + `WorldViewLink`) laid out on a grid, interpolated between ticks, so the renderer only reads the host registry.",
-  "functionality": "The renderer only reads the host registry; worlds have their own registries. Each `tick` (`world_view.cpp:50`), with `Worlds` and `ModelManager`, for every world (or only the indices in `worlds`), offset by `gridOffset(index, count, spacing)` (`world_view.cpp:43`: a row-major grid of ceil(sqrt(n)) columns centred on the origin, on XZ):\n\n- each created `Ground` of the world becomes a grey slab (box primitive scaled to `Ground::size`, top at `top_y`);\n- each created `RigidBody` with a `Transform` becomes a box (scale `2 * half_extent`), a sphere (`2 * half_extent.x`) or a generated capsule mesh (`ModelManager::add(\"capsule:<radius>:<half height>\", capsuleMesh(...))`); its pose is the `PhysicsPose` interpolated with `WorldStepperState::alpha` when present, plus the rotated `RigidBody::offset`;\n- each `WorldShape` with a `Transform` (drawn-only shapes, e.g. the walker's) the same way, without an offset;\n- the colour is `ModelRef::color` when the source has one, else a hash of its entity id; with `colors`, world i takes `colors[i % n]`.\n\nA host entity is created the first time a (world, source entity) key is seen, with `Transform`, `ModelRenderable` (model and colour fixed at creation) and `WorldViewLink`; afterwards only its `Transform` is updated. Keys not seen this frame (the body went away) have their host entity destroyed. `finish` destroys every host entity.",
+  "functionality": "The renderer only reads the host registry; worlds have their own registries. Each `tick` (`world_view.cpp:50`), with `Worlds` and `ModelManager`, for every world (or only the indices in `worlds`), offset by `gridOffset(index, count, spacing)` (`world_view.cpp:43`: a row-major grid of ceil(sqrt(n)) columns centred on the origin, on XZ):\n\n- each created `Ground` of the world becomes a grey slab (box primitive scaled to `Ground::size`, top at `top_y`, centred on x = z = 0 and always level: the tilt `applySlope` gives the ground's Jolt body is not drawn; its colour ignores `ModelRef` and `colors`);\n- each created `RigidBody` with a `Transform` becomes a box (scale `2 * half_extent`), a sphere (`2 * half_extent.x`) or a generated capsule mesh (`ModelManager::add(\"capsule:<radius>:<half height>\", capsuleMesh(...))`); its pose is the `PhysicsPose` interpolated with `WorldStepperState::alpha` when present, plus the rotated `RigidBody::offset`;\n- each `WorldShape` with a `Transform` (drawn-only shapes, e.g. the walker's) the same way, without an offset;\n- the colour is `ModelRef::color` when the source has one, else a hash of its entity id; with `colors`, world i takes `colors[i % n]`.\n\nA host entity is created the first time a (world, source entity) key is seen, with `Transform`, `ModelRenderable` (model and colour fixed at creation) and `WorldViewLink`; afterwards only its `Transform` is updated. Keys not seen this frame (the body went away) have their host entity destroyed. `finish` destroys every host entity.",
   "lifecycle": {
     "tick": "Creates/updates/destroys one host entity per world body or shape.",
     "finish": "Destroys all host entities."
@@ -67,7 +67,9 @@
       "ops": [
         "view",
         "emplace",
-        "get"
+        "get",
+        "create_entity",
+        "destroy_entity"
       ],
       "notes": "World: source poses (read). Host: created and written."
     },
@@ -99,7 +101,8 @@
       "name": "ModelRenderable",
       "access": "write",
       "ops": [
-        "emplace"
+        "emplace",
+        "destroy_entity"
       ],
       "notes": "Host entities."
     },
@@ -108,7 +111,8 @@
       "access": "write",
       "ops": [
         "emplace",
-        "destroy_entity"
+        "destroy_entity",
+        "create_entity"
       ],
       "notes": "Host entities: source world and entity."
     }

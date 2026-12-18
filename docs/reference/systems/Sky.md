@@ -6,7 +6,9 @@ class: "SkySys"
 scope: "Host"
 ---
 # Sky
+
 Sets the scene's Sky context variable (time of day, day length, latitude, season) and advances the time of day.
+
 | | |
 |---|---|
 | Kind | system |
@@ -101,6 +103,6 @@ _None._
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/lighting/built.md](../../../docs/lighting/built.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/lighting/built.md](../../lighting/built.md)
 

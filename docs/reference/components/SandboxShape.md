@@ -37,9 +37,9 @@ Created by `makeShapes` when `Sandbox::draw` (spawn, growth); destroyed with the
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, emplace, destroy_entity | draw: the drawn bodies of an animal, replaced when it grows |
+| [Sandbox](../systems/Sandbox.md) | system | World | **RW** | view, create_entity, emplace, destroy_entity | draw: the drawn bodies of an animal, replaced when it grows |
 | [SandboxLife](../systems/SandboxLife.md) | system | World | **R** | view | draw: which animal a shape follows |
-| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | view, emplace, destroy_entity | through populate on a RESET (draw) |
+| [SandboxObserve](../systems/SandboxObserve.md) | system | World | **RW** | view, create_entity, emplace, destroy_entity | through populate on a RESET (draw) |
 
 ## Side effects of those systems
 

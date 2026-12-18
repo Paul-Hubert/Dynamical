@@ -6,7 +6,9 @@ class: "AnimalPass"
 scope: ""
 ---
 # pass:animals
+
 Draws every Transform + Animal + AnimalPose entity as a skinned mesh of the animal library (joint matrices in one storage buffer a frame), and with ray tracing skins the nearest animals for the shadow rays (RayAnimals).
+
 | | |
 |---|---|
 | Kind | pass |
@@ -85,6 +87,8 @@ Needs `AnimalPose` written by `AnimalAnimation` / `AnimalGait` in the systems' t
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ## Tests
 
@@ -93,6 +97,6 @@ Needs `AnimalPose` written by `AnimalAnimation` / `AnimalGait` in the systems' t
 
 ## See also
 
-- [docs/animals.md](../../../docs/animals.md)
-- [docs/lighting.md](../../../docs/lighting.md)
+- [docs/animals.md](../../animals.md)
+- [docs/lighting.md](../../lighting.md)
 

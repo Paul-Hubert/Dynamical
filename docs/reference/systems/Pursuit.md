@@ -6,7 +6,9 @@ class: "PursuitSys"
 scope: "World"
 ---
 # Pursuit
+
 The pursuit fixture: chasers and runners as points on a square field, agents of two behaviours (`Chaser`, `Runner`) that are AgentIO components, born, caught and replaced.
+
 | | |
 |---|---|
 | Kind | system |
@@ -83,7 +85,7 @@ Runs after `TrainerActions@act` / `Policies@act` (the actions must be written be
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`PursuitDot`](../components/PursuitDot.md) | **RW** (readwrite) | view, get, emplace, destroy_entity, create_entity | position, yaw, velocity, stamina, held action, rewards, catches, caught / ended flags; created by `spawn`, destroyed with an ended runner |
-| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | view, get, emplace | component agent of each dot: reads `action` and `discrete`; on a chaser restart clears `done`, `truncated`, `reward`, `action`, `discrete`; configured on spawn (behaviour, branch, `Others` buffer) |
+| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | view, get, emplace, create_entity, destroy_entity | component agent of each dot: reads `action` and `discrete`; on a chaser restart clears `done`, `truncated`, `reward`, `action`, `discrete`; configured on spawn (behaviour, branch, `Others` buffer) |
 
 ## Context variables (read / write)
 
@@ -113,5 +115,5 @@ Runs after `TrainerActions@act` / `Policies@act` (the actions must be written be
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

@@ -6,7 +6,9 @@ class: "LookTurnSys"
 scope: "Host"
 ---
 # LookTurn
+
 Turns the `PlayerView` of players with a `LookTurn` by the view axis of their input (mouse motion, or a stick at a rate).
+
 | | |
 |---|---|
 | Kind | system |
@@ -68,5 +70,5 @@ _None._
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

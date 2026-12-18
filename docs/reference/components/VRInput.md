@@ -44,7 +44,7 @@ Emplaced and written by `VRActions` (`src/renderer/vr_render/vr_input.cpp:22`).
 | [ChunkManager](../systems/ChunkManager.md) | system | Host | **R** | find | `session_running`: whether the VR rig is a load centre |
 | [DebugMenu](../systems/DebugMenu.md) | system | Host | **R** | find | Headset state. |
 | [VRControl](../systems/VRControl.md) | system | Host | **R** | find | `enabled`, `session_running`, `focused`, head pose, thumbsticks, trigger edge, controller poses and linear velocity. |
-| [VRPlayerInput](../systems/VRPlayerInput.md) | system | Host | **R** | try_get | `find<VRInput>()`: session_running, focused, head, hands (pose, velocities, grip, trigger, thumbstick, thumbstick_click, primary) |
+| [VRPlayerInput](../systems/VRPlayerInput.md) | system | Host | **R** | find | `find<VRInput>()`: session_running, focused, head, hands (pose, velocities, grip, trigger, thumbstick, thumbstick_click, primary) |
 | [VRRoller](../systems/VRRoller.md) | system | Host | **R** | find | Session state, head pose, left thumbstick, A press. |
 | [pass:animals](../systems/pass_animals.md) | pass |  | **R** | find | session_running, head pose |
 | [pass:vegetation](../systems/pass_vegetation.md) | pass |  | **R** | find | session_running, head pose |
@@ -65,6 +65,7 @@ Emplaced and written by `VRActions` (`src/renderer/vr_render/vr_input.cpp:22`).
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [VRControl](../systems/VRControl.md)
 
@@ -85,12 +86,15 @@ _None._
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ### [pass:vegetation](../systems/pass_vegetation.md)
 
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:Lights](../systems/renderer_Lights.md)
 
@@ -101,12 +105,14 @@ _None._
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ### [renderer:VRActions](../systems/renderer_VRActions.md)
 
@@ -117,6 +123,8 @@ _None._
 - OpenXR session begin/end, xrWaitFrame (blocks to the headset's pace), xrEndFrame
 - Logs session events
 - Profiler frame `Headset`
+- Acquires, waits and releases the per-eye OpenXR swapchain images
+- Records the headset command buffer (per eye) every rendered frame
 
 ## Other code that touches it
 

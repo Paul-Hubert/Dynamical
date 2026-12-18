@@ -6,7 +6,9 @@ class: "BoxThrowerSys"
 scope: "Host"
 ---
 # BoxThrower
+
 Left click (not over ImGui) throws a 1 m box from the desktop camera at 25 m/s.
+
 | | |
 |---|---|
 | Kind | system |
@@ -42,6 +44,7 @@ After `UI` (which clears `leftClick` over ImGui) and `PlayerControl` (camera), b
 | [`Transform`](../components/Transform.md) | **W** (write) | emplace | Through `spawnBox`. |
 | [`ModelRenderable`](../components/ModelRenderable.md) | **W** (write) | emplace | Through `spawnBox`. |
 | [`RigidBody`](../components/RigidBody.md) | **W** (write) | emplace | Dynamic body with `initial_velocity`, through `spawnBox`. |
+| [`ModelC`](../components/ModelC.md) | **W** (write) | create_entity, emplace | Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded). |
 
 ## Context variables (read / write)
 
@@ -49,11 +52,12 @@ After `UI` (which clears `leftClick` over ImGui) and `PlayerControl` (camera), b
 |---|---|---|---|
 | [`Input`](../components/Input.md) | **R** (read) | get | `leftClick`. |
 | [`Camera`](../components/Camera.md) | **R** (read) | get | Position and forward direction. |
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | get | Box model, through `spawnBox`. |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | get | Box model, through `spawnBox`; `load` adds the model to its cache on first use. |
 
 ## Side effects
 
 - Creates a dynamic box entity with a Jolt body per click.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ## Scenes
 

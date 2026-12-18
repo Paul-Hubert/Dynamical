@@ -6,7 +6,9 @@ class: "ProbeVolume"
 scope: ""
 ---
 # renderer:ProbeVolume
+
 With ray tracing only: a brick of 65³ irradiance probes per lit chunk (pages of 8 bricks, 8 pages), traced in the compute commands within a ray budget a frame; the ambient light of every scene shader.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -20,7 +22,7 @@ With ray tracing only: a brick of 65³ irradiance probes per lit chunk (pages of
 
 **syncBricks(viewer)** (src/renderer/lighting/probe_volume.cpp:226): releases bricks whose chunk is no longer valid, `ChunkLit` + `ChunkVolume`, or is `ChunkDestroying`. Of the chunks with `ChunkC`, `ChunkVolume`, `ChunkLit` (not destroying) without a brick, the nearest to the viewer gets one (evicting the furthest brick when full and clearly further); its probes are classified (`classifyProbes` of logic/lighting/probes.h from `ChunkVolume::values` and the bounds of the `Transform` + `Plant` entities taller than 1.5 m around the chunk, species sizes from `VegetationLibrary`) and the class texture uploaded; the index is re-uploaded on change. Writes `LightingStats::bricks` and `probes_pending`.
 
-**update(time)** (line 325, after `RayScene::update`): the viewer is the `Camera` or the running headset (`VRInput`, `VRRig`). Writes its view UBO (identity matrices, viewer position, `treeShadeView`). Budget = `RenderSettings::probe_rays_per_frame` (default 250000, clamped 0..4M) / `rays_per_probe` (8..256, default 64). `LightingStats::probes_active` and pending. Dispatches into the frame's compute buffer (GPU zone `Probes`): First mode for new bricks; probes within a `Transform` + `PointLight` radius are traced every frame (and 30 frames after); never-swept bricks nearest first; the others by a schedule that favours near bricks (a quarter of their probes a turn); one brick's open air a frame. Trace + Gather blend rays into the stored L1 light (keep 0.85, 0.7 near torches); Fill averages ground probes next to the air.
+**update(time)** (line 325, after `RayScene::update`): the viewer is the `Camera`, replaced by the head when the headset session runs (`VRInput`, `VRRig`). Writes its view UBO (identity matrices, viewer position, `treeShadeView`). Budget = `RenderSettings::probe_rays_per_frame` (default 250000, clamped 0..4M) / `rays_per_probe` (8..256, default 64). `LightingStats::probes_active` and pending. Dispatches into the frame's compute buffer (GPU zone `Probes`): First mode for new bricks; probes within a `Transform` + `PointLight` radius are traced every frame (and 30 frames after); never-swept bricks nearest first; the others by a schedule that favours near bricks (a quarter of their probes a turn); one brick's open air a frame. Trace + Gather blend rays into the stored L1 light (keep 0.85, 0.7 near torches); Fill averages ground probes next to the air.
 
 ## Lifecycle
 
@@ -75,6 +77,7 @@ After RayScene::update (traces this frame's top level), before PlantVolumes::upd
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ## Tests
 
@@ -83,6 +86,6 @@ After RayScene::update (traces this frame's top level), before PlantVolumes::upd
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/lighting/built.md](../../../docs/lighting/built.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/lighting/built.md](../../lighting/built.md)
 

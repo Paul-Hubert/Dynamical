@@ -4,8 +4,9 @@
   "class": "SteeredWalkSys",
   "sources": [
     "src/logic/animals/steer.h:45",
-    "src/logic/animals/steer.cpp:144",
-    "src/logic/animals/steer.cpp:165",
+    "src/logic/animals/steer.cpp:41",
+    "src/logic/animals/steer.cpp:56",
+    "src/logic/animals/steer.cpp:62",
     "src/logic/animals/gait_scene.cpp:52"
   ],
   "scope": "Host",
@@ -25,7 +26,7 @@
     }
   ],
   "summary": "Walks kinematic animals that carry an `AnimalSteer` (a rider's heading and speed) over the ground, easing speed and turn, and plays their idle / walk / run clip.",
-  "functionality": "`preinit` creates the storages it and its neighbours use. `init` (src/logic/animals/steer.cpp:159) picks the ground: the world's `std::shared_ptr<GroundField>`, else a `TerrainField` over the `TerrainGenerator` context variable (CPU marching cubes), else a `PlaneField`.\n\n`tick` (src/logic/animals/steer.cpp:165, dt capped at 0.1 s): every entity with `AnimalSteer` + `Transform` and neither `SteeredWalk` nor `AnimalBotProxy` gets a `SteeredWalk` whose free `AnimalWalker` starts as the animal is (heading of the transform, height, the speed its `HerdAnimal` had).\n\nFor every `SteeredWalk` + `Transform`: the length (library entry length x scale) and sole of its species when it has an `Animal` and the `AnimalLibrary` context variable exists. The speed follows the asked one (`AnimalSteer::speed`, 0 when the steer is gone) as a critically damped spring of rate `response`, so its acceleration has no jump either (the rider is not thrown). The yaw rate goes toward `2.5 x` the heading error, limited by `turn / length` (0.6 to 4 rad/s), only while a speed is asked, eased at 6/s; `walker.turn = yaw_rate / speed` (no turn on the spot). `stepWalker` (gait_scene.cpp:52) moves the transform along its heading, on the ground, pitched with it.\n\nWith a species: the run is entered when the steer asks to run and the speed passes half the asked speed, left when not asked and the speed falls under 1.25 x the last walk speed asked; the clip is idle, walk above 10 % of the walk clip's speed, or run (else trot) when running; `Animal::play` cross-fades in 0.35 s; the playback rate is 1 for idle, left to `AnimalGait` when it is present, else the speed over the clip's speed clamped to 0.5..1.8. An entity whose steer is gone and whose speed fell under 0.02 m/s loses its `SteeredWalk` (the herd takes it back).\n\nScene: `player_horse` (after `Mounting`, `MountSteering`, before `AnimalAnimation`, `AnimalGait`).",
+  "functionality": "`preinit` creates the storages it and its neighbours use. `init` (src/logic/animals/steer.cpp:56) picks the ground: the world's `std::shared_ptr<GroundField>`, else a `TerrainField` over the `TerrainGenerator` context variable (CPU marching cubes), else a `PlaneField`.\n\n`tick` (src/logic/animals/steer.cpp:62, dt capped at 0.1 s): every entity with `AnimalSteer` + `Transform` and neither `SteeredWalk` nor `AnimalBotProxy` gets a `SteeredWalk` whose free `AnimalWalker` starts as the animal is (heading of the transform, height, the speed its `HerdAnimal` had).\n\nFor every `SteeredWalk` + `Transform`: the length (library entry length x scale) and sole of its species when it has an `Animal` and the `AnimalLibrary` context variable exists. The speed follows the asked one (`AnimalSteer::speed`, 0 when the steer is gone) as a critically damped spring of rate `response`, so its acceleration has no jump either (the rider is not thrown). The yaw rate goes toward `2.5 x` the heading error, limited by `turn / length` (0.6 to 4 rad/s), only while a speed is asked, eased at 6/s; `walker.turn = yaw_rate / speed` (no turn on the spot). `stepWalker` (gait_scene.cpp:52) moves the transform along its heading, on the ground, pitched with it.\n\nWith a species: the run is entered when the steer asks to run and the speed passes half the asked speed, left when not asked and the speed falls under 1.25 x the last walk speed asked; the clip is idle, walk above 10 % of the walk clip's speed, or run (else trot) when running; `Animal::play` cross-fades in 0.35 s; the playback rate is 1 for idle, left to `AnimalGait` when it is present, else the speed over the clip's speed clamped to 0.5..1.8. An entity whose steer is gone and whose speed fell under 0.02 m/s loses its `SteeredWalk` (the herd takes it back).\n\nScene: `player_horse` (after `Mounting`, `MountSteering`, before `AnimalAnimation`, `AnimalGait`).",
   "lifecycle": {
     "preinit": "Creates the storages of AnimalSteer, SteeredWalk, HerdAnimal, AnimalBotProxy, Animal, AnimalGait, Transform.",
     "init": "Chooses the ground field.",
@@ -102,11 +103,11 @@
   "context": [
     {
       "name": "AnimalLibrary",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "find"
       ],
-      "notes": "entries (length) and species (loaded lazily on first use)"
+      "notes": "entries (length) and `species(index)`, which loads and caches a species on first use (only when the library already exists: `find`, never emplaced)"
     },
     {
       "name": "GroundField",

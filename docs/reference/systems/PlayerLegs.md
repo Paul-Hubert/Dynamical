@@ -6,14 +6,16 @@ class: "PlayerLegsSys"
 scope: "Host"
 ---
 # PlayerLegs
+
 Unity's GenericPlayer legs: at the physics rate, stands the body over the ground with a capped upward force, walks it along the view's yaw and jumps, all as forces on its dynamic body; asks for terrain colliders under the legs.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `PlayerLegsSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:88`](../../../src/logic/player/player_systems.h#L88), [`src/logic/player/player_body.cpp:184`](../../../src/logic/player/player_body.cpp#L184) |
+| Sources | [`src/logic/player/player_systems.h:88`](../../../src/logic/player/player_systems.h#L88), [`src/logic/player/player_body.cpp:184`](../../../src/logic/player/player_body.cpp#L184), [`src/logic/player/player_body.cpp:189`](../../../src/logic/player/player_body.cpp#L189), [`src/logic/player/player_body.cpp:199`](../../../src/logic/player/player_body.cpp#L199), [`src/logic/player/player_body.cpp:286`](../../../src/logic/player/player_body.cpp#L286) |
 
 ## Functionality
 
@@ -23,7 +25,7 @@ Unity's GenericPlayer legs: at the physics rate, stands the body over the ground
 
 1. Reads the movement axis, jump and run buttons from `playerInput()`. Releasing jump clears `jump_locked`.
 2. Skips entities whose body is not created. The first time, gives the player a new collision group (`PlayerCollision::next_group++`) and puts its body in sub group `body` (`setPlayerGroup`).
-3. Resets `applied_force`, `standing`, `walking`, `ground`, `ground_velocity`. With `limp` (a rider on an animal) nothing else happens.
+3. Resets `applied_force`, `standing`, `walking`, `ground`, `ground_velocity`. With `limp` (a rider on an animal) nothing else happens; otherwise the body is activated and the leg height is at least 0.3 m.
 4. **Stand**: a ray from the eyes down `height + reach`, ignoring sensors and every body of the same player group. On a hit: `standing`, `ground_distance`, `ground` (the entity, via `bodyEntity`), and for non-static bodies the point velocity as `ground_velocity`. Force = `stand_force x (stand_speed x 2 x min(0.5, height - distance) + ground_velocity.y - velocity.y)`, capped at `leg_force`, applied (x mass / 10) only if positive: it never pulls down. The body settles where this equals its weight (about 9.8 cm low).
 5. **Walk**: the axis is turned by the view's yaw into a horizontal direction (length <= 1); the speed error against the velocity relative to the ground (not braking speed along the other way) times `walk_force`, the speed being `sprint_speed` with run else `walk_speed`; multiplied by `air_walk` when not standing; horizontal only, x mass / 10. `walking` = axis non-zero and standing.
 6. **Jump**: standing, jump held and not `jump_locked`: `min(jump_force x (jump_speed + ground_velocity.y - velocity.y), leg_force)` x mass / 10 upward.
@@ -74,10 +76,10 @@ After the input systems, `LookTurn`/`VRBody` and `Mounting` (limp, jump_locked),
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
-| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | get, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup |
-| [`TerrainNeeds`](../components/TerrainNeeds.md) | **RW** (readwrite) | try_get, emplace | boxes under each player's legs pushed every frame |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions, velocities and mass, forces, the narrow phase ray cast |
+| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [`PlayerCollision`](../components/PlayerCollision.md) | **RW** (readwrite) | find, emplace | `playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; `next_group` taken for a new player, the filter goes into the body's CollisionGroup and the ray's body filter |
+| [`TerrainNeeds`](../components/TerrainNeeds.md) | **RW** (readwrite) | find, emplace | boxes under each player's legs pushed every frame |
 
 ## Side effects
 
@@ -101,5 +103,5 @@ After the input systems, `LookTurn`/`VRBody` and `Mounting` (limp, jump_locked),
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

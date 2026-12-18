@@ -43,7 +43,7 @@ Emplaced by `VRRender` (`src/renderer/vr_render/vr_render.cpp:25`); written by V
 | [ChunkManager](../systems/ChunkManager.md) | system | Host | **R** | find | `position`: second load centre while a VR session runs |
 | [DebugMenu](../systems/DebugMenu.md) | system | Host | **R** | get | Play area position shown. |
 | [PlayerControl](../systems/PlayerControl.md) | system | Host | **W** | get | Position and yaw set on R. |
-| [PlayerViewpoint](../systems/PlayerViewpoint.md) | system | Host | **W** | try_get | yaw, position, stick_locomotion = false |
+| [PlayerViewpoint](../systems/PlayerViewpoint.md) | system | Host | **W** | find | yaw, position, stick_locomotion = false |
 | [VRControl](../systems/VRControl.md) | system | Host | **RW** | get | Position (stick, ground height) and yaw (turn); `stick_locomotion` and `transform()` read. |
 | [VRRoller](../systems/VRRoller.md) | system | Host | **RW** | find | `stick_locomotion` set false at init; `transform()` read; `position` written. |
 | [pass:animals](../systems/pass_animals.md) | pass |  | **R** | find | headset eye in the world |
@@ -64,6 +64,7 @@ Emplaced by `VRRender` (`src/renderer/vr_render/vr_render.cpp:25`); written by V
 
 - ImGui window `Dynamical`.
 - Creates torch entities and dynamic boxes with Jolt bodies on demand; destroys torch entities on demand.
+- Loads `resources/models/box.gltf` through `ModelManager` on first use (model entity, GPU upload; error logged if missing).
 
 ### [PlayerControl](../systems/PlayerControl.md)
 
@@ -88,12 +89,15 @@ _None._
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ### [pass:vegetation](../systems/pass_vegetation.md)
 
 - Taskflow jobs reading the species files and textures of resources/vegetation (VegetationLibrary directory)
 - GPU uploads of geometry and textures on the main thread
 - Logs each loaded species, errors for species/textures that cannot load
+- Records indexed draws per instance and material, and 36-vertex volume boxes, into each target's command buffer
 
 ### [renderer:Lights](../systems/renderer_Lights.md)
 
@@ -104,18 +108,22 @@ _None._
 - Compute dispatches with ray queries every frame
 - GPU uploads of brick classes and the index
 - GPU memory for up to 8 pages of probe textures
+- Logs the number of probe pages (and MB) each time a page is created
 
 ### [renderer:RayScene](../systems/renderer_RayScene.md)
 
 - GPU acceleration structure builds and refits recorded in the compute command buffer each frame
 - GPU memory allocations (scratch, structures, geometry table, instance buffers)
 - Entt signal on ChunkTriangles destruction
+- Tracy GPU zones `Ray scene`, `Build bottom structures`, `Build top structure`
 
 ### [renderer:VRRender](../systems/renderer_VRRender.md)
 
 - OpenXR session begin/end, xrWaitFrame (blocks to the headset's pace), xrEndFrame
 - Logs session events
 - Profiler frame `Headset`
+- Acquires, waits and releases the per-eye OpenXR swapchain images
+- Records the headset command buffer (per eye) every rendered frame
 
 ## Other code that touches it
 

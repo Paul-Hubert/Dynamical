@@ -6,7 +6,9 @@ class: "PlayerControlSys"
 scope: "Host"
 ---
 # PlayerControl
+
 Owns the desktop `Camera` context variable: places it at the spawn and flies it with WASD/Space/Ctrl and right-mouse look; R moves the VR play area under it.
+
 | | |
 |---|---|
 | Kind | system |
@@ -117,5 +119,5 @@ After `Input` and `UI` (uses `rightDown`, which UI filters). Any camera-driving 
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

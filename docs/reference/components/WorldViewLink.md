@@ -37,7 +37,7 @@ Emplaced by WorldView when it first sees a world body; destroyed with its host e
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
-| [WorldView](../systems/WorldView.md) | system | Host | **W** | emplace, destroy_entity | Host entities: source world and entity. |
+| [WorldView](../systems/WorldView.md) | system | Host | **W** | emplace, destroy_entity, create_entity | Host entities: source world and entity. |
 
 ## Side effects of those systems
 

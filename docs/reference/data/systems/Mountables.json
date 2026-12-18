@@ -4,7 +4,12 @@
   "class": "MountablesSys",
   "sources": [
     "src/logic/player/mount.h:82",
-    "src/logic/player/mount.cpp:65"
+    "src/logic/player/mount.cpp:65",
+    "src/logic/player/mount.cpp:78",
+    "src/logic/player/mount.cpp:90",
+    "src/logic/player/mount.cpp:95",
+    "src/logic/player/mount.cpp:171",
+    "src/logic/player/mount.cpp:244"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -106,9 +111,11 @@
       "ops": [
         "view",
         "get",
-        "emplace"
+        "create_entity",
+        "emplace",
+        "destroy_entity"
       ],
-      "notes": "animal transforms read; collider transforms emplaced and written"
+      "notes": "animal and rider transforms read; collider transforms emplaced and written every frame; collider entities destroyed when no rider is near"
     },
     {
       "name": "MountCollider",
@@ -124,7 +131,8 @@
       "name": "Ungrabbable",
       "access": "write",
       "ops": [
-        "emplace"
+        "emplace",
+        "destroy_entity"
       ],
       "notes": "on collider entities"
     },
@@ -143,10 +151,10 @@
       "name": "AnimalLibrary",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
-      "notes": "`animalLibrary(reg)`: emplaced and loaded from disk if missing; entries, species, directory"
+      "notes": "`animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from disk if missing; entries, `species()` (loaded on first use), directory"
     }
   ],
   "side_effects": [

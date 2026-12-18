@@ -6,7 +6,9 @@ class: "HerdSys"
 scope: "Host"
 ---
 # Herds
+
 World-anchored herds of library animals that spawn around the viewer, graze, travel to new places within range of their home, keep apart and round tree trunks, stand on the ground and lean with it.
+
 | | |
 |---|---|
 | Kind | system |
@@ -81,10 +83,10 @@ Before `AnimalAnimation` and `AnimalGait` (it picks clips and moves Transforms).
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, get, view | emplaced at spawn; written each tick for free members, read for steered ones; read with `Plant` for trunks |
-| [`Animal`](../components/Animal.md) | **RW** (readwrite) | emplace, get | emplaced at spawn (species, idle/walk clip, time); `play()` and `rate` while grazing and walking; `clip` read |
-| [`HerdAnimal`](../components/HerdAnimal.md) | **RW** (readwrite) | emplace, get, remove | emplaced at spawn (herd kind, cell); `moving`, `speed` written each tick; removed from a steered member when its herd despawns |
-| [`AnimalGait`](../components/AnimalGait.md) | **W** (write) | emplace, all_of | emplaced with the style when `procedural`; its presence means the rate is left to AnimalGait |
+| [`Transform`](../components/Transform.md) | **RW** (readwrite) | create_entity, emplace, get, view, destroy_entity | emplaced at spawn; written each tick for free members, read for steered ones; read with `Plant` for trunks |
+| [`Animal`](../components/Animal.md) | **RW** (readwrite) | emplace, get, destroy_entity | emplaced at spawn (species, idle/walk clip, time); `play()` and `rate` while grazing and walking; `clip` read |
+| [`HerdAnimal`](../components/HerdAnimal.md) | **RW** (readwrite) | emplace, get, remove, destroy_entity | emplaced at spawn (herd kind, cell); `moving`, `speed` written each tick; removed from a steered member when its herd despawns |
+| [`AnimalGait`](../components/AnimalGait.md) | **RW** (readwrite) | emplace, all_of, destroy_entity | emplaced with the style when `procedural`; its presence means the rate is left to AnimalGait |
 | [`AnimalSteer`](../components/AnimalSteer.md) | **R** (read) | all_of | `any_of<AnimalSteer, SteeredWalk>`: the member is steered by someone else (a rider) |
 | [`SteeredWalk`](../components/SteeredWalk.md) | **R** (read) | all_of | same test as AnimalSteer |
 | [`Plant`](../components/Plant.md) | **R** (read) | view | trees as trunks to walk round; storage size watched for changes |
@@ -95,7 +97,7 @@ Before `AnimalAnimation` and `AnimalGait` (it picks clips and moves Transforms).
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`HerdStats`](../components/HerdStats.md) | **W** (write) | emplace, get | rebuilt every tick |
-| [`HerdSys`](../components/HerdSys.md) | **W** (write) | emplace | `HerdSys*` = this, `insert_or_assign` in preinit |
+| [`HerdSys`](../components/HerdSys.md) | **W** (write) | emplace_or_replace | `HerdSys*` = this, `insert_or_assign` in preinit |
 | [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | find, emplace | Through `animalLibrary(reg)` (src/logic/animals/animal.cpp:154): emplaced and loaded from `animalsDirectory()` on first use; `species(index)` loads a species' files lazily and caches it (or marks it failed), so even a lookup mutates the cache |
 | [`Camera`](../components/Camera.md) | **R** (read) | find | the viewer position when no `centre` param |
 | [`GroundField`](../components/GroundField.md) | **R** (read) | find | `std::shared_ptr<GroundField>`: ground heights |
@@ -126,5 +128,5 @@ Before `AnimalAnimation` and `AnimalGait` (it picks clips and moves Transforms).
 
 ## See also
 
-- [docs/animals.md#herds](../../../docs/animals.md#herds)
+- [docs/animals.md#herds](../../animals.md#herds)
 

@@ -6,7 +6,9 @@ class: "ForestSys"
 scope: "Host"
 ---
 # Forest
+
 Plants forests in patches on the gentle land of each generated chunk (Plant entities of the vegetation library), and publishes the ForestField and the species to preload.
+
 | | |
 |---|---|
 | Kind | system |
@@ -117,7 +119,7 @@ Host pre tick after `ChunkManager` and `ChunkGenerator` (it consumes `ChunkVolum
 
 ## See also
 
-- [docs/forest.md](../../../docs/forest.md)
-- [docs/vegetation.md](../../../docs/vegetation.md)
-- [docs/tautavel-walk.md](../../../docs/tautavel-walk.md)
+- [docs/forest.md](../../forest.md)
+- [docs/vegetation.md](../../vegetation.md)
+- [docs/tautavel-walk.md](../../tautavel-walk.md)
 

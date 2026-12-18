@@ -6,7 +6,9 @@ class: "VRControlSys"
 scope: "Host"
 ---
 # VRControl
+
 VR locomotion of the play area (left stick move, right stick turn), right-trigger box throwing, and kinematic box hands that follow the controllers.
+
 | | |
 |---|---|
 | Kind | system |
@@ -62,6 +64,7 @@ After `PlayerControl` in `base`, `forest`, `forest_herds`, `vegetation_test`, `a
 | [`Transform`](../components/Transform.md) | **RW** (readwrite) | emplace, get | Hand entities: created in init, position/rotation/scale written each tick; thrown boxes via `spawnBox`. |
 | [`ModelRenderable`](../components/ModelRenderable.md) | **W** (write) | emplace | Hands (box model, tinted); thrown boxes via `spawnBox`. |
 | [`RigidBody`](../components/RigidBody.md) | **W** (write) | emplace | Kinematic hand bodies (half extent 0.04); dynamic thrown boxes via `spawnBox` (half extent, `initial_velocity`). |
+| [`ModelC`](../components/ModelC.md) | **W** (write) | create_entity, emplace | Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded). |
 
 ## Context variables (read / write)
 
@@ -71,7 +74,7 @@ After `PlayerControl` in `base`, `forest`, `forest_herds`, `vegetation_test`, `a
 | [`VRRig`](../components/VRRig.md) | **RW** (readwrite) | get | Position (stick, ground height) and yaw (turn); `stick_locomotion` and `transform()` read. |
 | [`VRInput`](../components/VRInput.md) | **R** (read) | find | `enabled`, `session_running`, `focused`, head pose, thumbsticks, trigger edge, controller poses and linear velocity. |
 | [`TerrainGenerator`](../components/TerrainGenerator.md) | **R** (read) | find | `std::shared_ptr<TerrainGenerator>`: surface height under the rig. |
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | get | Loads `resources/models/box.gltf` (creates the model entity on first load). |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | get | Loads `resources/models/box.gltf` (creates the model entity on first load); `load` adds the model to its cache on first use. |
 
 ## Side effects
 
@@ -97,5 +100,5 @@ After `PlayerControl` in `base`, `forest`, `forest_herds`, `vegetation_test`, `a
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

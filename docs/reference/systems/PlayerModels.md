@@ -6,7 +6,9 @@ class: "PlayerModelsSys"
 scope: "Host"
 ---
 # PlayerModels
+
 Gives a box `ModelRenderable` to every player `Hand` and `Prop` the simulation created without one.
+
 | | |
 |---|---|
 | Kind | system |
@@ -45,7 +47,7 @@ Anywhere after the systems that create hands/props; scenes `player_fps`, `player
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`ModelManager`](../components/ModelManager.md) | **R** (read) | find | Loads the box model. |
+| [`ModelManager`](../components/ModelManager.md) | **RW** (readwrite) | find | Loads the box model; `load` adds the model to its cache (and creates its model entity) on first use. |
 
 ## Side effects
 
@@ -62,5 +64,5 @@ _None._
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

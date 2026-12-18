@@ -6,14 +6,16 @@ class: "BodyDrivesSys"
 scope: "Host"
 ---
 # BodyDrives
+
 Owns one Jolt SixDOFConstraint with force-limited velocity motors per `BodyDrive`, and each physics step sets its target velocities to bring the body to its pose relative to the anchor.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `BodyDrivesSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:168`](../../../src/logic/player/player_systems.h#L168), [`src/logic/player/body_drive.cpp:90`](../../../src/logic/player/body_drive.cpp#L90) |
+| Sources | [`src/logic/player/player_systems.h:168`](../../../src/logic/player/player_systems.h#L168), [`src/logic/player/body_drive.cpp:90`](../../../src/logic/player/body_drive.cpp#L90), [`src/logic/player/body_drive.cpp:111`](../../../src/logic/player/body_drive.cpp#L111), [`src/logic/player/body_drive.cpp:122`](../../../src/logic/player/body_drive.cpp#L122), [`src/logic/player/body_drive.cpp:212`](../../../src/logic/player/body_drive.cpp#L212), [`src/logic/player/body_drive.cpp:15`](../../../src/logic/player/body_drive.cpp#L15) |
 
 ## Functionality
 
@@ -61,8 +63,8 @@ Step order: after `VRHands`, `Grab` and `Hold`, which write the drive targets in
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface (positions, rotations, activation) and constraints are used through it |
+| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
 
 ## Side effects
 
@@ -84,5 +86,5 @@ Step order: after `VRHands`, `Grab` and `Hold`, which write the drive targets in
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

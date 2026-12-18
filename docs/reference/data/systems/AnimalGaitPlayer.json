@@ -63,7 +63,8 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "kinematic bodies moved / teleported"
     }

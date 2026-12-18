@@ -21,11 +21,13 @@
   "components": [
     {
       "name": "ModelC",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
-        "get"
+        "get",
+        "create_entity",
+        "emplace"
       ],
-      "notes": "Bounds of each loaded model (on the model entity owned by ModelManager)."
+      "notes": "Bounds of each loaded model; the model entity and its `ModelC` are created by `ModelManager::load` on first load."
     },
     {
       "name": "Transform",
@@ -55,7 +57,7 @@
   "context": [
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "get"
       ],
@@ -73,7 +75,8 @@
   "side_effects": [
     "Reads the `resources/models` directory and glTF files.",
     "Creates entities with dynamic Jolt bodies.",
-    "GPU uploads of the models (ModelManager)."
+    "GPU uploads of the models (ModelManager).",
+    "Logs an error (ModelManager) for each glTF that fails to load."
   ],
   "tests": [
     "`T2.4` base system list (`tests/unit/base_scene.cpp`); `tests/capture/base.capture.json`"

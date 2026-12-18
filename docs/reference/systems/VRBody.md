@@ -6,14 +6,16 @@ class: "VRBodySys"
 scope: "Host"
 ---
 # VRBody
+
 Unity's VRPlayer: moves the player's body with the head's motion in the room, turns the play area with the view axis, sets the legs' height from the head and the view from the head's gaze, and holds poses while the session is not focused.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `VRBodySys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/player_systems.h:76`](../../../src/logic/player/player_systems.h#L76), [`src/logic/player/vr_player.cpp:53`](../../../src/logic/player/vr_player.cpp#L53) |
+| Sources | [`src/logic/player/player_systems.h:76`](../../../src/logic/player/player_systems.h#L76), [`src/logic/player/vr_player.cpp:53`](../../../src/logic/player/vr_player.cpp#L53), [`src/logic/player/vr_player.cpp:57`](../../../src/logic/player/vr_player.cpp#L57) |
 
 ## Functionality
 
@@ -70,7 +72,7 @@ After `VRPlayerInput` (fresh VRTracking), before `PlayerLegs` (height), `VRHands
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; the player's body is moved through its body interface |
 
 ## Side effects
 
@@ -88,5 +90,5 @@ After `VRPlayerInput` (fresh VRTracking), before `PlayerLegs` (height), `VRHands
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

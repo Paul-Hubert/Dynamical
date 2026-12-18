@@ -6,7 +6,9 @@ class: "AnimalSyncSys"
 scope: "World"
 ---
 # AnimalSync
+
 After `PhysicsStep`: reads every segment's position, rotation and velocities from Jolt into the `AnimalBot`, computes finite-difference origin velocities, and moves the drawn shape entities.
+
 | | |
 |---|---|
 | Kind | system |
@@ -53,7 +55,7 @@ Directly after `PhysicsStep`; before `AnimalTask`, `AnimalTermination`, `AnimalC
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | get | position, rotation, linear, angular, origin_previous, origin_velocity, history_valid, tick, window_ticks |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **R** (read) | get | body positions, rotations and velocities |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **R** (read) | find, emplace | body positions, rotations and velocities |
 
 ## Side effects
 
@@ -83,6 +85,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

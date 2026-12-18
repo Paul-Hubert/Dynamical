@@ -6,7 +6,9 @@ class: "GaitHandIKSys"
 scope: "World"
 ---
 # GaitHandIK
+
 Scrambling (`GaitParams::scramble`): a hand within reach of the ground takes a hold, palm flat, keeps it while the arm reaches, then moves on; owns the arms' IKChain and IKTarget entities.
+
 | | |
 |---|---|
 | Kind | system |
@@ -81,5 +83,5 @@ After `GaitFootIK`, before `GaitBalance` (which leans the trunk for the planted 
 
 ## See also
 
-- [docs/physical-agents/ik-gait.md](../../../docs/physical-agents/ik-gait.md)
+- [docs/physical-agents/ik-gait.md](../../physical-agents/ik-gait.md)
 

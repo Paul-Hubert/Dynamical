@@ -6,7 +6,9 @@ class: "UIPass"
 scope: ""
 ---
 # pass:ui
+
 Renders the Dear ImGui draw data on the desktop window, as an overlay after the scene (and after the sun composite with ray tracing).
+
 | | |
 |---|---|
 | Kind | pass |
@@ -22,7 +24,7 @@ Listed as `"ui"` in `renderer.passes`. Desktop only (`supports(Desktop)`), and a
 
 **update()** (line 104, main thread): calls `ImGui::Render()` (closing the frame that the `UI`/`DebugMenu` systems built with `ImGui::NewFrame` during the tick), copies all draw lists into the frame's buffers (growing them as needed). Nothing is drawn when the draw data is empty.
 
-**record()** (line 135): binds the pipeline, font set, buffers, pushes scale/translate, and issues one scissored indexed draw per ImGui command (binding a texture set when a command has a `TextureId`, e.g. ImPlot), then restores the full scissor. The pass touches no component or context variable of the registry.
+**record()** (line 135): binds the pipeline, font set, buffers, sets the viewport to the ImGui display size, pushes scale/translate, and issues one scissored indexed draw per ImGui command (binding a texture set when a command has a `TextureId`, e.g. ImPlot), then restores the full scissor. The pass touches no component or context variable of the registry.
 
 ## Lifecycle
 
@@ -69,4 +71,5 @@ _None._
 - Global ImGui state (creates the context, ImGui::Render each frame)
 - Font atlas GPU upload
 - Writes per-frame host-visible buffers
+- Records scissored indexed draws into the desktop command buffer (final render pass)
 

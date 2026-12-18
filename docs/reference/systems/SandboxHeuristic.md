@@ -6,7 +6,9 @@ class: "SandboxHeuristicSys"
 scope: "World"
 ---
 # SandboxHeuristic
+
 Act phase: the scripted mind `sandboxHeuristic` answers every mind agent that asked for a decision.
+
 | | |
 |---|---|
 | Kind | system |
@@ -61,5 +63,5 @@ _None._
 
 ## See also
 
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/action-agents.md](../../action-agents.md)
 

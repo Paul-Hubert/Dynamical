@@ -6,7 +6,9 @@ class: "WorldViewSys"
 scope: "Host"
 ---
 # WorldView
+
 Mirrors the bodies and shapes of the scene's worlds into host entities (`Transform` + `ModelRenderable` + `WorldViewLink`) laid out on a grid, interpolated between ticks, so the renderer only reads the host registry.
+
 | | |
 |---|---|
 | Kind | system |
@@ -29,7 +31,7 @@ Read from the scene's `params` of the system.
 
 The renderer only reads the host registry; worlds have their own registries. Each `tick` (`world_view.cpp:50`), with `Worlds` and `ModelManager`, for every world (or only the indices in `worlds`), offset by `gridOffset(index, count, spacing)` (`world_view.cpp:43`: a row-major grid of ceil(sqrt(n)) columns centred on the origin, on XZ):
 
-- each created `Ground` of the world becomes a grey slab (box primitive scaled to `Ground::size`, top at `top_y`);
+- each created `Ground` of the world becomes a grey slab (box primitive scaled to `Ground::size`, top at `top_y`, centred on x = z = 0 and always level: the tilt `applySlope` gives the ground's Jolt body is not drawn; its colour ignores `ModelRef` and `colors`);
 - each created `RigidBody` with a `Transform` becomes a box (scale `2 * half_extent`), a sphere (`2 * half_extent.x`) or a generated capsule mesh (`ModelManager::add("capsule:<radius>:<half height>", capsuleMesh(...))`); its pose is the `PhysicsPose` interpolated with `WorldStepperState::alpha` when present, plus the rotated `RigidBody::offset`;
 - each `WorldShape` with a `Transform` (drawn-only shapes, e.g. the walker's) the same way, without an offset;
 - the colour is `ModelRef::color` when the source has one, else a hash of its entity id; with `colors`, world i takes `colors[i % n]`.
@@ -62,12 +64,12 @@ In `host.post` (after `WorldStepper` and the systems that move world bodies), be
 |---|---|---|---|
 | [`Ground`](../components/Ground.md) | **R** (read) | view | World: `created()`, `top_y`, `size`. |
 | [`RigidBody`](../components/RigidBody.md) | **R** (read) | view | World: `created()`, `shape`, `half_extent`, `offset`. |
-| [`Transform`](../components/Transform.md) | **RW** (readwrite) | view, emplace, get | World: source poses (read). Host: created and written. |
+| [`Transform`](../components/Transform.md) | **RW** (readwrite) | view, emplace, get, create_entity, destroy_entity | World: source poses (read). Host: created and written. |
 | [`PhysicsPose`](../components/PhysicsPose.md) | **R** (read) | try_get | World: previous/current pose for interpolation. |
 | [`ModelRef`](../components/ModelRef.md) | **R** (read) | try_get | World: `color`. |
 | [`WorldShape`](../components/WorldShape.md) | **R** (read) | view | World: `type`, `half_extent`. |
-| [`ModelRenderable`](../components/ModelRenderable.md) | **W** (write) | emplace | Host entities. |
-| [`WorldViewLink`](../components/WorldViewLink.md) | **W** (write) | emplace, destroy_entity | Host entities: source world and entity. |
+| [`ModelRenderable`](../components/ModelRenderable.md) | **W** (write) | emplace, destroy_entity | Host entities. |
+| [`WorldViewLink`](../components/WorldViewLink.md) | **W** (write) | emplace, destroy_entity, create_entity | Host entities: source world and entity. |
 
 ## Context variables (read / write)
 
@@ -110,5 +112,5 @@ In `host.post` (after `WorldStepper` and the systems that move world bodies), be
 
 ## See also
 
-- [docs/physical-agents/scenes.md](../../../docs/physical-agents/scenes.md)
+- [docs/physical-agents/scenes.md](../../physical-agents/scenes.md)
 

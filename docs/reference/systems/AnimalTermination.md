@@ -6,7 +6,9 @@ class: "AnimalTerminationSys"
 scope: "World"
 ---
 # AnimalTermination
+
 Ends the dynamic animal's episode by a fall (trunk too low, or a body other than a foot / lower leg on the ground) or truncates it by time or lost route.
+
 | | |
 |---|---|
 | Kind | system |
@@ -75,6 +77,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

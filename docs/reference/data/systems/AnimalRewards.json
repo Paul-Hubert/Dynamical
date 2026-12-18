@@ -35,7 +35,7 @@
       "name": "AgentIO",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`reset_requested` read and cleared; `reward`, `stats` written; reset clears action/done/truncated"
@@ -68,7 +68,8 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "through `resetAnimalBot` → `standAnimalBot`: bodies teleported, constraint warm starts reset"
     },

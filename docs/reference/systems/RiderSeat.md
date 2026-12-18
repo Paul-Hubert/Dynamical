@@ -6,14 +6,16 @@ class: "RiderSeatSys"
 scope: "Host"
 ---
 # RiderSeat
+
 Holds a rider's body over the saddle with a force that cancels gravity and pulls toward the saddle like a critically damped spring, eased in over `settle` and capped at `max_acceleration`.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `RiderSeatSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/player/mount.h:135`](../../../src/logic/player/mount.h#L135), [`src/logic/player/mount.cpp:416`](../../../src/logic/player/mount.cpp#L416) |
+| Sources | [`src/logic/player/mount.h:135`](../../../src/logic/player/mount.h#L135), [`src/logic/player/mount.cpp:416`](../../../src/logic/player/mount.cpp#L416), [`src/logic/player/mount.cpp:421`](../../../src/logic/player/mount.cpp#L421), [`src/logic/player/mount.cpp:442`](../../../src/logic/player/mount.cpp#L442), [`src/logic/player/mount.cpp:474`](../../../src/logic/player/mount.cpp#L474), [`src/logic/player/mount.cpp:49`](../../../src/logic/player/mount.cpp#L49) |
 
 ## Functionality
 
@@ -59,8 +61,8 @@ Frame: after `AnimalAnimation` and `AnimalGait` (saddle of this frame) and `Moun
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it |
-| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | get, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | `physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; gravity, body position, velocity and mass, forces |
+| [`FixedSteps`](../components/FixedSteps.md) | **RW** (readwrite) | find, emplace | `fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish |
 
 ## Side effects
 
@@ -79,5 +81,5 @@ Frame: after `AnimalAnimation` and `AnimalGait` (saddle of this frame) and `Moun
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

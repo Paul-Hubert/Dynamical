@@ -4,7 +4,11 @@
   "class": "RiderSeatSys",
   "sources": [
     "src/logic/player/mount.h:135",
-    "src/logic/player/mount.cpp:416"
+    "src/logic/player/mount.cpp:416",
+    "src/logic/player/mount.cpp:421",
+    "src/logic/player/mount.cpp:442",
+    "src/logic/player/mount.cpp:474",
+    "src/logic/player/mount.cpp:49"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -71,16 +75,16 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
-      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; gravity, body position, velocity and mass, forces"
     },
     {
       "name": "FixedSteps",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"

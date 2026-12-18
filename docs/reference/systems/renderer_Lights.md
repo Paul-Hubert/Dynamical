@@ -6,7 +6,9 @@ class: "Lights"
 scope: ""
 ---
 # renderer:Lights
+
 Fills the LightsUBO of the frame (set 0 binding 3): the sun or moon, sky colours, ambient light, the open-sky probe light and the 8 point lights nearest to a viewer.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -74,6 +76,6 @@ Updated before every pass update and before the targets write their view sets. R
 
 ## See also
 
-- [docs/lighting.md](../../../docs/lighting.md)
-- [docs/lighting/built.md](../../../docs/lighting/built.md)
+- [docs/lighting.md](../../lighting.md)
+- [docs/lighting/built.md](../../lighting/built.md)
 

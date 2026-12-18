@@ -6,7 +6,9 @@ class: "TreeShade"
 scope: ""
 ---
 # renderer:TreeShade
+
 Splats the crown shadows of every Plant taller than 1.5 m as two soft discs on a 2048 m wrapping map seen from above (set 0 binding 1), following Plant signals and the sun direction.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -18,7 +20,7 @@ Splats the crown shadows of every Plant taller than 1.5 m as two soft discs on a
 
 **Construction** (src/renderer/tree_shade.cpp:16): repeat sampler (published in `ctx.tree_shade_sampler`), initial light direction from `skyLight(Sky)` when there is one, then every existing `Plant` goes through `onPlant`, and `on_construct<Plant>` / `on_destroy<Plant>` are connected; the first image is uploaded.
 
-**onPlant** (line 35): needs `VegetationLibrary`, the entity's `Transform` and its `Plant`; tall = species height x scale.y, ignored under 1.5 m; crown radius = min(species radius x scale, 0.6 tall + 1); strength 0.9 x clamp((tall-1.5)/4, 0.15, 1). Two discs are drawn where the light puts the middle (0.5 tall) and the top (0.8 tall) of the crown: centre = root - slope x height, slope = light.xz / max(light.y, 0.2). Each disc adds optical depth `strength x (1 - r^2/R^2)` to a float map of 2048² texels (1 m each, wrapping) and marks 64² tiles dirty. `onPlantDestroyed` subtracts the same discs.
+**onPlant** (line 35): needs `VegetationLibrary`, the entity's `Transform` and its `Plant`; tall = species height x scale.y, ignored under 1.5 m; crown radius = min(species radius x scale, 0.6 tall + 1); strength 0.9 x clamp((tall-1.5)/4, 0.15, 1). Two discs are drawn where the light puts the middle (0.5 tall, radius 0.85 crown) and the top (0.8 tall, radius 0.6 crown) of the crown: centre = root - slope x height, slope = light.xz / max(light.y, 0.2). Each disc adds optical depth `strength x (1 - r^2/R^2)` to a float map of 2048² texels (1 m each, wrapping) and marks 64² tiles dirty. `onPlantDestroyed` subtracts the same discs.
 
 **update()** (line 153, main thread): destroys image views retired more than NUM_FRAMES + 1 frames ago; `followLight` redraws every shadow when the `Sky` light moved more than 1 degree (10 degrees with ray tracing, where the map only seeds new probes); when anything is dirty converts the dirty tiles to R8 (depth x 255/4) and uploads a whole new image (the previous one is retired), setting `ctx.tree_shade_view`.
 
@@ -78,5 +80,5 @@ Updated after Lights and before SoilMaps and the passes in Renderer::render. Rea
 
 ## See also
 
-- [docs/forest.md](../../../docs/forest.md)
+- [docs/forest.md](../../forest.md)
 

@@ -6,7 +6,9 @@ class: "ControllersInputSys"
 scope: "Host"
 ---
 # ControllersInput
+
 Reads the first SDL gamepad into the `ControllersInput` component of the `DesktopView` player (sticks, triggers, A, X, left shoulder, d-pad edges).
+
 | | |
 |---|---|
 | Kind | system |
@@ -77,5 +79,5 @@ After `Input`, before the player systems. Scenes: `player_fps`, `player_horse`, 
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

@@ -6,7 +6,9 @@ class: "SphereObserveSys"
 scope: "World"
 ---
 # SphereObserve
+
 Sphere roller, Observe phase: the window's mean reward and end of episode, then the 16-float observation in the goal frame of the live target, which becomes the decision target of the next window.
+
 | | |
 |---|---|
 | Kind | system |
@@ -86,6 +88,6 @@ Observe phase, after `SphereTask`. The host reads the AgentIO after it.
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
-- [docs/physical-agents/simulation.md](../../../docs/physical-agents/simulation.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
+- [docs/physical-agents/simulation.md](../../physical-agents/simulation.md)
 

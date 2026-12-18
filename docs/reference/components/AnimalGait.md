@@ -47,14 +47,14 @@ Emplaced by `Herds` (with `procedural`), `AnimalWalkers` (with `procedural`) and
 | | Systems |
 |---|---|
 | **R** read | [SteeredWalk](../systems/SteeredWalk.md) |
-| **W** write | [AnimalWalkers](../systems/AnimalWalkers.md), [Herds](../systems/Herds.md), [MountSpawn](../systems/MountSpawn.md) |
-| **RW** readwrite | [AnimalGait](../systems/AnimalGait.md) |
+| **W** write | [AnimalWalkers](../systems/AnimalWalkers.md), [MountSpawn](../systems/MountSpawn.md) |
+| **RW** readwrite | [AnimalGait](../systems/AnimalGait.md), [Herds](../systems/Herds.md) |
 
 | System | Kind | Scope | Access | Operations | What it does with it |
 |---|---|---|---|---|---|
 | [AnimalGait](../systems/AnimalGait.md) | system | Host | **RW** | view | `style` (overwritten by the override when on), feet and every state field written by the system |
 | [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **W** | emplace | emplaced with the `style` when `procedural` |
-| [Herds](../systems/Herds.md) | system | Host | **W** | emplace, all_of | emplaced with the style when `procedural`; its presence means the rate is left to AnimalGait |
+| [Herds](../systems/Herds.md) | system | Host | **RW** | emplace, all_of, destroy_entity | emplaced with the style when `procedural`; its presence means the rate is left to AnimalGait |
 | [MountSpawn](../systems/MountSpawn.md) | system | Host | **W** | emplace | default |
 | [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **R** | all_of | with it the procedural walk sets the clip rate |
 
@@ -83,6 +83,7 @@ Emplaced by `Herds` (with `procedural`), `AnimalWalkers` (with `procedural`) and
 - Creates `count` animal entities
 - May load the animal library from disk
 - Logs a warning when the species is missing
+- Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)
 
 ### [SteeredWalk](../systems/SteeredWalk.md)
 

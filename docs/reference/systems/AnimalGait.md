@@ -6,7 +6,9 @@ class: "AnimalGaitSys"
 scope: "Host"
 ---
 # AnimalGait
+
 The procedural walk: animals with an `AnimalGait` that play a walk, trot or run clip get their pose bent along the curve of their path and their feet planted on the ground by leg IK; it also sets the clip's playback rate so the steps match the speed over the ground.
+
 | | |
 |---|---|
 | Kind | system |
@@ -96,5 +98,5 @@ After `AnimalAnimation` (it modifies the pose that system wrote and sets the rat
 
 ## See also
 
-- [docs/animals.md#the-procedural-walk](../../../docs/animals.md#the-procedural-walk)
+- [docs/animals.md#the-procedural-walk](../../animals.md#the-procedural-walk)
 

@@ -6,7 +6,9 @@ class: "FixedCameraSys"
 scope: "Host"
 ---
 # FixedCamera
+
 Places the desktop camera once at init at `pos`, looking at `look_at`.
+
 | | |
 |---|---|
 | Kind | system |

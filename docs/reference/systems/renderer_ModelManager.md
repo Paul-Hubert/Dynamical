@@ -6,7 +6,9 @@ class: "ModelManager"
 scope: ""
 ---
 # renderer:ModelManager
+
 Context variable that loads glTF files (or code-built meshes) once and hands out the entity holding their ModelC.
+
 | | |
 |---|---|
 | Kind | renderer |

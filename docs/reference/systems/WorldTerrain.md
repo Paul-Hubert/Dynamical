@@ -6,7 +6,9 @@ class: "WorldTerrainSys"
 scope: "World"
 ---
 # WorldTerrain
+
 Marching cubes ground of a world: TerrainColliders on the world's PhysicsWorld, built synchronously each tick around every dynamic body and ragdoll.
+
 | | |
 |---|---|
 | Kind | system |
@@ -70,11 +72,13 @@ World fixed lane, after `RigidBody` (bodies created) and the systems that publis
 
 | Type | Access | Operations | Notes |
 |---|---|---|---|
-| [`TerrainGenerator`](../components/TerrainGenerator.md) | **W** (write) | emplace | `std::shared_ptr<TerrainGenerator>(seed)` |
+| [`TerrainGenerator`](../components/TerrainGenerator.md) | **W** (write) | emplace, find | `std::shared_ptr<TerrainGenerator>(seed)` (an existing one is kept by EnTT); found again by the `TerrainColliders` constructor |
 | [`TerrainColliders`](../components/TerrainColliders.md) | **W** (write) | emplace | `std::shared_ptr<TerrainColliders>` shared with the world's agents |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find | body bounds read; static collider bodies added/removed |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | body bounds read; static collider bodies added/removed |
 | [`WorldClock`](../components/WorldClock.md) | **R** (read) | get | `tick * dt`: the time used for eviction |
 | [`TerrainUsers`](../components/TerrainUsers.md) | **R** (read) | find | ragdoll body ids that need the ground |
+| [`ChunkMap`](../components/ChunkMap.md) | **R** (read) | find | looked up by `TerrainColliders::makeJob`; worlds have none, so cells are generated |
+| [`Executor`](../components/Executor.md) | **R** (read) | find | `tf::Executor` looked up by `TerrainColliders::update`; worlds have none, so cells are meshed inline and nothing is prefetched |
 
 ## Side effects
 
@@ -107,6 +111,6 @@ World fixed lane, after `RigidBody` (bodies created) and the systems that publis
 
 ## See also
 
-- [docs/physical-agents/sphere-roller.md](../../../docs/physical-agents/sphere-roller.md)
-- [docs/physical-agents/reports/terrain-walker.md](../../../docs/physical-agents/reports/terrain-walker.md)
+- [docs/physical-agents/sphere-roller.md](../../physical-agents/sphere-roller.md)
+- [docs/physical-agents/reports/terrain-walker.md](../../physical-agents/reports/terrain-walker.md)
 

@@ -6,7 +6,9 @@ class: "PolicySys"
 scope: "World"
 ---
 # Policy
+
 Act phase: runs the world's `PolicyHandle` on its single `AgentIO` observation to write the window's action.
+
 | | |
 |---|---|
 | Kind | system |
@@ -62,5 +64,5 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/inference-and-replay.md](../../../docs/physical-agents/inference-and-replay.md)
+- [docs/physical-agents/inference-and-replay.md](../../physical-agents/inference-and-replay.md)
 

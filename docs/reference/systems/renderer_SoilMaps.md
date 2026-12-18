@@ -6,7 +6,9 @@ class: "SoilMaps"
 scope: ""
 ---
 # renderer:SoilMaps
+
 Bakes the soil map (mud, stones, sand, grass height next to patches) of each meshed chunk into a layer of a 2D array image (set 0 binding 2) and publishes the chunk->layer table as the SoilLayers context variable.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -70,5 +72,5 @@ Before `pass:terrain` and `pass:grass` record (they read SoilLayers). Needs Terr
 
 ## See also
 
-- [docs/ground.md](../../../docs/ground.md)
+- [docs/ground.md](../../ground.md)
 

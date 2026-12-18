@@ -6,7 +6,9 @@ class: "EpisodeSys"
 scope: "World"
 ---
 # Episode
+
 Observe phase: publishes `done` / `truncated` to the host and, at an episode end, schedules the reset and parks the world.
+
 | | |
 |---|---|
 | Kind | system |
@@ -72,6 +74,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
-- [docs/physical-agents/simulation.md](../../../docs/physical-agents/simulation.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
+- [docs/physical-agents/simulation.md](../../physical-agents/simulation.md)
 

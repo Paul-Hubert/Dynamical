@@ -6,7 +6,9 @@ class: "AnimalObservationSys"
 scope: "World"
 ---
 # AnimalObservation
+
 Observe phase: snapshots the command and order for the next window and writes the stacked observation (previous frame + current frame) and the order sensor.
+
 | | |
 |---|---|
 | Kind | system |
@@ -49,7 +51,7 @@ _None._
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | get | writes snapshots, `previous_frame`, `recorded`; reads state and command |
-| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | get, emplace | writes `observation`, `sensors[0].data`, `recordable`; reads `sensors` |
+| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | find, emplace | writes `observation`, `sensors[0].data`, `recordable`; reads `sensors` |
 
 ## Side effects
 
@@ -79,6 +81,6 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
 

@@ -4,7 +4,8 @@
   "class": "PlayerViewpointSys",
   "sources": [
     "src/logic/player/player_systems.h:193",
-    "src/logic/player/player_body.cpp:294"
+    "src/logic/player/player_body.cpp:294",
+    "src/logic/player/player_body.cpp:298"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -75,6 +76,7 @@
       "name": "Camera",
       "access": "write",
       "ops": [
+        "find",
         "emplace",
         "get"
       ],
@@ -84,7 +86,7 @@
       "name": "VRRig",
       "access": "write",
       "ops": [
-        "try_get"
+        "find"
       ],
       "notes": "yaw, position, stick_locomotion = false"
     }

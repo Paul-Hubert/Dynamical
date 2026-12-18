@@ -127,7 +127,9 @@
   "side_effects": [
     "Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)",
     "GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer",
-    "Logs loaded species, load errors, joint overflow"
+    "Logs loaded species, load errors, joint overflow",
+    "Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)",
+    "Records indexed draws per instance and material into each target's command buffer"
   ],
   "tests": [
     "ANIMAL.* tests/unit/animals.cpp",

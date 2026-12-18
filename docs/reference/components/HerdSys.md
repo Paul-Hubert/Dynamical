@@ -39,7 +39,7 @@ Set by `Herds` preinit; not removed when the system finishes.
 |---|---|---|---|---|---|
 | [CameraWalk](../systems/CameraWalk.md) | system | Host | **R** | find | `HerdSys*` context variable: `def()` (kinds, cell size) and `describe(cell)` for herd homes. |
 | [HerdWatch](../systems/HerdWatch.md) | system | Host | **R** | find | `HerdSys*`: `nearest()` for a kind not yet around (which in turn reads `AnimalLibrary` through `describe`) |
-| [Herds](../systems/Herds.md) | system | Host | **W** | emplace | `HerdSys*` = this, `insert_or_assign` in preinit |
+| [Herds](../systems/Herds.md) | system | Host | **W** | emplace_or_replace | `HerdSys*` = this, `insert_or_assign` in preinit |
 
 ## Side effects of those systems
 

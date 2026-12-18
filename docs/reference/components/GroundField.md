@@ -54,7 +54,7 @@ Set in preinit by GroundPlane / GroundTerrain (insert_or_assign), or emplaced la
 | [GroundTerrain](../systems/GroundTerrain.md) | system | World | **W** | insert_or_assign | `std::shared_ptr<GroundField>` = TerrainField |
 | [HerdWatch](../systems/HerdWatch.md) | system | Host | **R** | find | `std::shared_ptr<GroundField>` in init: camera height and ground occlusion |
 | [Herds](../systems/Herds.md) | system | Host | **R** | find | `std::shared_ptr<GroundField>`: ground heights |
-| [MountSpawn](../systems/MountSpawn.md) | system | Host | **R** | try_get | `find<std::shared_ptr<GroundField>>()`: top(x, z) |
+| [MountSpawn](../systems/MountSpawn.md) | system | Host | **R** | find | `find<std::shared_ptr<GroundField>>()`: top(x, z) |
 | [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **R** | find | `std::shared_ptr<GroundField>`, the ground walked on |
 | [WalkerView](../systems/WalkerView.md) | system | Host | **R** | get | Through `HumanBot::ground`: `below` for visibility and slope. |
 
@@ -152,6 +152,7 @@ _None._
 - Creates `count` animal entities
 - May load the animal library from disk
 - Logs a warning when the species is missing
+- Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)
 
 ### [SteeredWalk](../systems/SteeredWalk.md)
 

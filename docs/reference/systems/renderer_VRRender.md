@@ -6,7 +6,9 @@ class: "VRRender"
 scope: ""
 ---
 # renderer:VRRender
+
 The headset render target: OpenXR session events and frame loop, one view set and ViewUBO per eye placed by the VRRig, records the passes for both eyes, owns VRActions.
+
 | | |
 |---|---|
 | Kind | renderer |
@@ -79,8 +81,10 @@ _None._
 - OpenXR session begin/end, xrWaitFrame (blocks to the headset's pace), xrEndFrame
 - Logs session events
 - Profiler frame `Headset`
+- Acquires, waits and releases the per-eye OpenXR swapchain images
+- Records the headset command buffer (per eye) every rendered frame
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
+- [docs/players.md](../../players.md)
 

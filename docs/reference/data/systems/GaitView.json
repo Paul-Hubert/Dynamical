@@ -121,7 +121,9 @@
       "access": "readwrite",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "create_entity",
+        "destroy_entity"
       ],
       "notes": "Host marker entities."
     },
@@ -130,7 +132,9 @@
       "access": "readwrite",
       "ops": [
         "emplace",
-        "get"
+        "get",
+        "create_entity",
+        "destroy_entity"
       ],
       "notes": "Host marker entities: model and tint."
     }
@@ -163,11 +167,11 @@
     },
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "find"
       ],
-      "notes": "Box and sphere primitives."
+      "notes": "Box and sphere primitives; `load` adds the model to its cache (and creates its model entity) on first use."
     }
   ],
   "side_effects": [

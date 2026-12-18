@@ -27,33 +27,43 @@
       "access": "readwrite",
       "ops": [
         "view",
-        "get"
+        "get",
+        "create_entity",
+        "emplace",
+        "destroy_entity"
       ],
-      "notes": "window counters, objective, share, nearest distances, walker episode flags, reported, restand"
+      "notes": "window counters, objective, share, nearest distances, walker episode flags, reported, restand; every animal destroyed and spawned again by `populate` on a RESET"
     },
     {
       "name": "AnimalBot",
       "access": "readwrite",
       "ops": [
         "view",
-        "get"
+        "get",
+        "emplace",
+        "destroy_entity"
       ],
-      "notes": "rating, observation, order sensor, snapshots, previous frame, killed"
+      "notes": "rating, observation, order sensor, snapshots, previous frame, killed; ragdolls destroyed and rebuilt on a RESET"
     },
     {
       "name": "SandboxMind",
       "access": "readwrite",
       "ops": [
-        "get"
+        "get",
+        "create_entity",
+        "emplace",
+        "destroy_entity"
       ],
-      "notes": "fresh, phase"
+      "notes": "fresh, phase; mind entities replaced on a RESET"
     },
     {
       "name": "AgentIO",
       "access": "readwrite",
       "ops": [
         "get",
-        "try_get"
+        "try_get",
+        "emplace",
+        "destroy_entity"
       ],
       "notes": "mind and walker: reward, done, truncated, stats, observation, sensors, requested"
     },
@@ -62,10 +72,41 @@
       "access": "readwrite",
       "ops": [
         "view",
+        "create_entity",
         "emplace",
         "destroy_entity"
       ],
       "notes": "through populate on a RESET (draw)"
+    },
+    {
+      "name": "Transform",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "draw: the shapes of the animals, through `populate` on a RESET"
+    },
+    {
+      "name": "WorldShape",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "draw: the shapes of the animals, through `populate` on a RESET"
+    },
+    {
+      "name": "ModelRef",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace",
+        "destroy_entity"
+      ],
+      "notes": "draw: the shapes of the animals, through `populate` on a RESET"
     }
   ],
   "context": [
@@ -122,7 +163,8 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get"
+        "find",
+        "emplace"
       ],
       "notes": "ragdolls rebuilt on RESET"
     }

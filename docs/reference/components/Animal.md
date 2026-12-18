@@ -52,7 +52,7 @@ Emplaced by the systems that place animals (`AnimalLineup`, `AnimalWalkers`, `He
 | [AnimalGait](../systems/AnimalGait.md) | system | Host | **RW** | view | reads `species`, `clip`, `time`; writes `rate` so the steps match the ground speed |
 | [AnimalLineup](../systems/AnimalLineup.md) | system | Host | **RW** | emplace, view | emplaced with `species`; each tick reads `clip`, `species` and calls `play()`, sets `rate` |
 | [AnimalWalkers](../systems/AnimalWalkers.md) | system | Host | **RW** | emplace, view, get | emplaced at init (`species`, `clip`, `rate` without procedural); read (`species`) each tick |
-| [Herds](../systems/Herds.md) | system | Host | **RW** | emplace, get | emplaced at spawn (species, idle/walk clip, time); `play()` and `rate` while grazing and walking; `clip` read |
+| [Herds](../systems/Herds.md) | system | Host | **RW** | emplace, get, destroy_entity | emplaced at spawn (species, idle/walk clip, time); `play()` and `rate` while grazing and walking; `clip` read |
 | [MountSpawn](../systems/MountSpawn.md) | system | Host | **W** | emplace | species, clip, time |
 | [Mountables](../systems/Mountables.md) | system | Host | **R** | view | species |
 | [SteeredWalk](../systems/SteeredWalk.md) | system | Host | **RW** | try_get | species read; `play` and `rate` written |
@@ -103,6 +103,7 @@ Emplaced by the systems that place animals (`AnimalLineup`, `AnimalWalkers`, `He
 - Creates `count` animal entities
 - May load the animal library from disk
 - Logs a warning when the species is missing
+- Reads `./resources/mclookup.bin` when it builds a `TerrainField` (new `MarchingCubes`)
 
 ### [Mountables](../systems/Mountables.md)
 
@@ -119,6 +120,8 @@ Emplaced by the systems that place animals (`AnimalLineup`, `AnimalWalkers`, `He
 - Taskflow jobs reading the animal geometry and textures (AnimalLibrary directory, resources/animals)
 - GPU uploads; compute dispatches (skinning) recorded in the frame's compute command buffer
 - Logs loaded species, load errors, joint overflow
+- Grows a GPU-only skinned vertex buffer for the shadow casters (the old one retired for NUM_FRAMES + 2 frames)
+- Records indexed draws per instance and material into each target's command buffer
 
 ## Other code that touches it
 

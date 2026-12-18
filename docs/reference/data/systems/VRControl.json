@@ -49,6 +49,15 @@
         "emplace"
       ],
       "notes": "Kinematic hand bodies (half extent 0.04); dynamic thrown boxes via `spawnBox` (half extent, `initial_velocity`)."
+    },
+    {
+      "name": "ModelC",
+      "access": "write",
+      "ops": [
+        "create_entity",
+        "emplace"
+      ],
+      "notes": "Through `ModelManager::load`: the first load of `box.gltf` creates the model entity holding its `ModelC` (GPU buffers uploaded)."
     }
   ],
   "context": [
@@ -87,11 +96,11 @@
     },
     {
       "name": "ModelManager",
-      "access": "read",
+      "access": "readwrite",
       "ops": [
         "get"
       ],
-      "notes": "Loads `resources/models/box.gltf` (creates the model entity on first load)."
+      "notes": "Loads `resources/models/box.gltf` (creates the model entity on first load); `load` adds the model to its cache on first use."
     }
   ],
   "side_effects": [

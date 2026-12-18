@@ -6,7 +6,9 @@ class: "ChunkGeneratorSys"
 scope: "Host"
 ---
 # ChunkGenerator
+
 Fills new chunks with marching cubes densities from the TerrainGenerator on the taskflow executor, nearest chunks first.
+
 | | |
 |---|---|
 | Kind | system |
@@ -116,5 +118,5 @@ Host pre tick, right after `ChunkManager` (which creates the chunks) and before 
 
 ## See also
 
-- [CLAUDE.md (Terrain)](../../../CLAUDE.md (Terrain))
+- [CLAUDE.md (Terrain)](../../../CLAUDE.md)
 

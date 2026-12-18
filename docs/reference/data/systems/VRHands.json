@@ -4,7 +4,9 @@
   "class": "VRHandsSys",
   "sources": [
     "src/logic/player/player_systems.h:103",
-    "src/logic/player/vr_player.cpp:116"
+    "src/logic/player/vr_player.cpp:116",
+    "src/logic/player/vr_player.cpp:121",
+    "src/logic/player/vr_player.cpp:189"
   ],
   "scope": "Host",
   "needs_renderer": false,
@@ -93,16 +95,16 @@
       "name": "PhysicsWorld",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
-      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; Jolt body interface, narrow phase queries and constraints are used through it"
+      "notes": "`physicsWorld(reg)` (src/physics/physics_world.h:139) in preinit, emplaced with the default config when absent; body positions, velocities, masses, collision groups, teleports and forces through its body interface"
     },
     {
       "name": "FixedSteps",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`fixedSteps(reg)` (src/physics/physics_sys.cpp:71): pushes its step onto `before` in preinit, `remove(this)` in finish"
@@ -111,7 +113,7 @@
       "name": "PlayerCollision",
       "access": "readwrite",
       "ops": [
-        "get",
+        "find",
         "emplace"
       ],
       "notes": "`playerCollision(reg)` (src/logic/player/body_drive.cpp:40) emplaces it with its GroupFilterTable on first use; the filter goes into the bodies' CollisionGroup"

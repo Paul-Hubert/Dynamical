@@ -6,7 +6,9 @@ class: "AnimalRewardsSys"
 scope: "World"
 ---
 # AnimalRewards
+
 Observe phase: resets the episode when asked, otherwise rates the decision window (progress along the command, with orders the head and mode rewards), writes the reward and the training statistics.
+
 | | |
 |---|---|
 | Kind | system |
@@ -50,11 +52,11 @@ _None._
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | get | reads state, snapshots, order, params; writes `episode`, `cumulative_reward`; reset writes nearly everything |
-| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | get, emplace | `reset_requested` read and cleared; `reward`, `stats` written; reset clears action/done/truncated |
+| [`AgentIO`](../components/AgentIO.md) | **RW** (readwrite) | find, emplace | `reset_requested` read and cleared; `reward`, `stats` written; reset clears action/done/truncated |
 | [`WorldClock`](../components/WorldClock.md) | **R** (read) | get | `dt` for the window length and episode length |
 | [`WorldRng`](../components/WorldRng.md) | **RW** (readwrite) | get | through `resetAnimalBot` |
 | [`AgentEnvParams`](../components/AgentEnvParams.md) | **R** (read) | find | through `resetAnimalBot` (`applyEnvParams`) |
-| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | get | through `resetAnimalBot` → `standAnimalBot`: bodies teleported, constraint warm starts reset |
+| [`PhysicsWorld`](../components/PhysicsWorld.md) | **RW** (readwrite) | find, emplace | through `resetAnimalBot` → `standAnimalBot`: bodies teleported, constraint warm starts reset |
 | [`Parked`](../components/Parked.md) | **W** (write) | find | cleared by the reset |
 
 ## Side effects
@@ -86,7 +88,7 @@ _None._
 
 ## See also
 
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
-- [docs/animals.md](../../../docs/animals.md)
-- [docs/action-agents.md](../../../docs/action-agents.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
+- [docs/animals.md](../../animals.md)
+- [docs/action-agents.md](../../action-agents.md)
 

@@ -6,7 +6,9 @@ class: "BodySyncSys"
 scope: "World"
 ---
 # BodySync
+
 After the physics step: reads every segment's pose and velocities into `HumanBot::state`, finite-differences joint anchor velocities, counts the tick, and moves the drawn shapes.
+
 | | |
 |---|---|
 | Kind | system |
@@ -87,5 +89,5 @@ Right after `PhysicsStep`; before `Energy`, `EnergyFormulas`, `Task`, `Terminati
 
 ## See also
 
-- [docs/physical-agents/agent-runtime.md](../../../docs/physical-agents/agent-runtime.md)
+- [docs/physical-agents/agent-runtime.md](../../physical-agents/agent-runtime.md)
 

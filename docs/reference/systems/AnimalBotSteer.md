@@ -6,14 +6,16 @@ class: "AnimalBotSteerSys"
 scope: "Host"
 ---
 # AnimalBotSteer
+
 Host side of a physical animal: makes one `AnimalBotProxy` entity per world with an `AnimalBot` (Transform + AnimalPose of the ragdoll), and turns the proxy's `AnimalSteer` into the bot's `WalkCommand` within its trained ranges.
+
 | | |
 |---|---|
 | Kind | system |
 | Class | `AnimalBotSteerSys` |
 | Scope | Host |
 | Needs renderer | no |
-| Sources | [`src/logic/animals/steer.h:74`](../../../src/logic/animals/steer.h#L74), [`src/logic/animals/steer.cpp:252`](../../../src/logic/animals/steer.cpp#L252), [`src/logic/animals/steer.cpp:262`](../../../src/logic/animals/steer.cpp#L262), [`src/logic/animals/steer.cpp:341`](../../../src/logic/animals/steer.cpp#L341) |
+| Sources | [`src/logic/animals/steer.h:74`](../../../src/logic/animals/steer.h#L74), [`src/logic/animals/steer.cpp:149`](../../../src/logic/animals/steer.cpp#L149), [`src/logic/animals/steer.cpp:159`](../../../src/logic/animals/steer.cpp#L159), [`src/logic/animals/steer.cpp:238`](../../../src/logic/animals/steer.cpp#L238) |
 
 ## Parameters
 
@@ -25,7 +27,7 @@ Read from the scene's `params` of the system.
 
 ## Functionality
 
-`tick` (src/logic/animals/steer.cpp:262) does nothing without the `Worlds` context variable. For every world whose registry has a built, dynamic `AnimalBot`: the slowest trained speed (`ranges.speed[0] x walk_speed`) and fastest (`run_speed[1] x run_speed` when the ranges and the body run, else `speed[1] x walk_speed`).
+`tick` (src/logic/animals/steer.cpp:159) does nothing without the `Worlds` context variable. For every world whose registry has a built, dynamic `AnimalBot`: the slowest trained speed (`ranges.speed[0] x walk_speed`) and fastest (`run_speed[1] x run_speed` when the ranges and the body run, else `speed[1] x walk_speed`).
 
 The first time (or when the entity was destroyed) it creates a host entity with `Transform` and `AnimalBotProxy` (world index, species index in the library via `animalLibrary(reg)` which loads the library on first use, walk and top speed), and, when the library has the species, its skeleton (`animalBodyBind`) and an `AnimalPose`.
 
@@ -33,7 +35,7 @@ Every tick the proxy's `Transform` is the animal's model space where its trunk s
 
 The command: if the proxy has an `AnimalSteer`, or `free` is `stand`, the speed is the steer's (0 without one) clamped to the fastest, raised to the slowest when over 0.05 m/s (no order between standing and the slowest walk was trained), else 0; with a steer and a speed the turn is `1.5 x heading error / speed`, clamped to the tightest trained turn (`radius[0]` or `run_radius[0]` lengths when the speed is a run, at least 0.5); it writes `wanted_speed`, `wanted_turn` and `until = +inf` (the task's draws stop; `AnimalTask` keeps easing speed and turn and integrating the heading). With `wander` and no steer, a command held at `until = inf` is released (`until = time`) so the task draws again.
 
-`finish` destroys the proxies.
+`finish` (src/logic/animals/steer.cpp:238) destroys the proxies (with their `Transform`, `AnimalPose` and any `AnimalSteer` a rider left on them).
 
 Scene: `player_deer` (after `WorldStepper`, with `AnimalAgentView` drawing the skin and `Mountables` / `Mounting` / `MountSteering` making the rider).
 
@@ -65,8 +67,8 @@ After `WorldStepper` (the world's state of this frame); the proxy's `AnimalSteer
 | Type | Access | Operations | Notes |
 |---|---|---|---|
 | [`AnimalBotProxy`](../components/AnimalBotProxy.md) | **W** (write) | create_entity, emplace, destroy_entity | one per world |
-| [`Transform`](../components/Transform.md) | **W** (write) | emplace, get | the animal's model space |
-| [`AnimalPose`](../components/AnimalPose.md) | **W** (write) | emplace, get | `world`: the joints from the ragdoll's segments |
+| [`Transform`](../components/Transform.md) | **W** (write) | emplace, get, destroy_entity | the animal's model space |
+| [`AnimalPose`](../components/AnimalPose.md) | **W** (write) | emplace, get, destroy_entity | `world`: the joints from the ragdoll's segments |
 | [`AnimalSteer`](../components/AnimalSteer.md) | **R** (read) | try_get | heading and speed asked by the rider |
 
 ## Context variables (read / write)
@@ -75,7 +77,7 @@ After `WorldStepper` (the world's state of this frame); the proxy's `AnimalSteer
 |---|---|---|---|
 | [`Worlds`](../components/Worlds.md) | **R** (read) | find | the scene's world registries |
 | [`AnimalBot`](../components/AnimalBot.md) | **RW** (readwrite) | find | in each world's registry: reads segments, body, ranges; writes `command.wanted_speed`, `wanted_turn`, `until` |
-| [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | get, emplace | `animalLibrary(reg)`: loaded on first use; species index and species |
+| [`AnimalLibrary`](../components/AnimalLibrary.md) | **RW** (readwrite) | find, emplace | `animalLibrary(reg)` (find, else emplace and load): `find(species id)` for the index, `species(index)` loads and caches the species |
 
 ## Side effects
 
@@ -91,6 +93,6 @@ After `WorldStepper` (the world's state of this frame); the proxy's `AnimalSteer
 
 ## See also
 
-- [docs/players.md](../../../docs/players.md)
-- [docs/physical-agents/reports/animal-agents.md](../../../docs/physical-agents/reports/animal-agents.md)
+- [docs/players.md](../../players.md)
+- [docs/physical-agents/reports/animal-agents.md](../../physical-agents/reports/animal-agents.md)
 

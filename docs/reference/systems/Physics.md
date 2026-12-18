@@ -6,7 +6,9 @@ class: "PhysicsSys"
 scope: "Host"
 ---
 # Physics
+
 Steps the host's Jolt world at a fixed 60 Hz, runs the FixedSteps hooks around each step, and interpolates the Transforms of dynamic bodies between the last two steps.
+
 | | |
 |---|---|
 | Kind | system |
@@ -100,7 +102,7 @@ Host pre tick, last of the physics trio `RigidBody` -> `TerrainColliders` -> `Ph
 
 ## See also
 
-- [CLAUDE.md (Physics, Physical players: FixedSteps)](../../../CLAUDE.md (Physics, Physical players: FixedSteps))
-- [docs/players.md](../../../docs/players.md)
-- [docs/physical-agents/physics.md](../../../docs/physical-agents/physics.md)
+- [CLAUDE.md (Physics, Physical players: FixedSteps)](../../../CLAUDE.md)
+- [docs/players.md](../../players.md)
+- [docs/physical-agents/physics.md](../../physical-agents/physics.md)
 
